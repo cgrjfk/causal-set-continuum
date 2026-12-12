@@ -1,0 +1,88 @@
+{
+ "retained_betas": [],
+ "diagnostic_mode": true,
+ "betas_used": [
+  0.0,
+  0.2,
+  0.4,
+  0.6,
+  0.8
+ ],
+ "checks_by_beta": {
+  "0.0": {
+   "d_mm_in_[1.5,6]": false,
+   "f_in_[0.02,0.6]": false,
+   "seed_|z|<3": true,
+   "acceptance>0.01": true,
+   "ESS_action>50": true
+  },
+  "0.1": {
+   "d_mm_in_[1.5,6]": false,
+   "f_in_[0.02,0.6]": false,
+   "seed_|z|<3": true,
+   "acceptance>0.01": true,
+   "ESS_action>50": true
+  },
+  "0.2": {
+   "d_mm_in_[1.5,6]": false,
+   "f_in_[0.02,0.6]": false,
+   "seed_|z|<3": false,
+   "acceptance>0.01": true,
+   "ESS_action>50": false
+  },
+  "0.3": {
+   "d_mm_in_[1.5,6]": false,
+   "f_in_[0.02,0.6]": false,
+   "seed_|z|<3": false,
+   "acceptance>0.01": true,
+   "ESS_action>50": false
+  },
+  "0.4": {
+   "d_mm_in_[1.5,6]": false,
+   "f_in_[0.02,0.6]": false,
+   "seed_|z|<3": false,
+   "acceptance>0.01": false,
+   "ESS_action>50": false
+  },
+  "0.5": {
+   "d_mm_in_[1.5,6]": false,
+   "f_in_[0.02,0.6]": false,
+   "seed_|z|<3": false,
+   "acceptance>0.01": false,
+   "ESS_action>50": false
+  },
+  "0.6": {
+   "d_mm_in_[1.5,6]": false,
+   "f_in_[0.02,0.6]": false,
+   "seed_|z|<3": false,
+   "acceptance>0.01": false,
+   "ESS_action>50": false
+  },
+  "0.7": {
+   "d_mm_in_[1.5,6]": false,
+   "f_in_[0.02,0.6]": false,
+   "seed_|z|<3": false,
+   "acceptance>0.01": false,
+   "ESS_action>50": false
+  },
+  "0.8": {
+   "d_mm_in_[1.5,6]": false,
+   "f_in_[0.02,0.6]": false,
+   "seed_|z|<3": false,
+   "acceptance>0.01": false,
+   "ESS_action>50": false
+  }
+ },
+ "scan_f_N128": {
+  "0.0": 0.9844499124333334,
+  "0.1": 0.9856415408111112,
+  "0.2": 0.9729127020111112,
+  "0.3": 0.8994680937222223,
+  "0.4": 0.8592078138888889,
+  "0.5": 0.8239054295444446,
+  "0.6": 0.8241598327888889,
+  "0.7": 0.7933355186000001,
+  "0.8": 0.7820432782111111
+ },
+ "scan_f_monotonic": false
+}

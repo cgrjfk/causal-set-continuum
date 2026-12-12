@@ -1,0 +1,11 @@
+pt_N64_empty: wall=739.5s traversals=7 round_trips=0
+pt_N64_chain: wall=607.1s traversals=69 round_trips=18
+pt_N96_empty: wall=1124.2s traversals=16 round_trips=0
+pt_N96_chain: wall=920.1s traversals=52 round_trips=14
+pt_N128_empty: wall=1451.0s traversals=16 round_trips=0
+pt_N128_chain: wall=1192.6s traversals=31 round_trips=1
+pt_N192_empty: wall=1014.9s traversals=20 round_trips=3
+pt_N192_chain: wall=610.3s traversals=15 round_trips=2
+pt_N256_empty: wall=806.5s traversals=21 round_trips=3
+pt_N256_chain: wall=442.2s traversals=15 round_trips=3
+total wall 2541.0s

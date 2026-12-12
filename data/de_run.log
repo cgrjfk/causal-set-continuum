@@ -1,0 +1,77 @@
+retained candidates: [] diagnostic mode: True
+{
+ "0.0": {
+  "d_mm_in_[1.5,6]": false,
+  "f_in_[0.02,0.6]": false,
+  "seed_|z|<3": true,
+  "acceptance>0.01": true,
+  "ESS_action>50": true
+ },
+ "0.1": {
+  "d_mm_in_[1.5,6]": false,
+  "f_in_[0.02,0.6]": false,
+  "seed_|z|<3": true,
+  "acceptance>0.01": true,
+  "ESS_action>50": true
+ },
+ "0.2": {
+  "d_mm_in_[1.5,6]": false,
+  "f_in_[0.02,0.6]": false,
+  "seed_|z|<3": false,
+  "acceptance>0.01": true,
+  "ESS_action>50": false
+ },
+ "0.3": {
+  "d_mm_in_[1.5,6]": false,
+  "f_in_[0.02,0.6]": false,
+  "seed_|z|<3": false,
+  "acceptance>0.01": true,
+  "ESS_action>50": false
+ },
+ "0.4": {
+  "d_mm_in_[1.5,6]": false,
+  "f_in_[0.02,0.6]": false,
+  "seed_|z|<3": false,
+  "acceptance>0.01": false,
+  "ESS_action>50": false
+ },
+ "0.5": {
+  "d_mm_in_[1.5,6]": false,
+  "f_in_[0.02,0.6]": false,
+  "seed_|z|<3": false,
+  "acceptance>0.01": false,
+  "ESS_action>50": false
+ },
+ "0.6": {
+  "d_mm_in_[1.5,6]": false,
+  "f_in_[0.02,0.6]": false,
+  "seed_|z|<3": false,
+  "acceptance>0.01": false,
+  "ESS_action>50": false
+ },
+ "0.7": {
+  "d_mm_in_[1.5,6]": false,
+  "f_in_[0.02,0.6]": false,
+  "seed_|z|<3": false,
+  "acceptance>0.01": false,
+  "ESS_action>50": false
+ },
+ "0.8": {
+  "d_mm_in_[1.5,6]": false,
+  "f_in_[0.02,0.6]": false,
+  "seed_|z|<3": false,
+  "acceptance>0.01": false,
+  "ESS_action>50": false
+ }
+}
+ beta            method  before_ordering_fraction  after_ordering_fraction  delta_ordering_fraction  before_d_mm  after_d_mm  delta_d_mm  normalized_displacement  beta_eff_closest_f
+  0.0   D_thinning_p0.5                  0.992030                 0.991862                -0.000169     1.013007    1.013284    0.000276                 6.951720                 0.1
+  0.0 E_rank_stratified                  0.992030                 0.994589                 0.002558     1.013007    1.008828   -0.004180                 5.511692                 0.1
+  0.2   D_thinning_p0.5                  0.979195                 0.978581                -0.000615     1.034072    1.035088    0.001016                 1.012185                 0.2
+  0.2 E_rank_stratified                  0.979195                 0.982405                 0.003209     1.034072    1.028794   -0.005278                 1.323579                 0.0
+  0.4   D_thinning_p0.5                  0.837879                 0.838182                 0.000302     1.292306    1.291746   -0.000560                 0.317872                 0.6
+  0.4 E_rank_stratified                  0.837879                 0.840242                 0.002363     1.292306    1.287817   -0.004489                 0.332855                 0.6
+  0.6   D_thinning_p0.5                  0.775259                 0.775305                 0.000047     1.432572    1.432777    0.000205                 1.385262                 0.8
+  0.6 E_rank_stratified                  0.775259                 0.777526                 0.002268     1.432572    1.428223   -0.004349                 1.306469                 0.8
+  0.8   D_thinning_p0.5                  0.739396                 0.739398                 0.000002     1.525520    1.525892    0.000372                 0.663432                 0.8
+  0.8 E_rank_stratified                  0.739396                 0.742495                 0.003099     1.525520    1.518030   -0.007490                 0.665110                 0.8

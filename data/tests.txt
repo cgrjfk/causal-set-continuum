@@ -1,0 +1,35 @@
+PASS f(2)=0.5 0.5
+PASS f(4)=0.1 0.10000000000000002
+PASS MM roundtrip d=1.5
+PASS MM roundtrip d=2
+PASS MM roundtrip d=3
+PASS MM roundtrip d=4
+PASS MM roundtrip d=6
+PASS sprinkling transitive
+PASS sprinkling acyclic
+PASS layered K=4 f (0.7529411764705882, 0.7529411764705882)
+PASS layered K=4 height 4
+PASS layered K=8 f (0.8784313725490196, 0.8784313725490196)
+PASS layered K=8 height 8
+PASS layered K=16 f (0.9411764705882353, 0.9411764705882353)
+PASS layered K=16 height 16
+PASS chain N=10 S2=N (10.0, [9, 8, 7, 6])
+PASS antichain N=10 S2=N (10.0, [0, 0, 0, 0])
+PASS chain N=10 S4 9.0
+PASS chain N=50 S2=N (50.0, [49, 48, 47, 46])
+PASS antichain N=50 S2=N (50.0, [0, 0, 0, 0])
+PASS chain N=50 S4 49.0
+PASS 2-layer S2 = N-2n^2 (-180.0, [100, 0, 0, 0])
+PASS interval counts brute force
+PASS thinning subposet
+PASS thinning transitive
+PASS panel relabeling invariant
+natural labeled posets N=4: 40
+PASS detailed balance N=4 beta=0.0 max err 0.00e+00
+PASS transition rows sum to 1 beta=0.0
+PASS kernel connected N=4 beta=0.0
+PASS detailed balance N=4 beta=0.4 max err 1.11e-16
+PASS transition rows sum to 1 beta=0.4
+PASS kernel connected N=4 beta=0.4
+
+0 failures
