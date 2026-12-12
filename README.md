@@ -9,8 +9,10 @@ Phase, Crossover, and Renormalization-Group Program* (Guorui Chen).
 ## Contents / 内容
 
 - `paper-revised/` — revised manuscript LaTeX sources (`main.tex`,
-  `main-revtex.tex`, REVTeX/PRD two-column) and `changelog.md`.
-  论文 LaTeX 源码与修订记录。
+  `main-revtex.tex`, REVTeX/PRD two-column) and `changelog.md`. The
+  manuscript now integrates the parallel-tempering follow-up (barrier
+  quantification, branch free energies) and 40 references.
+  论文 LaTeX 源码与修订记录（已整合 PT 补跑，参考文献扩至 40 篇）。
 - `protocol.md` — preregistered benchmark protocol: all definitions and
   choices fixed before the dynamical scan (BDG action dimension/sign,
   natural-labeling measure, MCMC moves, observable panel, candidate rule).

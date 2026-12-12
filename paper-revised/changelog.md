@@ -82,3 +82,10 @@
 - 编译路线：TinyTeX-1（workspace 内）原无 REVTeX，用其 `tlmgr install revtex textcase` 装入 workspace 本地 TeX 树（未用 sudo），`pdflatex` 编译三遍。REVTeX 与 `array` 宏包冲突（p 列报错），故 REVTeX 版不加载 `array`。
 - `main-revtex.pdf` 共 16 页（Letter 双栏），约 700 KB。已用 `pdftoppm` 渲染全部 16 页并逐页目检：四张图、五张表齐全且未溢出，章节编号与交叉引用正常。最终日志无 Warning、无 overfull hbox、无未定义引用/文献；仅剩 9 处 underfull hbox（badness ≤4193，双栏两端对齐的正常松散行），未做强制处理。
 - 投稿前仍需作者处理的问题同上第 1–8 条；第 9 条版式已由本 REVTeX 版解决，但摘要长度、数据公开链接等仍需按 PRD 投稿要求最后核对。
+
+## 2026-12-13 整合：平行回火补跑 + 参考文献扩充
+
+- **PT 整合**：`figures/figPT_beta_scan.png` 复制到 `figures/`；数值节新增 “Parallel-tempering follow-up: barrier quantification” 小节（方法：β 阶梯 Δβ=0.01/81 副本（N≤128）、Δβ=0.02/41 副本（N≥192，算力取舍如实标注）、双初始化、swap-every=2、主种子 20261213；结果表：各 N 的 |Δf|(β) 与 β=0.8 的 ΔlogZ/N；Fig. 5）。核心表述：β≤0.1 平衡且与原扫描一致，β=0.2 为转变前沿，β≥0.3 两初始化完全分离（max |Δf|=0.52）未平衡；交换率 0.73–0.91 但空初始化往返为 0，势垒在构型空间不在 β 阶梯；分支热力学积分 ΔlogZ/N 在 β=0.8 随 N 增长至 +19.5，转变前沿 β≈0.14–0.16，与一级相变式结晶相容但未平衡不能声称相变阶数；无 β 点通过候选保留规则，原负结论不变且加强。
+- **全文同步更新**：摘要、引言、采样协议、方法、benchmark 讨论、failure modes、局限、下一步、结论、附录（新增 PT 附录小节与机器可读记录第 (vi) 类）均已改写；删除/修正“平行回火是下一步必需品”类旧表述，改为势垒量化与 umbrella/Wang–Landau 或非局域移动展望。数据可用性加入公开仓库 https://github.com/cgrjfk/causal-set-continuum。
+- **参考文献扩充**：11 → 40 篇，新增 29 篇均经网络检索核实（核实记录见 `refs-expansion.md`），覆盖因果集基础/综述、动力学与结晶/分层、维度估计、洒点/连续极限/Lorentzian 路径积分、RG/渐近安全、MCMC 与增强采样原始文献；每篇均在正文相应位置真实引用。`meyerthesis` 核实来源较弱，投稿前建议以 MIT 馆藏目录复核。
+- **编译**：REVTeX 版 19 页（原 16 页），单栏版 29 页；无 undefined reference/citation，REVTeX 无 overfull hbox；抽查 PT 表/图所在页版式正常。

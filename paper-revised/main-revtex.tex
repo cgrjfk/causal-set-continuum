@@ -37,7 +37,14 @@ input dimension accurately (at $N=1024$, Myrheim--Meyer estimates $2.004$, $2.99
 true $d=2,3,4$), and layered negative controls are cleanly separated from sprinklings. In a
 two-dimensional Benincasa--Dowker--Glaser Euclideanized scan, however, chains at $\beta\ge 0.2$ are
 severely metastable and unequilibrated, with initialization-dependent ordering fractions differing
-by up to $0.52$; no $\beta$ point is retained by the preregistered candidate rule. The pilot
+by up to $0.52$; no $\beta$ point is retained by the preregistered candidate rule. A
+parallel-tempering follow-up with the identical model and moves likewise fails to equilibrate
+$\beta\ge0.3$ (maximum initialization disagreement again $0.52$), despite swap acceptance of
+$0.73$--$0.91$ and zero walker round trips from the crystallized branch: the barrier is in
+configuration space, not in the $\beta$ ladder. Branch thermodynamic integration indicates that
+the crystallized branch has far lower free energy ($\Delta\log Z/N$ up to $+19.5$ at
+$\beta=0.8$), with a transition front near $\beta\approx0.14$--$0.16$; this is compatible with
+first-order-like crystallization but does not measure a transition order. The pilot
 therefore validates the measurement pipeline and quantifies metastability, but provides no evidence
 for a continuum limit, a renormalization-group fixed point, Lorentzian robustness, universality, or
 Einstein dynamics. Its value is methodological: it converts continuum-emergence claims into
@@ -49,16 +56,19 @@ and blocking-map issues that must be resolved before a production claim can be m
 \section{Introduction}
 Causal set theory (CST) replaces the continuum spacetime manifold by a locally finite partially
 ordered set. The causal order is intended to encode the conformal part of Lorentzian geometry,
-while local finiteness supplies a microscopic volume scale \cite{bombelli,surya}. This reverses the
+while local finiteness supplies a microscopic volume scale \cite{bombelli,surya,sorkindiscrete,hensonreview}. This reverses the
 usual logic of quantum gravity: rather than quantizing a continuum metric and interpreting its
 ultraviolet behavior, one must explain how an effective continuum geometry can emerge from discrete
 order.
 
 A central difficulty is entropic. The number of finite causal sets is overwhelmingly concentrated in
 structures that do not resemble ordinary spacetime manifolds. In particular, layered causal sets
-dominate the counting measure asymptotically. Analytic work has shown that, for the causal-set
+dominate the counting measure asymptotically, in line with the Kleitman--Rothschild three-layer
+structure of typical large posets \cite{kleitmanrothschild} and its finite-$N$ onset
+\cite{hensononset}. Analytic work has shown that, for the causal-set
 Einstein--Hilbert action, the relevant layered sector is strongly suppressed in the Lorentzian path
-sum for an appropriate range of discreteness scales \cite{carlipetal,carlip}. This is an important
+sum for an appropriate range of discreteness scales \cite{carlipetal,carlip}, complementing
+earlier Lorentzian path-integral suppression results for non-manifoldlike sets \cite{loomiscarlip}. This is an important
 dynamical constraint, but it is not a proof of continuum emergence. The logical distinction is
 elementary but essential:
 \begin{equation}
@@ -88,7 +98,10 @@ Unlike the original programmatic version of this manuscript, the present revisio
 execution of the benchmark specified in Appendix~\ref{app:benchmark}. The numerical outcome is
 mixed and predominantly cautionary. Calibration and negative-control tests pass; the dynamical scan
 does not equilibrate in the regime where its observables change most rapidly; and no candidate
-infrared point survives the preregistered retention rule. We therefore do not upgrade the program
+infrared point survives the preregistered retention rule. A parallel-tempering follow-up
+(Section~\ref{sec:pt}) confirms that the obstruction is a configuration-space nucleation barrier
+rather than a ladder-spacing problem, and quantifies the free-energy separation of the two
+metastable branches. We therefore do not upgrade the program
 into a claim of continuum emergence. Instead, the benchmark is used for what a pilot can legitimately
 do: test the pipeline, expose underspecified definitions, quantify a failure mode, and sharpen the
 requirements for a decisive production study.
@@ -99,20 +112,32 @@ continuum emergence.
 
 First, faithful Poisson sprinklings provide controlled causal sets whose continuum dimension and
 interval statistics are known. They can therefore serve as independent calibration ensembles for
-intrinsic observables \cite{bombelli,surya}. Second, the Benincasa--Dowker--Glaser (BDG) construction
+intrinsic observables \cite{bombelli,surya}; Poisson sprinkling is Lorentz invariant in the
+relevant sense \cite{bombellihensonsorkin}, order alone can encode geometric information
+\cite{brightwellgregory}, discrete propagators on sprinklings recover continuum ones
+\cite{johnston}, and volume fluctuations motivate the everpresent-$\Lambda$ phenomenology
+\cite{ahmedeverpresent}. Second, the Benincasa--Dowker--Glaser (BDG) construction
 provides a causal-set analogue of the Einstein--Hilbert action on suitable
-continuum-approximating configurations \cite{benincasa,glaser}. Higher-order curvature operators can
+continuum-approximating configurations \cite{benincasa,glaser}, within a broader family of
+generalized causal-set d'Alembertians whose nonlocality scale must be controlled \cite{aslanbeigi}. Higher-order curvature operators can
 also be constructed directly on causal sets, providing a basis for controlled microscopic
 deformations \cite{debrito}. Third, locality can be studied using intrinsic order statistics,
 including interval abundances, rather than by assuming a coordinate embedding
-\cite{glasersurya}. Fourth, the entropically dominant layered sector has been analyzed analytically.
+\cite{glasersurya}; antichain hypersurfaces \cite{majorrideoutsurya} and stable homology
+\cite{majorstablehomology} provide complementary manifoldlikeness diagnostics. Fourth, the entropically dominant layered sector has been analyzed analytically.
 For typical $K$-layered causal sets the Einstein--Hilbert action reduces at leading order to the
 relevant link action, completing the suppression argument under the conditions identified in that
 analysis \cite{carlipetal}. Fifth, finite-size studies of two-dimensional causal-set quantum gravity
 provide a useful methodological precedent. The reported transition is consistent with first-order
-behavior, with a continuum phase on one side of the transition \cite{glaseretal,surya2d}. This
+behavior, with a continuum phase on one side of the transition \cite{glaseretal,surya2d};
+analytic two-dimensional models show the entropic problem can be overcome there
+\cite{brightwellhensonsurya}, and the two-dimensional transition is robust under matter coupling
+\cite{glaserising}. This
 demonstrates why a continuum-emergence program should not hard-code a second-order transition.
-Finally, new sampling methods are being developed for causal-set dynamics. Quantum-enhanced
+Sequential-growth dynamics provides a logically distinct dynamical scheme, derived from
+causality and discrete general covariance rather than a path sum \cite{rideoutsorkin}, and
+renormalization of its parameters under cosmological evolution has been studied
+\cite{dowkerzalel}. Finally, new sampling methods are being developed for causal-set dynamics. Quantum-enhanced
 Markov-chain Monte Carlo has been adapted to constrained causal-set configuration spaces and the BDG
 action \cite{ferguson}. Such methods are computational tools, not evidence by themselves for the
 desired infrared physics.
@@ -222,7 +247,7 @@ in expectation by the blocking map, is not fixed-point evidence.
 \subsection{Dimension}
 At least two conceptually independent dimension estimators should agree. The Myrheim--Meyer estimator,
 interval-based estimators, and scale-dependent spectral dimension provide natural candidates
-\cite{surya}. In the pilot, the two implemented estimators are correlated by construction and are
+\cite{surya,myrheim,meyerthesis,reid,eichhornmizera}. In the pilot, the two implemented estimators are correlated by construction and are
 therefore not treated as independent evidence; their covariance is reported in the data records.
 
 \subsection{Locality}
@@ -367,7 +392,10 @@ sample sizes, and pooled bimodality are first of all warnings about sampling, no
 the order of a transition.
 
 \section{Coarse graining and renormalization group}
-Random thinning is a natural order-preserving coarse-graining map: each element is retained
+The fixed-point question is posed here for a discrete blocking map rather than a continuum
+functional flow, but it is the same logical question addressed by asymptotic-safety programs
+\cite{reuter,eichhornsafety}: whether infrared physics is controlled by an attractive fixed point
+with finitely many relevant directions. Random thinning is a natural order-preserving coarse-graining map: each element is retained
 independently with probability $p$, and the induced order is inherited. Denote the map by
 $\mathcal{R}_p$. For an effective action in a finite operator basis,
 \begin{equation}
@@ -561,7 +589,8 @@ a_{\mathrm{remove}}&=\min\!\left(1,e^{\beta\Delta S}\frac{L}{A'}\right),
 \end{aligned}
 \label{eq:hastings}
 \end{equation}
-where $\Delta S$ is the change in $S_{\mathrm{BDG}}^{(2)}$. The add/remove-cover kernel connects the
+where $\Delta S$ is the change in $S_{\mathrm{BDG}}^{(2)}$, in the Metropolis--Hastings form
+\cite{metropolis,hastings}. The add/remove-cover kernel connects the
 natural-labeling state space. Detailed balance and connectivity were verified by brute force over all
 $40$ naturally labeled posets at $N=4$ for $\beta=0$ and $0.4$, with maximum detailed-balance error
 of order $10^{-16}$; action and interval counts were tested on chains, antichains, layered posets,
@@ -576,8 +605,13 @@ a(C\to C')=\min\Biggl(1,{}&
 \end{aligned}
 \end{equation}
 and Eq.~(\ref{eq:hastings}) is its specialization to the pilot measure, moves, and sign convention.
-Near suspected first-order transitions, parallel tempering or multicanonical methods should be
-considered because of metastability. Every production chain should report integrated autocorrelation
+Near suspected first-order transitions, enhanced sampling should be considered because of
+metastability; but the pilot follow-up of Section~\ref{sec:pt} shows that conventional
+$\beta$-parallel tempering can have high swap acceptance and still fail to mix phases when the
+barrier is nucleation-like. Production studies should therefore pair replica exchange with
+order-parameter methods (umbrella or Wang--Landau sampling in $S$, $f_{\mathrm{ord}}$, or
+height) or nonlocal moves, and must demonstrate phase mixing directly, e.g.\ by walker round
+trips and initialization independence, rather than by swap acceptance alone. Every production chain should report integrated autocorrelation
 times, effective sample sizes, acceptance statistics, and independent-seed agreement. At least two
 proposal kernels should be compared on benchmark ensembles. Quantum-enhanced MCMC may provide an
 independent sampling route \cite{ferguson}, but classical samplers remain essential as validation
@@ -662,10 +696,11 @@ $200{,}000$ for $N\in\{192,256\}$, with the first $25\%$ discarded as burn-in. S
 recorded every $500$ proposals and relation-matrix snapshots every $20{,}000$ proposals after burn-in.
 Integrated autocorrelation times used a Geyer-style truncated estimator,
 $\tau_{\mathrm{int}}=1/2+\sum_{t\ge1}\rho_t$, with effective sample size
-$\mathrm{ESS}=n/(2\tau_{\mathrm{int}})$ for action density and ordering fraction. Parallel tempering
-was not implemented; extreme-initialization comparison was the preregistered metastability diagnostic.
-That choice is now known to be inadequate for equilibration at $\beta\ge0.2$ and is treated as a
-limitation, not repaired post hoc.
+$\mathrm{ESS}=n/(2\tau_{\mathrm{int}})$ for action density and ordering fraction. The original scan
+did not implement parallel tempering; extreme-initialization comparison was the preregistered
+metastability diagnostic. A parallel-tempering follow-up was subsequently run as a separate,
+labelled study (Section~\ref{sec:pt}); it does not retroactively equilibrate Experiment C, whose
+pooled values remain non-equilibrium descriptions.
 
 Two deviations from the first protocol version were recorded before production scanning: proposal
 counts were increased fivefold after smoke tests showed slow mixing and sufficient speed, and
@@ -905,13 +940,125 @@ does not establish an RG fixed point or universality.}
 \label{fig:rg}
 \end{figure*}
 
+
+\subsection{Parallel-tempering follow-up: barrier quantification}
+\label{sec:pt}
+Because Experiment C failed equilibration precisely where observables change fastest, we ran a
+parallel-tempering (replica-exchange) follow-up \cite{swendsenwang,geyer,hukushimanemoto} with the identical model, move set, Hastings
+correction, and observable panel; only the sampler changed. Replica slots held fixed $\beta$ values
+on a ladder from $0$ to $0.8$, configurations were exchanged between adjacent slots with acceptance
+$\min(1,\exp[(\beta_i-\beta_{i+1})(S_{i+1}-S_i)])$, satisfying detailed balance for the product
+measure $\prod_i e^{\beta_i S(C_i)}$, and walker labels were tracked through the ladder to count
+one-way traversals and round trips. Smoke tests showed that coarse ladders
+($\Delta\beta=0.025$--$0.05$) have essentially zero swap acceptance across the structural change,
+where the action jumps by $\Delta S\sim O(10^2$--$10^3)$; the production runs therefore used
+$\Delta\beta=0.01$ ($81$ replicas) for $N\in\{64,96,128\}$ with
+$300{,}000$/$200{,}000$/$150{,}000$ proposals per replica, and, as an explicit computational
+compromise, $\Delta\beta=0.02$ ($41$ replicas) with $80{,}000$/$60{,}000$ proposals per replica for
+$N\in\{192,256\}$. Each $N$ was run twice, with all replicas initialized as antichains (``empty'')
+and as total orders (``chain''), with $25\%$ burn-in, swap attempts every two proposals per replica,
+and master seed $20261213$. As a correctness check, PT reproduces the original single-chain results
+in the equilibrated region (e.g.\ at $N=64$, $\beta=0.1$: PT $f_{\mathrm{ord}}=0.971$,
+$S/N=1.63$--$1.67$, versus single-chain $0.971$ and $1.62$--$1.66$).
+
+The outcome is that conventional $\beta$-parallel tempering does \emph{not} equilibrate this system
+for $\beta\ge0.3$ (Table~\ref{tab:pt}, Fig.~\ref{fig:pt}). For $\beta\le0.1$ the two initializations
+agree strictly ($|\Delta f|\le0.001$, $\mathrm{ESS}(f)=43$--$450$) and match Experiment C, with
+typical configurations still near-total orders. At $\beta=0.2$ the ordering fractions differ by only
+$0.006$--$0.014$, but $\mathrm{ESS}(f)$ is $8$--$14$ and the branch action densities already differ
+by $2.7$--$6.6$; this is a transition front, not demonstrated equilibrium. For $\beta\ge0.3$ the two
+initializations occupy fully separated metastable branches, with $|\Delta f|$ growing with $\beta$
+and $N$ to a maximum of $0.52$ at $N=256$, $\beta=0.8$---the same magnitude as in the original
+single-chain scan---and median $\mathrm{ESS}(S)$ of order $3$. The empty-initialized (crystallized)
+branch at $N=256$ reaches $f_{\mathrm{ord}}=0.466$, $S/N=49.9$, $d_{\mathrm{MM}}=2.09$ at
+$\beta=0.8$, while snapshot $d_{\mathrm{int}}=2.5$--$3.5$ and $C_{\mathrm{NL}}\approx-0.30$ to
+$-0.34$ identify it as a layered-like, nonuniform, nonlocal ensemble rather than a continuum-like
+one; the chain-initialized branch remains near-total-order ($f_{\mathrm{ord}}=0.95$--$0.99$,
+$d_{\mathrm{MM}}=1.01$--$1.09$) at all $\beta\ge0.2$. Both branches drift slowly within the
+post-burn window, so all branch values reported here are metastable-branch descriptions, not
+equilibrium ensemble means.
+
+The methodological lesson is that swap acceptance is not the bottleneck. For $N\le128$ the median
+post-burn swap acceptance is $0.73$--$0.91$, yet the empty-initialized runs complete zero walker
+round trips: crystallized configurations carried down the ladder do not melt, and near-total-order
+configurations carried up do not nucleate. Labels segregate by phase, so high swap acceptance does
+not imply phase mixing; the barrier is in configuration space, not in the $\beta$ ladder. For
+$N\ge192$ the coarser ladder is additionally too sparse (minimum swap acceptance $0.000$), and those
+branch values carry the largest uncertainty.
+
+Branch thermodynamic integration quantifies which branch would dominate if the branches were
+internally equilibrated. Since the branches coincide for $\beta\le0.1$,
+$\Delta\log Z(\beta)=\int_0^\beta(\langle S\rangle_{\mathrm{empty}}-\langle S\rangle_{\mathrm{chain}})
+\,\dd\beta'$ estimates their log weight ratio. We find $\Delta\log Z/N$ at $\beta=0.8$ equal to
+$+4.8$, $+12.4$, and $+19.5$ for $N=64$, $128$, and $256$, growing approximately linearly with $N$
+(Table~\ref{tab:pt}). The crystallized branch thus has far lower free energy, and the
+near-total-order branch is most plausibly a metastable trap of negligible equilibrium weight. This
+is an order-of-magnitude estimate---it assumes branch-internal equilibration and branch continuity
+in $\beta$, both only approximate given the observed drift---but its sign and scale are unlikely to
+be reversed by drift corrections. Both branch action densities rise steeply near
+$\beta\approx0.14$--$0.16$ and then fork into a hysteresis loop that widens with $N$. Together with
+the nucleation failure and the $N$-growth of $\Delta\log Z$, this picture is compatible with
+first-order-like crystallization and incompatible with a smooth crossover to a continuum-like phase;
+under unequilibrated sampling, however, it does not measure a transition order or a precise critical
+$\beta$, and we do not claim either.
+
+No $\beta$ point passes the preregistered candidate rule under PT either: where the crystallized
+branch enters the dimension and ordering-fraction windows, seed agreement and ESS fail. The negative
+conclusion of Experiment C is therefore unchanged and strengthened, and one earlier judgment is
+revised: parallel tempering is not, by itself, the missing ingredient. Equilibration will require a
+method that crosses the nucleation barrier directly---umbrella sampling or Wang--Landau sampling in
+an order parameter such as $S$, $f_{\mathrm{ord}}$, or height \cite{torrievalleau,wanglandau},
+measuring $P(S)$ and the inter-branch
+free-energy difference---or nonlocal moves with proven Hastings correctness, or else a reformulation
+of the claim in terms of branch dominance and barrier quantification rather than equilibrium scans.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Parallel-tempering follow-up: ordering-fraction disagreement $|\Delta f|$ between
+empty- and chain-initialized PT runs, and branch thermodynamic-integration estimate
+$\Delta\log Z/N$ at $\beta=0.8$. The initializations agree for $\beta\le0.1$ and are fully separated
+for $\beta\ge0.3$; $\mathrm{ESS}(S)$ there is of order a few. Branch values are metastable-branch
+descriptions, not equilibrium means. $N\ge192$ used a coarser ladder ($\Delta\beta=0.02$) and fewer
+proposals, so those rows are trend indicators only.}
+\label{tab:pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & \multicolumn{6}{c}{$|\Delta f|$} & $\Delta\log Z/N$\\
+\cmidrule(lr){2-7}
+$N$ & $\beta{=}0$ & $0.1$ & $0.2$ & $0.3$ & $0.5$ & $0.8$ & ($\beta{=}0.8$)\\
+\midrule
+64  & 0.001 & 0.001 & 0.010 & 0.044 & 0.187 & 0.361 & $+4.8$\\
+96  & 0.000 & 0.000 & 0.008 & 0.118 & 0.284 & 0.328 & ---\\
+128 & 0.000 & 0.000 & 0.010 & 0.123 & 0.305 & 0.372 & $+12.4$\\
+192 & 0.000 & 0.000 & 0.006 & 0.219 & 0.439 & 0.425 & ---\\
+256 & 0.000 & 0.000 & 0.014 & 0.223 & 0.407 & 0.524 & $+19.5$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/figPT_beta_scan.png}
+\caption{Parallel-tempering follow-up: ordering fraction and action density versus $\beta$ for
+$N\in\{64,96,128,192,256\}$, empty- (antichain) and chain- (total-order) initialized replica-exchange
+runs with identical model and moves to Experiment C. The initializations agree for $\beta\le0.1$,
+fork near the transition front $\beta\approx0.14$--$0.16$, and remain fully separated for
+$\beta\ge0.3$ (maximum $|\Delta f|=0.52$), despite median swap acceptance $0.73$--$0.91$ for
+$N\le128$ and zero empty-initialized walker round trips. Curves are metastable-branch descriptions,
+not equilibrium means, and the hysteresis loop is not by itself a measurement of transition order.}
+\label{fig:pt}
+\end{figure*}
+
+
 \subsection{What the benchmark establishes and what it does not}
 The benchmark establishes four limited things. First, the intrinsic panel can be implemented
 reproducibly and calibrated: dimension estimators recover sprinkling dimension, and layered controls
 are separated. Second, single-observable inference is demonstrably unsafe, as shown by
 $d_{\mathrm{int}}$ on layered ensembles and by pooled bimodality in unequilibrated chains. Third, in
 the pilot measure/action/sign convention, the Euclideanized dynamics has a sharp metastability problem
-beginning near $\beta\approx0.2$; enhanced sampling is a prerequisite, not an optimization. Fourth,
+beginning near $\beta\approx0.2$; enhanced sampling is a prerequisite, not an optimization, and
+conventional parallel tempering is demonstrably insufficient against the nucleation-like barrier
+(Section~\ref{sec:pt}). Fourth,
 one-step thinning invariance of $f_{\mathrm{ord}}$ and $d_{\mathrm{MM}}$ is too trivial to carry
 fixed-point weight, and blocking-map choice matters already at pilot scale.
 
@@ -920,7 +1067,8 @@ locality of a candidate phase, Lorentzian robustness, universality, or Einstein 
 not falsify causal-set continuum emergence in general. Its negative outcome is scoped to the explored
 measure, action convention, sizes, moves, chain lengths, and candidate rule. A production study must
 first justify or replace the measure, fix the BDG dimension/sign and operator basis, demonstrate
-equilibration with parallel tempering or an equivalent method, reach larger $N$ with multiple RG
+equilibration with a barrier-crossing method (umbrella/Wang--Landau sampling in an order
+parameter, or nonlocal moves) demonstrated by phase mixing, reach larger $N$ with multiple RG
 steps, compare blocking maps and microscopic deformations, and only then attempt Lorentzian phase
 diagnostics.
 
@@ -945,7 +1093,8 @@ limits, the observed regime may be a tuned phase rather than a universality clas
 
 \textbf{Sampling failure.} If chains remain initialization-dependent with tiny effective sample sizes,
 the correct conclusion is that the ensemble has not been measured. The pilot realizes this failure
-mode for $\beta\ge0.2$. Sampling failure must not be reinterpreted as a phase, a transition order, or
+mode for $\beta\ge0.2$, and the parallel-tempering follow-up shows it persists under replica
+exchange. Sampling failure must not be reinterpreted as a phase, a transition order, or
 a null result for the underlying theory.
 
 The protocol is deliberately constructed so that failure at any stage produces information rather than
@@ -999,9 +1148,14 @@ measured well enough to assign it to an outcome class.
 
 \section{Limitations and open theoretical questions}
 The first limitation is equilibration. For $\beta\ge0.2$, all pilot chains are metastable, with
-per-chain action-density ESS of order a few and strong initialization dependence. Parallel tempering,
-multicanonical sampling, or another enhanced method with demonstrated cross-basin mixing is required
-before equilibrium means, transition locations, or finite-size scaling can be discussed.
+per-chain action-density ESS of order a few and strong initialization dependence. The
+parallel-tempering follow-up (Section~\ref{sec:pt}) removes the simplest remedy: replica exchange
+with swap acceptance $0.73$--$0.91$ still does not mix the crystallized and near-total-order
+branches for $\beta\ge0.3$. A barrier-crossing method with demonstrated cross-basin mixing
+(umbrella or Wang--Landau sampling in an order parameter, or nonlocal moves) is required before
+equilibrium means, transition locations, or finite-size scaling can be discussed. Branch
+thermodynamic integration suggests the crystallized branch dominates the equilibrium weight, but
+its precise equilibrium observables remain unmeasured.
 
 The second limitation is the measure. Uniform counting over natural labelings weights unlabeled posets
 by their number of natural labelings and produces a near-total-order $\beta=0$ baseline. A production
@@ -1041,8 +1195,9 @@ therefore allows the possibility that the infrared description is more general t
 expansion.
 
 Concrete next steps, in order, are: (1) fix and justify the measure and BDG convention; (2) implement
-parallel tempering or an equivalent enhanced sampler and prove equilibration by initialization
-independence and ESS; (3) increase $N$ and chain length enough for finite-size analysis; (4) perform
+a barrier-crossing sampler (umbrella/Wang--Landau in $S$, $f_{\mathrm{ord}}$, or height, or
+nonlocal moves) and prove equilibration by initialization independence, walker round trips or
+equivalent phase-mixing diagnostics, and ESS; (3) increase $N$ and chain length enough for finite-size analysis; (4) perform
 multi-step RG under at least two blocking maps and microscopic deformations; (5) only if a candidate
 survives, measure locality and dimension with validation observables withheld from selection; and
 (6) attempt Lorentzian phase diagnostics before any Einstein-dynamics claim.
@@ -1060,7 +1215,9 @@ dynamics reproduce Einstein gravity?
 The executed pilot benchmark gives a precise, limited answer to the first part of that sequence. The
 measurement pipeline works on calibration and negative-control ensembles. In the explored
 Euclideanized two-dimensional BDG ensemble with uniform natural-labeling measure, however, the
-dynamical scan becomes severely metastable for $\beta\ge0.2$, no $\beta$ point passes the
+dynamical scan becomes severely metastable for $\beta\ge0.2$, parallel tempering does not remove
+the metastability for $\beta\ge0.3$ but quantifies it as a nucleation-like barrier separating a
+free-energy-dominant crystallized branch from a near-total-order trap, no $\beta$ point passes the
 preregistered candidate rule, and one-step coarse-graining diagnostics do not establish a fixed point
 or universality. The principal claim remains methodological, now strengthened by a negative pilot:
 continuum emergence in causal set quantum gravity can be formulated as a falsifiable sequence of
@@ -1075,10 +1232,11 @@ evidence for observable calibration, layered negative controls, metastability in
 Euclideanized scan, and diagnostic one-step coarse graining. It reports no numerical evidence for a
 continuum fixed point, Lorentzian robustness, universality, or Einstein dynamics.
 
-The benchmark code, protocol, per-realization and per-chain data, raw series and snapshots, summary
-tables, candidate-retention record, test output, and figures are preserved in the accompanying
-benchmark records listed in Appendix~\ref{app:benchmark}. Master seed $20261212$ and per-job/per-chain
-seeds are recorded with the data.
+The benchmark and parallel-tempering code, protocol, per-realization and per-chain data, raw series
+and snapshots, summary tables, candidate-retention record, test output, and figures are available in
+the public repository \texttt{https://github.com/cgrjfk/causal-set-continuum} and in the
+accompanying benchmark records listed in Appendix~\ref{app:benchmark}. Master seeds $20261212$
+(pilot) and $20261213$ (parallel tempering) and per-job/per-chain seeds are recorded with the data.
 
 \end{acknowledgments}
 
@@ -1122,8 +1280,9 @@ Section~\ref{sec:benchmark-methods} and Eq.~(\ref{eq:hastings}). Proposal counts
 chain for $N\le128$ and $200{,}000$ for $N\in\{192,256\}$, with $25\%$ burn-in. At each grid point the
 recorded quantities include action density, ordering fraction, interval moments, dimension estimators,
 heterogeneity, integrated autocorrelation time, ESS, acceptance rate, and independent-seed agreement.
-Near apparent metastability, parallel tempering was not retrofitted; hysteresis, bimodality,
-autocorrelation, and seed disagreement are reported jointly. No feature is labelled a phase transition
+Near apparent metastability, parallel tempering was not retrofitted into Experiment C; hysteresis,
+bimodality, autocorrelation, and seed disagreement are reported jointly. The separate
+parallel-tempering follow-up is specified in Section~\ref{sec:pt} and Appendix~\ref{app:pt}. No feature is labelled a phase transition
 from a single observable, no $\beta$ value was designated in advance as the continuum point, and no
 dimension target was used in selecting a candidate region. A four-dimensional-action sensitivity check
 used Eq.~(\ref{eq:bdg4}) at $N=128$, antichain initialization only, $100{,}000$ proposals per chain.
@@ -1147,12 +1306,30 @@ panel and normalized displacement convention. Agreement would have been a robust
 disagreement is reported as a scientifically meaningful failure to establish universality at pilot
 scale, not as a reason to select the more favorable map after inspection.
 
+\subsection{Parallel-tempering follow-up}
+\label{app:pt}
+The follow-up reused the Experiment C model, moves, Hastings correction, and observable panel.
+Replica ladders spanned $\beta\in[0,0.8]$ with $\Delta\beta=0.01$ ($81$ replicas;
+$300{,}000$/$200{,}000$/$150{,}000$ proposals per replica) for $N=64$/$96$/$128$ and
+$\Delta\beta=0.02$ ($41$ replicas; $80{,}000$/$60{,}000$ proposals per replica) for
+$N=192$/$256$, the coarser large-$N$ ladder being an explicit computational compromise. Each $N$ was
+run from antichain and total-order initializations of all replicas, with $25\%$ burn-in, adjacent-slot
+swap attempts every two proposals per replica, scalar recording every $500$ proposals, snapshots at
+$\beta\in\{0,0.1,\ldots,0.8\}$, and master seed $20261213$. Recorded quantities include per-pair swap
+acceptance, walker traversals and round trips, per-initialization observable summaries, snapshot
+panels, comparison against the original scan, and branch thermodynamic-integration tables. Results are
+reported in Section~\ref{sec:pt}; branch values there are metastable-branch descriptions, not
+equilibrium estimates.
+
 \subsection{Machine-readable records}
 The pilot produced five machine-readable record classes: (i) calibration tables and covariance records
 from Experiment A; (ii) negative-control distributions from Experiment B; (iii) the dynamical
 observable cube, per-chain summaries, histograms, raw series, and snapshots from Experiment C;
 (iv) RG displacement records from Experiment D, including the candidate-retention record; and
-(v) cross-blocking comparison records from Experiment E, distinguished by method. Four-dimensional
+(v) cross-blocking comparison records from Experiment E, distinguished by method; and
+(vi) parallel-tempering records: per-chain scalar series, per-pair swap statistics, snapshots,
+initialization-agreement and snapshot-panel tables, original-scan comparison, and branch
+thermodynamic-integration tables. Four-dimensional
 sensitivity records and test output, including brute-force detailed-balance verification at $N=4$, are
 preserved with the same benchmark records. For clarity, the benchmark does not attempt to establish
 the full positive claim
@@ -1190,5 +1367,34 @@ Quantum Gravity,'' \emph{Class. Quantum Grav.} \textbf{35}, 045006 (2018), arXiv
 \emph{Class. Quantum Grav.} \textbf{29}, 132001 (2012), arXiv:1110.6244.
 \bibitem{ferguson} S. Ferguson, A. Nasiri, and P. Wallden, ``Dynamics of discrete spacetimes with
 Quantum-enhanced Markov Chain Monte Carlo,'' arXiv:2506.19538 (2025).
+\bibitem{sorkindiscrete} R.~D. Sorkin, ``Causal Sets: Discrete Gravity,'' in \textit{Lectures on Quantum Gravity}, edited by A.~Gomberoff and D.~Marolf (Springer, New York, 2005), pp.~305--327, arXiv:gr-qc/0309009 [gr-qc].
+\bibitem{hensonreview} J.~Henson, ``The Causal Set Approach to Quantum Gravity,'' in \textit{Approaches to Quantum Gravity}, edited by D.~Oriti (Cambridge University Press, Cambridge, 2006), arXiv:gr-qc/0601121 [gr-qc].
+\bibitem{brightwellgregory} G.~Brightwell and R.~Gregory, ``Structure of Random Discrete Spacetime,'' Phys. Rev. Lett. \textbf{66}, 260--263 (1991).
+\bibitem{bombellihensonsorkin} L.~Bombelli, J.~Henson, and R.~D. Sorkin, ``Discreteness without Symmetry Breaking: A Theorem,'' Mod. Phys. Lett. A \textbf{24}, 2579--2587 (2009), arXiv:gr-qc/0605006 [gr-qc].
+\bibitem{dowkerzalel} F.~Dowker and S.~Zalel, ``Evolution of Universes in Causal Set Cosmology,'' C. R. Physique \textbf{18}, 246--253 (2017), arXiv:1703.07556 [gr-qc].
+\bibitem{rideoutsorkin} D.~P. Rideout and R.~D. Sorkin, ``Classical Sequential Growth Dynamics for Causal Sets,'' Phys. Rev. D \textbf{61}, 024002 (2000), arXiv:gr-qc/9904062 [gr-qc].
+\bibitem{kleitmanrothschild} D.~J. Kleitman and B.~L. Rothschild, ``Asymptotic Enumeration of Partial Orders on a Finite Set,'' Trans. Amer. Math. Soc. \textbf{205}, 205--220 (1975).
+\bibitem{hensononset} J.~Henson, D.~P. Rideout, R.~D. Sorkin, and S.~Surya, ``Onset of the Asymptotic Regime for (Uniformly Random) Finite Orders,'' Exp. Math. \textbf{26}, 253--266 (2017), arXiv:1504.05902 [math.CO].
+\bibitem{majorrideoutsurya} S.~A. Major, D.~Rideout, and S.~Surya, ``Spatial Hypersurfaces in Causal Set Cosmology,'' Class. Quantum Grav. \textbf{23}, 4743--4751 (2006), arXiv:gr-qc/0506133 [gr-qc].
+\bibitem{majorstablehomology} S.~Major, D.~Rideout, and S.~Surya, ``Stable Homology as an Indicator of Manifoldlikeness in Causal Set Theory,'' Class. Quantum Grav. \textbf{26}, 175008 (2009), arXiv:0902.0434 [gr-qc].
+\bibitem{brightwellhensonsurya} G.~Brightwell, J.~Henson, and S.~Surya, ``A 2D Model of Causal Set Quantum Gravity: The Emergence of the Continuum,'' Class. Quantum Grav. \textbf{25}, 105025 (2008), arXiv:0706.0375 [gr-qc].
+\bibitem{glaserising} L.~Glaser, ``Phase Transitions in 2d Orders Coupled to the Ising Model,'' Class. Quantum Grav. \textbf{38}, 145017 (2021), arXiv:1802.02519 [gr-qc].
+\bibitem{myrheim} J.~Myrheim, ``Statistical Geometry,'' CERN preprint TH-2538 (1978).
+\bibitem{meyerthesis} D.~A. Meyer, \textit{The Dimension of Causal Sets}, Ph.D. thesis, Massachusetts Institute of Technology (1988).
+\bibitem{reid} D.~D. Reid, ``Manifold Dimension of a Causal Set: Tests in Conformally Flat Spacetimes,'' Phys. Rev. D \textbf{67}, 024034 (2003), arXiv:gr-qc/0207103 [gr-qc].
+\bibitem{eichhornmizera} A.~Eichhorn and S.~Mizera, ``Spectral Dimension in Causal Set Quantum Gravity,'' Class. Quantum Grav. \textbf{31}, 125007 (2014), arXiv:1311.2530 [gr-qc].
+\bibitem{johnston} S.~Johnston, ``Particle Propagators on Discrete Spacetime,'' Class. Quantum Grav. \textbf{25}, 202001 (2008), arXiv:0806.3083 [hep-th].
+\bibitem{aslanbeigi} S.~Aslanbeigi, M.~Saravani, and R.~D. Sorkin, ``Generalized Causal Set d'Alembertians,'' JHEP \textbf{06}, 024 (2014), arXiv:1403.1622 [hep-th].
+\bibitem{loomiscarlip} S.~P. Loomis and S.~Carlip, ``Suppression of Non-Manifold-Like Sets in the Causal Set Path Integral,'' Class. Quantum Grav. \textbf{35}, 024002 (2018), arXiv:1709.00064 [gr-qc].
+\bibitem{ahmedeverpresent} M.~Ahmed, S.~Dodelson, P.~B. Greene, and R.~Sorkin, ``Everpresent $\Lambda$,'' Phys. Rev. D \textbf{69}, 103523 (2004), arXiv:astro-ph/0209274 [astro-ph].
+\bibitem{reuter} M.~Reuter, ``Nonperturbative Evolution Equation for Quantum Gravity,'' Phys. Rev. D \textbf{57}, 971--985 (1998), arXiv:hep-th/9605030 [hep-th].
+\bibitem{eichhornsafety} A.~Eichhorn, ``An Asymptotically Safe Guide to Quantum Gravity and Matter,'' Front. Astron. Space Sci. \textbf{5}, 47 (2019), arXiv:1810.07615 [hep-th].
+\bibitem{metropolis} N.~Metropolis, A.~W. Rosenbluth, M.~N. Rosenbluth, A.~H. Teller, and E.~Teller, ``Equation of State Calculations by Fast Computing Machines,'' J. Chem. Phys. \textbf{21}, 1087--1092 (1953).
+\bibitem{hastings} W.~K. Hastings, ``Monte Carlo Sampling Methods Using Markov Chains and Their Applications,'' Biometrika \textbf{57}, 97--109 (1970).
+\bibitem{swendsenwang} R.~H. Swendsen and J.-S. Wang, ``Replica Monte Carlo Simulation of Spin Glasses,'' Phys. Rev. Lett. \textbf{57}, 2607--2609 (1986).
+\bibitem{geyer} C.~J. Geyer, ``Markov Chain Monte Carlo Maximum Likelihood,'' in \textit{Computing Science and Statistics: Proceedings of the 23rd Symposium on the Interface}, edited by E.~M. Keramidas (Interface Foundation, Fairfax Station, 1991), pp.~156--163.
+\bibitem{hukushimanemoto} K.~Hukushima and K.~Nemoto, ``Exchange Monte Carlo Method and Application to Spin Glass Simulations,'' J. Phys. Soc. Jpn. \textbf{65}, 1604--1608 (1996), arXiv:cond-mat/9512035 [cond-mat].
+\bibitem{wanglandau} F.~Wang and D.~P. Landau, ``Efficient, Multiple-Range Random Walk Algorithm to Calculate the Density of States,'' Phys. Rev. Lett. \textbf{86}, 2050 (2001).
+\bibitem{torrievalleau} G.~M. Torrie and J.~P. Valleau, ``Nonphysical Sampling Distributions in Monte Carlo Free-Energy Estimation: Umbrella Sampling,'' J. Comput. Phys. \textbf{23}, 187--199 (1977).
 \end{thebibliography}
 \end{document}
