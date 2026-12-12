@@ -3,6 +3,10 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{xcolor}
+\widowpenalty=10000
+\clubpenalty=10000
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.08}
 \newcommand{\dd}{\mathrm{d}}
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\Var}{\operatorname{Var}}
@@ -51,6 +55,7 @@ Einstein dynamics. Its value is methodological: it converts continuum-emergence 
 falsifiable empirical hypotheses and identifies the measure, action convention, enhanced sampling,
 and blocking-map issues that must be resolved before a production claim can be made.
 \end{abstract}
+\keywords{causal set theory, quantum gravity, continuum limit, Benincasa--Dowker--Glaser action, parallel tempering, renormalization group}
 \maketitle
 
 \section{Introduction}
@@ -874,7 +879,7 @@ $\beta$ & Init. & $S/N$ & $f_{\mathrm{ord}}$ & $h$ & $d_{\mathrm{MM}}$ & ESS($S/
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/figC_beta_scan.png}
+\includegraphics[width=0.97\textwidth]{figures/figC_beta_scan.png}
 \caption{Experiment C: two-dimensional BDG scan with weight $\exp(+\beta S)$ for
 $N\in\{64,96,128,192,256\}$, $\beta\in[0,0.8]$, and two extreme initializations per point. Curves
 pool the two chains except where $N=256$ empty- and chain-initialized ordering fractions are marked
@@ -1038,7 +1043,7 @@ $N$ & $\beta{=}0$ & $0.1$ & $0.2$ & $0.3$ & $0.5$ & $0.8$ & ($\beta{=}0.8$)\\
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/figPT_beta_scan.png}
+\includegraphics[width=0.97\textwidth]{figures/figPT_beta_scan.png}
 \caption{Parallel-tempering follow-up: ordering fraction and action density versus $\beta$ for
 $N\in\{64,96,128,192,256\}$, empty- (antichain) and chain- (total-order) initialized replica-exchange
 runs with identical model and moves to Experiment C. The initializations agree for $\beta\le0.1$,

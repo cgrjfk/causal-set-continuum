@@ -89,3 +89,9 @@
 - **全文同步更新**：摘要、引言、采样协议、方法、benchmark 讨论、failure modes、局限、下一步、结论、附录（新增 PT 附录小节与机器可读记录第 (vi) 类）均已改写；删除/修正“平行回火是下一步必需品”类旧表述，改为势垒量化与 umbrella/Wang–Landau 或非局域移动展望。数据可用性加入公开仓库 https://github.com/cgrjfk/causal-set-continuum。
 - **参考文献扩充**：11 → 40 篇，新增 29 篇均经网络检索核实（核实记录见 `refs-expansion.md`），覆盖因果集基础/综述、动力学与结晶/分层、维度估计、洒点/连续极限/Lorentzian 路径积分、RG/渐近安全、MCMC 与增强采样原始文献；每篇均在正文相应位置真实引用。`meyerthesis` 核实来源较弱，投稿前建议以 MIT 馆藏目录复核。
 - **编译**：REVTeX 版 19 页（原 16 页），单栏版 29 页；无 undefined reference/citation，REVTeX 无 overfull hbox；抽查 PT 表/图所在页版式正常。
+
+## 2026-12-13 美化：图片重绘 + 排版微调
+
+- **图片重绘**：5 张图（figA/figB/figC/figDE/figPT）用原始 CSV 数据按统一风格重绘（`code/make_figures_v2.py`）：Okabe--Ito 色盲友好配色、300 dpi、按 REVTeX 双栏宽度定尺寸、面板标号 (a)(b)…、去掉图内标题（图注在正文）、数学符号轴标签、无框图例、内向刻度。只改呈现不改数值，关键值已核对（A: N=1024 时 d_MM=2.004/2.993/3.996；B: f=0.751/0.876/0.938；C/PT: β=0.8 最大初始化差异 0.51/0.52）。figB 箱线图叠加原始散点；figC 快照 d_MM 面板纵轴收紧到数据范围；figDE 归一化位移改对数轴；figPT 改为 f 与 S/N 两行并标出转变前沿 β≈0.14–0.16 灰带。副本同步到 `figures/` 与 `pt-run/figures/`。
+- **排版微调**：两版 tex 加 widow/club penalty 与 emergencystretch 防孤行、表格行距 arraystretch=1.08；REVTeX 版图 3/图 5 宽度 0.88→0.97 textwidth 并补 keywords。科学内容与数值未改。
+- **编译**：REVTeX 版 19 页、单栏版 29 页；两版均无 overfull hbox、无 undefined reference/citation；渲染全部页面目检无溢出。
