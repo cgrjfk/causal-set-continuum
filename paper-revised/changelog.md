@@ -95,3 +95,9 @@
 - **图片重绘**：5 张图（figA/figB/figC/figDE/figPT）用原始 CSV 数据按统一风格重绘（`code/make_figures_v2.py`）：Okabe--Ito 色盲友好配色、300 dpi、按 REVTeX 双栏宽度定尺寸、面板标号 (a)(b)…、去掉图内标题（图注在正文）、数学符号轴标签、无框图例、内向刻度。只改呈现不改数值，关键值已核对（A: N=1024 时 d_MM=2.004/2.993/3.996；B: f=0.751/0.876/0.938；C/PT: β=0.8 最大初始化差异 0.51/0.52）。figB 箱线图叠加原始散点；figC 快照 d_MM 面板纵轴收紧到数据范围；figDE 归一化位移改对数轴；figPT 改为 f 与 S/N 两行并标出转变前沿 β≈0.14–0.16 灰带。副本同步到 `figures/` 与 `pt-run/figures/`。
 - **排版微调**：两版 tex 加 widow/club penalty 与 emergencystretch 防孤行、表格行距 arraystretch=1.08；REVTeX 版图 3/图 5 宽度 0.88→0.97 textwidth 并补 keywords。科学内容与数值未改。
 - **编译**：REVTeX 版 19 页、单栏版 29 页；两版均无 overfull hbox、无 undefined reference/citation；渲染全部页面目检无溢出。
+
+## 2026-12-13 图片 v3：回到原图风格重绘
+
+- 作者认为 v2 期刊风图片（Okabe--Ito 克制配色、按双栏缩放的小字号、无图内标题）不如原图直观，要求按原图风格重绘一版更清楚的。
+- **v3 风格**（`code/make_figures_v3.py`）：回到原图（`code/make_figures.py`）的 matplotlib 默认 tab10 鲜明配色、每面板粗体标题、可见网格、带框图例、大字号；同时修掉原图硬伤：300 dpi（原图 150）、线条加粗标记加大、图例位置避开数据（figA 改图上方统一图例、figB 图例移至左上空白、figC ordering fraction 面板纵轴下限放宽使图例不压 empty-init 点）、figC 快照 d_MM 面板纵轴保持收紧到数据范围（原图 0--8 压扁曲线）、figPT 保持与图注一致的 f 与 S/N 两行布局和转变前沿灰带但用原图风格呈现（empty 蓝实线圆点、chain 红虚线方点）。只改呈现不改数值，关键值逐图核对与 v2 一致（A: N=1024 时 d_MM=2.004/2.993/3.996、f=0.499/0.230/0.101；B: f 均值 0.499/0.230/0.101/0.751/0.876/0.938/0.814；C: N=256、β=0.8 时 f=0.484/0.994；DE: Δf 范围 −0.00061…+0.00321；PT: N=256、β=0.8 时 f=0.466/0.990，差异 0.524）。副本同步到 `figures/` 与 `pt-run/figures/`。
+- **编译**：REVTeX 版 19 页（不变）、单栏版 30 页（图幅变高多 1 页）；两版均无 overfull hbox、无 undefined reference/citation；渲染全部页面目检，图清楚无溢出。科学内容、数值、图注未改。
