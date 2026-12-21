@@ -10,4 +10,4 @@ compiles from a clone:
 
     pdflatex main-ijmpa.tex   (run three times)
 
-The compiled PDF is not tracked here; compile from source.
+`main-ijmpa.pdf` is the compiled 26-page manuscript.
