@@ -13,6 +13,9 @@ Phase, Crossover, and Renormalization-Group Program* (Guorui Chen).
   manuscript now integrates the parallel-tempering follow-up (barrier
   quantification, branch free energies) and 40 references.
   论文 LaTeX 源码与修订记录（已整合 PT 补跑，参考文献扩至 40 篇）。
+- `paper-ijmpa/` — IJMPA submission version of the manuscript
+  (`main-ijmpa.tex`, 26 pages, official World Scientific class; figures
+  shared from `paper-revised/figures/`).
 - `protocol.md` — preregistered benchmark protocol: all definitions and
   choices fixed before the dynamical scan (BDG action dimension/sign,
   natural-labeling measure, MCMC moves, observable panel, candidate rule).

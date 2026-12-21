@@ -1,0 +1,1225 @@
+\documentclass{ws-ijmpa}
+\setlength{\paperwidth}{210mm}
+\setlength{\paperheight}{297mm}
+% Official World Scientific ws-ijmpa.cls from ijmpa-2e.zip
+% (https://www.worldscientific.com/sda/1037/ijmpa-2e.zip).
+% The class already typesets citations as superscripts.
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[verbose,hypertexnames=false]{hyperref}
+\hypersetup{hidelinks,pdftitle={Target-Blind Continuum Emergence in Causal Set Quantum Gravity: A Falsifiable Phase, Crossover, and Renormalization-Group Program},pdfauthor={Guorui Chen}}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\arraystretch}{1.08}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\begin{document}
+\markboth{Guorui Chen}{Target-Blind Continuum Emergence in Causal Sets}
+\catchline{}{}{}{}{}
+\title{Target-Blind Continuum Emergence in Causal Set Quantum Gravity: A Falsifiable Phase, Crossover, and Renormalization-Group Program}
+\author{Guorui Chen}
+\address{Independent Researcher, Shandong, China\\ ORCID: 0009-0009-8221-1963\\
+hjk256379@gmail.com}
+\maketitle
+\begin{history}
+\received{(Day Month Year)}
+\revised{(Day Month Year)}
+\accepted{(Day Month Year)}
+\published{(Day Month Year)}
+\end{history}
+\begin{abstract}
+We formulate continuum emergence in causal set quantum gravity as a target-blind,
+falsifiable inference problem: neither a four-dimensional infrared dimension, a
+second-order transition, Euclidean--Lorentzian continuity, nor Einstein dynamics
+is assumed. Intrinsic observables calibrated on faithful sprinklings discover
+candidates, with embeddings and Einstein equations excluded from selection;
+coarse graining is an explicit renormalization map, and the positive-weight
+Euclideanized ensemble is only a laboratory whose Lorentzian continuation must be
+tested separately. In a reproducible pilot, calibration at $N=1024$ recovers
+Myrheim--Meyer estimates $2.004$, $2.993$, and $3.996$ for true $d=2,3,4$, and
+layered negative controls are cleanly separated. In a two-dimensional
+Benincasa--Dowker--Glaser scan, however, chains at $\beta\ge0.2$ are severely
+metastable (initialization-dependent ordering fractions differing by up to
+$0.52$) and no $\beta$ point passes the preregistered candidate rule. Parallel
+tempering equilibrates only $\beta\le0.1$ and fails for $\beta\ge0.3$ despite swap
+acceptance $0.73$--$0.91$ and zero walker round trips, quantifying a nucleation-like
+barrier. The pilot validates the pipeline and identifies measure definition and
+equilibration as the first obstructions; it gives no evidence for a continuum
+limit, renormalization-group fixed point, Lorentzian robustness, universality, or
+Einstein dynamics.
+\end{abstract}
+\keywords{causal set theory; quantum gravity; continuum limit; Benincasa--Dowker--Glaser action; parallel tempering; renormalization group.}
+\ccode{{\it PACS numbers\/}: 04.60.-m, 04.60.Nc, 05.10.Ln}
+\section{Introduction}
+Causal set theory (CST) replaces the continuum spacetime manifold by a locally finite partially
+ordered set. The causal order is intended to encode the conformal part of Lorentzian geometry,
+while local finiteness supplies a microscopic volume scale.\cite{bombelli,surya,sorkindiscrete,hensonreview} This reverses the
+usual logic of quantum gravity: rather than quantizing a continuum metric and interpreting its
+ultraviolet behavior, one must explain how an effective continuum geometry can emerge from discrete
+order.
+
+A central difficulty is entropic. The number of finite causal sets is overwhelmingly concentrated in
+structures that do not resemble ordinary spacetime manifolds. In particular, layered causal sets
+dominate the counting measure asymptotically, in line with the Kleitman--Rothschild three-layer
+structure of typical large posets \cite{kleitmanrothschild} and its finite-$N$ onset.\cite{hensononset} Analytic work has shown that, for the causal-set
+Einstein--Hilbert action, the relevant layered sector is strongly suppressed in the Lorentzian path
+sum for an appropriate range of discreteness scales,\cite{carlipetal,carlip} complementing
+earlier Lorentzian path-integral suppression results for non-manifoldlike sets.\cite{loomiscarlip} This is an important
+dynamical constraint, but it is not a proof of continuum emergence. The logical distinction is
+elementary but essential:
+\begin{equation}
+\begin{aligned}
+&\frac{Z(\Omega_{\mathrm{layered}})}{Z(\Omega_N)}\to 0\\
+&\qquad\not\Rightarrow\quad
+\text{a four-dimensional continuum exists}.
+\end{aligned}
+\label{eq:layered}
+\end{equation}
+The surviving ensemble could instead form a non-manifold phase, a continuum of the wrong dimension,
+a nonlocal continuum, a tuned nonuniversal phase, or no controlled infrared limit.
+
+The purpose of this paper is to formulate the next step without silently inserting the desired
+conclusion into the measurement protocol. The guiding principle is:
+\begin{quote}
+Do not optimize the simulation for finding four-dimensional general relativity. First infer whether
+an infrared continuum exists, then measure what it is, and only afterward compare its dynamics with
+Einstein gravity.
+\end{quote}
+This principle leads to a staged protocol separating discovery from validation, guarding against
+three shortcuts that generate false confidence: exclusion by elimination, target leakage, and
+extrapolation from a Euclidean surrogate to the Lorentzian theory.
+
+This revision also reports a pilot execution of the benchmark (\ref{app:benchmark}).
+Calibration and negative controls pass, but the dynamical scan does not equilibrate where its
+observables change most rapidly, no candidate point survives the preregistered retention rule, and
+a parallel-tempering follow-up (Section~\ref{sec:pt}) identifies a configuration-space nucleation
+barrier. The pilot thus tests the pipeline and sharpens requirements for a decisive production
+study, without upgrading the program into a claim of continuum emergence.
+
+
+\subsection{Contributions and scope}
+This paper makes three contributions. First, it gives an operational,
+target-blind definition of continuum emergence in which existence, dimension,
+locality, Lorentzian robustness, universality, and Einstein dynamics are
+logically separated and tested in sequence, so that a positive result cannot be
+manufactured by presupposing four-dimensional general relativity. Second, it
+specifies a preregistered discovery protocol---calibration on faithful
+sprinklings, layered negative controls, a relabeling-invariant observable panel,
+a candidate-retention rule fixed before the dynamical scan, and validation
+observables withheld from selection. Third, it reports a fully reproducible
+pilot execution whose outcome is negative in the informative sense: the pipeline
+passes calibration and controls, while the dynamical ensemble is shown, with
+quantified diagnostics, not to be equilibrated in the regime of interest.
+The scope is deliberately limited. This is not a claim of continuum emergence,
+not a measurement of a transition order or critical point, and not evidence
+against causal-set continuum emergence in general. Its negative outcome is
+scoped to the explored measure, action convention, system sizes, move set, chain
+lengths, and candidate rule. What the pilot establishes is where a decisive
+study must first succeed---a physically motivated measure and a sampler that
+demonstrably crosses the nucleation-like barrier---before dimension, locality,
+or dynamics can be inferred at all.
+
+\section{Established ingredients and open questions}
+Faithful Poisson sprinklings provide calibration ensembles of known dimension and interval
+statistics;\cite{bombelli,surya} sprinkling is Lorentz invariant in the relevant sense,\cite{bombellihensonsorkin} order alone can encode geometry,\cite{brightwellgregory} discrete
+propagators recover continuum ones,\cite{johnston} and volume fluctuations motivate
+everpresent-$\Lambda$ phenomenology.\cite{ahmedeverpresent} The Benincasa--Dowker--Glaser
+(BDG) construction gives a causal-set Einstein--Hilbert analogue,\cite{benincasa,glaser} within
+a family of generalized d'Alembertians whose nonlocality scale must be controlled;\cite{aslanbeigi} higher-order curvature operators \cite{debrito} supply controlled microscopic
+deformations. Locality can be probed by intrinsic interval statistics,\cite{glasersurya} with
+antichain hypersurfaces \cite{majorrideoutsurya} and stable homology
+\cite{majorstablehomology} as complementary diagnostics. For typical $K$-layered sets the
+Einstein--Hilbert action reduces at leading order to the link action.\cite{carlipetal}
+Two-dimensional finite-size studies are a methodological precedent: the reported transition is
+consistent with first-order behavior with a continuum phase on one side,\cite{glaseretal,surya2d} analytic models overcome the entropic problem there,\cite{brightwellhensonsurya} and the transition is robust under matter coupling
+\cite{glaserising}---so a second-order transition must not be hard-coded. Sequential-growth
+dynamics is a logically distinct scheme, from causality and discrete general covariance rather
+than a path sum,\cite{rideoutsorkin} with parameter renormalization studied under cosmological
+evolution.\cite{dowkerzalel} Quantum-enhanced Markov-chain Monte Carlo \cite{ferguson} is a
+computational tool, not evidence for the desired infrared physics.
+
+\section{Logical decomposition}
+The desired hypothesis, schematically $\mathrm{CST}\to\text{4D local Lorentzian GR continuum}$,
+should not be tested as a single composite score. We decompose it into logically distinct
+hypotheses, whose conjunction is the strongest positive outcome:
+\begin{equation}
+H_{\mathrm{cont}}\wedge H_{d=4}\wedge H_{\mathrm{loc}}\wedge H_{\mathrm{Lor}}
+\wedge H_{\mathrm{dyn=GR}}\wedge H_{\mathrm{univ}} .
+\label{eq:decomp}
+\end{equation}
+Here $H_{\mathrm{cont}}$ asserts a controlled infrared regime, $H_{d=4}$ that the measured
+infrared dimension is four, $H_{\mathrm{loc}}$ locality, $H_{\mathrm{Lor}}$ Lorentzian
+robustness, $H_{\mathrm{dyn=GR}}$ Einstein dynamics, and $H_{\mathrm{univ}}$ universality. The
+following implications are explicitly rejected:
+\begin{align}
+H_{\mathrm{layered\ suppression}} &\not\Rightarrow H_{\mathrm{cont}},\\
+d_{\mathrm{eff}}\simeq 4 &\not\Rightarrow H_{\mathrm{loc}},\\
+H_{\mathrm{cont}}(\theta=0) &\not\Rightarrow H_{\mathrm{cont}}(\theta=\pi/2),\\
+H_{\mathrm{cont}}\wedge H_{d=4} &\not\Rightarrow H_{\mathrm{dyn=GR}} .
+\end{align}
+Each conjunct is tested independently; failure at one stage implies nothing about the next. The
+pilot below touches only the earliest stages---observable calibration, negative controls, a first
+Euclideanized dynamical scan, and one-step coarse-graining diagnostics---and does not test
+Lorentzian continuation, universality in the full sense, or Einstein dynamics. This is not proof
+by elimination, and the protocol claims no deductive implication
+$\text{CST axioms}\Rightarrow\text{GR}$, only the empirically testable sequence
+ensemble $\to$ IR regime $\to d_*$ $\to$ locality $\to$ Lorentzian robustness $\to$ universality
+$\to$ dynamics.
+
+\subsection{Relation to prior work: what is new}
+None of the ingredients above is new: dimension estimators,\cite{myrheim,meyerthesis,reid}
+spectral dimension,\cite{eichhornmizera} the BDG action,\cite{benincasa,glaser} intrinsic
+locality diagnostics,\cite{glasersurya} analytic suppression of the layered sector,\cite{carlipetal,carlip,loomiscarlip} and two-dimensional phase-structure studies
+\cite{surya2d,glaseretal,brightwellhensonsurya,glaserising} all precede this work, as the review
+literature makes clear.\cite{surya,sorkindiscrete,hensonreview} Existing phase-diagram studies
+typically ask where, in a specified model, manifoldlike or continuum-like behavior occurs, often
+with the target dimension or phase known in advance---legitimately, since in two dimensions the
+continuum side of the transition can be characterized independently.\cite{brightwellhensonsurya,glaseretal} The present contribution is not a new estimator, action,
+or phase, but an inference discipline for the regime where the answer is not known in advance,
+and it differs from prior practice in five specific ways. (i) \emph{Candidate selection and
+validation are separated}: observables that discover a candidate regime are disjoint in role from
+withheld validation observables, so agreement cannot be manufactured by construction.
+(ii) \emph{Embeddings and the Einstein equations are excluded from candidate selection} and used
+only afterward as out-of-sample tests; manifoldlikeness diagnostics that presuppose a target
+geometry \cite{majorrideoutsurya,majorstablehomology} are thereby demoted from classifiers to
+checks. (iii) \emph{The candidate-retention rule is preregistered} and applied unchanged after
+the scan, including when it retains nothing, as in the pilot. (iv) \emph{Calibration and negative
+controls precede discovery}: every discovery observable must first recover faithful sprinklings
+and reject layered controls, which can fool individual estimators---a failure mode the pilot
+exhibits concretely. (v) \emph{The Euclideanized ensemble is only a computational laboratory}:
+unlike analytic Lorentzian suppression arguments,\cite{carlipetal,loomiscarlip} whose conclusion
+is a constraint on the Lorentzian path sum, a positive-weight scan is assigned no Lorentzian
+evidential weight until continuation in $\theta$ is itself tested. In short, the protocol specifies what would count as discovering an unknown infrared regime
+without assuming its dimension, transition order, or dynamics---and, in the pilot, what a negative
+answer at the first dynamical stage looks like.
+
+\section{Target-blind definition of continuum emergence}
+\subsection{Operational definition}
+Let $\{\mathcal{E}_N\}$ be a sequence of ensembles of causal sets with increasing cardinality $N$.
+We call it a continuum candidate if there exists a growing scaling window in which a finite set of
+independently calibrated intrinsic observables approaches stable scaling trajectories under
+increasing $N$ and coarse graining, with controlled finite-size errors and nontrivial long-distance
+correlations. The definition deliberately contains neither the number four nor the Einstein
+equations. Let
+\begin{equation}
+\mathcal{M}(C;L)=(d_1,d_2,d_{\mathrm{spec}},L,K,H,\mathcal{C})
+\end{equation}
+denote a panel of observables. Here $d_1,d_2$ are independent dimension estimators,
+$d_{\mathrm{spec}}$ is a spectral dimension when a diffusion prescription is available, $L$ measures
+locality, $K$ curvature consistency, $H$ homogeneity/isotropy fluctuations, and $\mathcal{C}$ a
+correlation diagnostic. Target-blind dimension estimates are defined estimator by estimator,
+\begin{equation}
+d_*^{(i)}=\lim_{k\to\infty} d_i(N_k,L_k),\qquad i\in I_{\mathrm{pre}},
+\end{equation}
+when the limits exist. A common infrared dimension is accepted only if the preregistered estimates
+agree within their stated uncertainties. The value $d_*=4$ is tested only after these estimates are
+obtained.
+
+\subsection{Calibration before discovery}
+All primary observables must first be calibrated on faithful sprinklings in dimensions $2$, $3$,
+and $4$, quantifying finite-density and finite-cardinality bias, estimator variance, and
+inter-observable correlations. A diagnostic that cannot recover the calibration ensemble within its
+stated uncertainties cannot serve for discovery. Section~\ref{sec:benchmark} reports this
+calibration; one heterogeneity construction proves too boundary-sensitive to stand alone.
+
+\section{Emergence mechanisms}
+The protocol allows four qualitatively distinct mechanisms, none mandatory.
+\textbf{Continuous transition:} a growing correlation length, $\xi/\ell\to\infty$, converging
+dimension estimators, $|d_1-d_2|\to0$ with $d_1,d_2\to d_*$, and finite-size scaling collapse;
+Binder-like cumulants are useful but not required.
+\textbf{First-order transition:} bimodal distributions, discontinuities in action density,
+metastability, and hysteresis may separate continuum from non-continuum phases, but the candidate
+phase must still pass independent geometric and RG tests; conversely, pooled bimodality from two
+unequilibrated chains in different basins is not first-order evidence---the pilot is a concrete
+example of this trap.
+\textbf{Smooth crossover:} dimensionless intrinsic observables stabilize over a growing scaling
+window under increasing $N$ and coarse graining, without a nonanalytic point; absence of Binder
+crossings or divergent susceptibilities is not by itself a falsification.
+\textbf{RG fixed-point attraction:} effective couplings obey $g_{k+1}=\mathcal{R}(g_k)$ with
+$g_k\to g_*$, to be tested even absent any order-parameter singularity; a single coarse-graining
+step, especially near-invariance of an observable trivially preserved in expectation by the
+blocking map, is not fixed-point evidence.
+
+\section{Intrinsic observables and anti-circularity}
+At least two conceptually independent dimension estimators should agree; Myrheim--Meyer,
+interval-based, and spectral-dimension estimators are natural candidates.\cite{surya,myrheim,meyerthesis,reid,eichhornmizera} In the pilot the two implemented estimators
+are correlated by construction and are not treated as independent evidence; their covariance is
+reported in the data records. Locality is tested by comparing a normalized interval-abundance
+vector $I_A$ for a region $A$ with an independently calibrated continuum reference at the measured
+dimension,
+$\Delta_I(L)=\|I_A-I_{\mathrm{ref}}(d_*,L)\|_2/(\|I_{\mathrm{ref}}(d_*,L)\|_2+\epsilon)$,
+requiring $\Delta_I(L)$ to decrease over a growing scaling window. Curvature consistency requires
+a calibrated estimator $R_{\mathrm{CS}}$ with $\E[R_{\mathrm{CS}}]\to R_*$ and
+$\Var(R_{\mathrm{CS}})\to0$, normalization fixed by calibration.
+
+\subsection{Relabeling-invariant observable panel}
+All primary discovery observables are required to be invariant under relabeling of the causal-set
+elements. A permutation of labels must therefore leave every discovery statistic unchanged. The
+protocol uses a panel of dimensionless order-theoretic observables rather than a single classifier.
+For a causal set $C$ with $N$ elements, let $R(C)$ denote the number of related unordered pairs.
+The ordering fraction is
+\begin{equation}
+f_{\mathrm{ord}}(C)=\frac{2R(C)}{N(N-1)}.
+\label{eq:ford}
+\end{equation}
+The Myrheim--Meyer dimension $d_{\mathrm{MM}}$ is obtained by numerically inverting
+\begin{equation}
+f(d)=\frac{\Gamma(d+1)\Gamma(d/2)}{2\Gamma(3d/2)},
+\qquad f(2)=\frac12,\quad f(4)=\frac1{10}.
+\label{eq:mm}
+\end{equation}
+For each related pair, let $m$ be the number of elements strictly between its endpoints. Interval
+abundances $a_k$ are the fractions of related pairs with $m=k$, and normalized interval moments are
+\begin{equation}
+m_q(C)=\frac{1}{|\mathcal{I}(C)|}\sum_{I\in\mathcal{I}(C)}\left(\frac{m_I}{N}\right)^q,
+\qquad q=1,2,
+\label{eq:moments}
+\end{equation}
+where $\mathcal{I}(C)$ is the set of all related pairs. The pilot interval dimension estimator
+$d_{\mathrm{int}}$ aggregates the ordering fraction inside intervals with $m\ge16$,
+\begin{equation}
+\begin{aligned}
+f_{\mathrm{int}}&=
+\frac{2\sum_{\mathrm{intervals}}(\text{related pairs strictly inside})}
+{\sum_{\mathrm{intervals}}m(m-1)},\\
+d_{\mathrm{int}}&=f^{-1}(f_{\mathrm{int}}),
+\end{aligned}
+\end{equation}
+and is undefined if fewer than ten such intervals exist.
+
+Height $h$ is the longest-chain length; pilot width $w$ is the Mirsky rank width (maximum
+population of a height-rank level, rank being the longest chain ending at an element)---a precise
+intrinsic proxy, not the Dilworth antichain width, a distinction to retain in comparisons. The
+diagnostic ratio is $h/w$.
+
+Heterogeneity partitions elements into four rank bands,
+$\mathrm{band}=\min(3,4(\mathrm{rank}-1)//h)$; for bands with at least $16$ elements, with $O_a$
+the induced-subposet ordering fraction,
+$H=\Var_a(O_a)/\langle O_a\rangle_a^2$ (population variance), the pilot realization of
+$H_O(L)=\Var_a[O_a(L)]/(\langle O_a(L)\rangle_a^2+\epsilon)$. A homogeneous regime should show
+controlled reduction of $H$ for self-averaging observables; persistent growth argues against that
+interpretation. The pilot shows this rank-band construction is boundary-sensitive for
+four-dimensional sprinklings and must not be used alone.
+
+The nonlocal diagnostic $C_{\mathrm{NL}}=f_{\mathrm{long}}-f_{\mathrm{ord}}$, with
+$f_{\mathrm{long}}$ the aggregate ordering fraction inside intervals with
+$m\ge\max(16,N/8)$ (aggregated as for $d_{\mathrm{int}}$), compares long-interval with global
+order and should approach its calibrated finite-size value, near zero for homogeneous sprinklings.
+One-point geometric agreement alone does not establish continuum correlations, so at least one
+such diagnostic belongs in the panel, its construction fixed before a production scan.
+
+Observables form a registry with three roles---discovery, withheld validation, post-primary
+robustness---fixed, with normalization, subregion prescription, and fitting ranges, before the final
+scan. This reduces but does not eliminate target leakage through observable choice. ``Independent''
+must be operational: validation needs at least two qualitatively distinct information sources. The
+panel covariance $\Sigma_{ij}=\Cov(O_i,O_j)$ is a redundancy diagnostic, not a post-hoc removal
+rule.
+
+\subsection{Embedding as validation}
+Embeddings validate but never classify: intrinsic observables discover the candidate, embeddings
+check it. Lorentzian continuation and Einstein dynamics are likewise applied only afterward.
+
+\section{Surviving ensemble and phase diagnostics}
+Partition the configuration space schematically as
+$\Omega_N=\Omega_{\mathrm{layered}}\cup\Omega_{\mathrm{cont}}\cup\Omega_{\mathrm{other}}$.
+Suppression constrains the first sector; emergence requires information about the rest. With
+$\Omega_{\mathrm{cont}}$ defined operationally by the intrinsic criteria---not specified
+microscopically in advance---define $f_{\mathrm{cont}}(N)=Z(\Omega_{\mathrm{cont}})/Z(\Omega_N)$;
+a strong outcome is $f_{\mathrm{cont}}(N)\to f_*>0$. A continuum infrared phase may coexist with
+microscopic configurations that are not individually manifoldlike; the question is the infrared
+measure after coarse graining. The pilot is far from estimating $f_{\mathrm{cont}}$: its chains do
+not equilibrate in the interesting regime, and its labeled measure's physical status must be
+argued, not assumed.
+
+Exploratory diagnostics therefore compute a panel---action density, height/width ratios, interval
+moments, dimension variance, locality residuals, curvature variance, autocorrelation lengths---
+without designating a desired order parameter: susceptibilities
+$\chi_O=N(\langle O^2\rangle-\langle O\rangle^2)$ and finite-size scaling for continuous
+behavior; bimodality, metastability, and hysteresis for first-order behavior; stable dimensionless
+trajectories for crossover; effective couplings for RG emergence. A Binder-like statistic
+$U_4=1-\langle m^4\rangle/(3\langle m^2\rangle^2)$ is useful but non-mandatory. All diagnostics
+must be read with equilibration evidence: hysteresis, tiny effective sample sizes, and pooled
+bimodality are sampling warnings first, not discoveries about transition order.
+
+\section{Coarse graining, renormalization group, and universality}
+The fixed-point question is posed for a discrete blocking map, but is logically that of
+asymptotic-safety programs:\cite{reuter,eichhornsafety} whether infrared physics is controlled by
+an attractive fixed point with finitely many relevant directions. Random thinning---retaining each
+element independently with probability $p$, inheriting the induced order---is a natural
+order-preserving map $\mathcal{R}_p$. For $S_{\mathrm{eff}}[C]=\sum_i g_i O_i[C]$ in a finite
+operator basis, coarse-grained couplings are $g'=\Pi(\mathcal{R}_p P_g)$, with $P_g$ the ensemble
+generated by $g$; a fixed point satisfies $g_*=\Pi(\mathcal{R}_p P_{g_*})$. The
+projection---basis, normalization, matching algorithm, tolerance---is preregistered and held fixed
+at every step; alternatives are robustness tests only. Near $g_*$,
+$\delta g_i'=\sum_j J_{ij}\delta g_j+O(\delta g^2)$, $J_{ij}=\partial g_i'/\partial g_j|_{g_*}$,
+whose eigenvalues classify relevant and irrelevant directions. Since coarse graining is not unique,
+at least two blocking prescriptions must be compared; the pilot implements thinning at $p=1/2$ and
+rank-stratified blocking (Section~\ref{sec:benchmark}), reporting their disagreement rather than
+selecting the favorable map.
+
+Universality is tested under microscopic deformations
+$S^{(a)}=S_{\mathrm{BDG}}+g_2^{(a)}S_{R^2}+g_3^{(a)}S_{R^3}+g_{\mathrm{nl}}^{(a)}S_{\mathrm{nl}}$,
+with higher-curvature operators from established causal-set methods,\cite{debrito} via the
+infrared distance
+$D_{\mathrm{IR}}^{(ab)}(L)=\sum_k w_k|O_k^{(a)}(L)-O_k^{(b)}(L)|/(\sigma_k^{(a)}(L)+\sigma_k^{(b)}(L)+\epsilon)$,
+weights fixed before comparison (default $w_k=1/K$). Universality requires systematic decrease of
+$D_{\mathrm{IR}}$ over the scaling window inside the candidate basin; a phase at one finely tuned
+action is not a universality class. The pilot does not test this: it compares two blocking maps on
+unequilibrated snapshots, with only a small four-dimensional-action sensitivity check.
+
+\section{Lorentzian continuation as an independent test}
+With dimensionless actions $\bar S_E\equiv S_E/\hbar$, $\bar S_L\equiv S_L/\hbar$, the Lorentzian
+path sum $Z_L(\beta,g)=\sum_C\mu(C)\exp(i\beta\bar S_L(C;g))$ has oscillatory weight, while a
+positive-weight surrogate is $Z_0(\beta,g)=\sum_C\mu(C)\exp[-\beta\bar S_E(C;g)]$. No equivalence
+of phase structure is assumed. Rather than identify an interpolation with the exact Wick
+rotation, introduce a continuation family
+$Z_\theta(\beta,g)=\sum_C\mu(C)\exp[-S_\theta(C;\beta,g)]$, $0\le\theta\le\pi/2$, with
+$S_0=\beta\bar S_E$ and $S_{\pi/2}=-i\beta\bar S_L$. The path $S_\theta$ must be specified
+explicitly in any implementation; the family is a computational continuation protocol, not a
+proof of analytic equivalence, and the phase diagram is promoted from $(\beta,g)$ to
+$(\beta,g,\theta)$.
+
+The phase-cancellation diagnostic uses $Z_\theta^{\mathrm{pq}}=\sum_C\mu(C)\exp[-\operatorname{Re}S_\theta]$
+and average phase magnitude $A_N(\theta;\beta,g)=|Z_\theta|/Z_\theta^{\mathrm{pq}}$. At
+$\theta=0$, $A_N=1$; scaling $\log A_N\sim-\Delta f\,N$ with $\Delta f>0$ signals exponentially
+severe cancellation. If the candidate region terminates at $\theta_c<\pi/2$, the Euclidean
+laboratory has failed to establish the Lorentzian continuum, falsifying the tested continuation
+path. Stokes phenomena and rearrangements of dominant configurations are empirical possibilities,
+not assumptions; path, estimator, and decay threshold are fixed before the final scan. None of this
+is tested by the pilot.
+
+\section{Einstein dynamics as an out-of-sample test}
+Einstein equations are excluded from candidate discovery. This stage is conditional: effective
+dynamics are reconstructed only if the preregistered criteria for intrinsic geometry, locality,
+RG behavior, universality, and Lorentzian robustness all pass; failure of any prerequisite cannot
+be rescued by the Einstein test. Parameterize
+$S_{\mathrm{eff}}[g]=\frac{1}{16\pi G_{\mathrm{eff}}}\int\dd^4x\,\sqrt{-g}\,(R-2\Lambda_{\mathrm{eff}})
++\sum_r c_r\int\dd^4x\,\sqrt{-g}\,I_r$; if Einstein gravity is the infrared theory, higher
+operators should become irrelevant in the infrared sense. Only after reconstruction define the
+residual
+\begin{equation}
+\epsilon_E(L)=
+\frac{\|G^{\mathrm{eff}}_{\mu\nu}
++\Lambda_{\mathrm{eff}}g^{\mathrm{eff}}_{\mu\nu}
+-8\pi G_{\mathrm{eff}}T^{\mathrm{eff}}_{\mu\nu}\|}
+{\|G^{\mathrm{eff}}_{\mu\nu}\|
++\|\Lambda_{\mathrm{eff}}g^{\mathrm{eff}}_{\mu\nu}\|
++8\pi G_{\mathrm{eff}}\|T^{\mathrm{eff}}_{\mu\nu}\|
++\epsilon_{\mathrm{reg}}(L)} ,
+\end{equation}
+with $\epsilon_{\mathrm{reg}}(L)$ fixed before evaluation. Reconstructing
+$g^{\mathrm{eff}}_{\mu\nu}$ and $T^{\mathrm{eff}}_{\mu\nu}$ is a separate inverse problem
+requiring its own calibration before $\epsilon_E$ is interpreted physically. A positive result
+requires systematic decrease with $L$, not a small residual at one scale. The pilot reaches none of
+the prerequisites.
+
+\section{Sampling and numerical protocol}
+\subsection{Action convention used in the pilot}
+The original benchmark specification did not state the BDG dimension or the sign mapping between the
+Lorentzian BDG action and the Euclidean weight. That omission is corrected here for the pilot and
+must be corrected in any production study. Let $N_k$ be the number of related pairs whose Alexandrov
+interval contains exactly $k-1$ interior elements; thus $N_1$ counts links, $N_2$ intervals with one
+interior element, and so on. The primary pilot action is the two-dimensional BDG action
+\begin{equation}
+S_{\mathrm{BDG}}^{(2)}=N-2N_1+4N_2-2N_3,
+\label{eq:bdg2}
+\end{equation}
+with Euclideanized weight
+\begin{equation}
+\pi(C)\propto \mu(C)\exp\!\left(+\beta S_{\mathrm{BDG}}^{(2)}(C)\right),
+\qquad \beta\in[0,0.8].
+\label{eq:weight}
+\end{equation}
+In the notation $Z_0=\sum_C\mu(C)e^{-\beta\bar S_E}$, this is the convention
+$\bar S_E=-S_{\mathrm{BDG}}^{(2)}$. The rationale is that the $\beta$ grid and the cited finite-size
+precedent are two-dimensional,\cite{glaseretal,surya2d} and that the opposite sign would
+exponentially favour the layered sector, whose BDG action density is very negative
+(Table~\ref{tab:layered}), contradicting the entropic-suppression narrative the scan is meant to
+follow up. This is a pilot convention, not a claim about the unique correct Wick rotation.
+Two choices should be distinguished. The dimension $d=2$ is a computational and
+precedent-based choice: it is the dimension in which causal-set phase structure
+has independent analytic and finite-size characterization, so the pipeline can
+be tested where the expected qualitative behavior is best understood, at sizes
+where barrier diagnostics are affordable. It is not evidence about the
+four-dimensional theory, and no conclusion below is extrapolated in dimension.
+The sign is fixed by the requirement that increasing $\beta$ suppress, rather
+than exponentially reward, the entropically dominant layered sector; the
+opposite sign would make the scan a study of layered-set dominance, which is
+already understood analytically and is not the question asked here. A production
+study must nevertheless derive or independently justify the Wick-rotation sign,
+report both-sign sensitivity at equilibrated sizes, and treat any sign-dependent
+conclusion as convention-dependent until that justification exists. A smaller
+sensitivity check used the four-dimensional form
+\begin{equation}
+S_{\mathrm{BDG}}^{(4)}=N-N_1+9N_2-16N_3+8N_4
+\label{eq:bdg4}
+\end{equation}
+with the same sign convention at $N=128$ only. Overall normalization factors of order unity are
+absorbed into $\beta$.
+
+\subsection{Measure and moves}
+The pilot state space is the set of naturally labeled posets on labels $0,\ldots,N-1$: relations are
+allowed only for $i<j$ and must be transitive. The measure is uniform counting measure,
+$\mu(C)=1$, over these labeled posets. This choice has an important limitation: an unlabeled poset
+is weighted by its number of natural labelings, so the ensemble is not the unlabeled counting
+measure. The $\beta=0$ baseline is therefore dominated by labeling multiplicity and favours
+near-total orders; it has no direct physical interpretation until the measure is motivated.
+The natural-labeling choice is made for implementability, not physics: it gives
+an explicit finite state space on which add/remove-cover moves are connected,
+detailed balance is exactly verifiable at small $N$, and every observable in the
+panel is relabeling invariant, so labels never enter the inference. The cost is
+precisely the multiplicity bias above: an unlabeled poset enters with weight
+equal to its number of natural labelings, so this ensemble is neither the
+unlabeled counting measure nor any measure derived from a stated physical
+principle, and its $\beta=0$ baseline---near-total orders with ordering
+fraction $\approx0.99$---must be read as a property of this measure, not of
+causal-set dynamics. Two consequences are enforced throughout. First, no
+physical interpretation is attached to the $\beta=0$ ensemble or to branch
+weights until a measure is motivated. Second, measure sensitivity is a required
+production test, not an optional check: the scan must be repeated under at least
+one alternative---unlabeled counting with multiplicity correction, or a
+growth-process-motivated measure---and any candidate that exists under only one
+unmotivated measure is not a continuum candidate.
+
+Moves are add/remove-cover proposals. With probability $1/2$, propose an addition by choosing
+uniformly among the $A$ incomparable label-ordered pairs and adding that relation with transitive
+closure. With probability $1/2$, propose a removal by choosing uniformly among the $L$ cover
+relations (links) and deleting that single relation, which preserves transitivity. If the chosen
+move class is empty, the proposal is a self-loop rejection. With $A'$ and $L'$ denoting counts in
+the proposed state, the Metropolis--Hastings acceptance probabilities are
+\begin{equation}
+\begin{aligned}
+a_{\mathrm{add}}&=\min\!\left(1,e^{\beta\Delta S}\frac{A}{L'}\right),\\
+a_{\mathrm{remove}}&=\min\!\left(1,e^{\beta\Delta S}\frac{L}{A'}\right),
+\end{aligned}
+\label{eq:hastings}
+\end{equation}
+where $\Delta S$ is the change in $S_{\mathrm{BDG}}^{(2)}$, in the Metropolis--Hastings form.\cite{metropolis,hastings} The add/remove-cover kernel connects the
+natural-labeling state space. Detailed balance and connectivity were verified by brute force over all
+$40$ naturally labeled posets at $N=4$ for $\beta=0$ and $0.4$, with maximum detailed-balance error
+of order $10^{-16}$; action and interval counts were tested on chains, antichains, layered posets,
+and sprinklings.
+
+Section~\ref{sec:pt} shows conventional $\beta$-parallel tempering can have high swap acceptance
+yet fail to mix phases across a nucleation-like barrier. Production studies should pair replica
+exchange with order-parameter methods (umbrella or Wang--Landau sampling in $S$, $f_{\mathrm{ord}}$,
+or height) or nonlocal moves, demonstrating phase mixing directly---walker round trips and
+initialization independence---not by swap acceptance alone. Every chain should report autocorrelation
+times, effective sample sizes, acceptance, and seed agreement; at least two proposal kernels should
+be compared. Quantum-enhanced MCMC may provide an independent route.\cite{ferguson}
+
+\subsection{Reproducibility requirements}
+A final study should publish the exact action and operator basis, move set and proposal
+probabilities, seeds, equilibration and thinning rules, all observables, autocorrelation
+estimates, finite-size ranges, uncertainty propagation, and the complete scan, with
+hyperparameters frozen before the target-blind test set is analyzed. The pilot master seed was
+$20261212$, with per-configuration and per-chain seeds derived deterministically and recorded;
+pre-scan deviations are listed in Section~\ref{sec:benchmark-methods} and
+\ref{app:benchmark}.
+
+\section{Pre-registration, falsification, and staging}
+Before the final parameter scan, the following rules must be fixed.
+\begin{enumerate}
+\item No dimension target during discovery. The simulation does not optimize for $d=4$.
+\item No Einstein target during discovery. Einstein residuals cannot select configurations or tune
+hyperparameters.
+\item No mandatory second-order transition. First-order, crossover, and fixed-point scenarios remain
+admissible.
+\item No Euclidean inference by itself. A positive-weight phase is not evidence for the Lorentzian
+theory unless continuation is tested.
+\item No single-observable claim. At least two independent geometric diagnostics must agree.
+\item No finite-size claim from one or two sizes. Scaling requires multiple substantially separated
+cardinalities and explicit uncertainty estimates.
+\item No universality claim from one action. At least two independent microscopic deformations must be
+followed under coarse graining.
+\item No post-hoc criterion changes. A null result cannot be converted into a positive result by
+redefining the candidate phase after inspecting the target comparison.
+\end{enumerate}
+The pilot candidate-retention rule, fixed before the dynamical scan, was applied at $N=256$: retain a
+$\beta$ point only if both chains have snapshot-mean $d_{\mathrm{MM}}\in[1.5,6]$, ordering fraction
+in $[0.02,0.6]$, seed agreement $|z|<3$ for ordering fraction, post-burn acceptance above $0.01$, and
+action-density effective sample size above $50$. No point satisfied the rule. The rule was not
+relaxed after inspecting the scan.
+
+\section{Staged benchmark}
+\begin{table}[t]
+\centering\small
+\caption{Staged target-blind benchmark. The pilot reported here executes the calibration and
+negative-control parts of Stages I--II, a first Euclideanized scan relevant to Stage III, and
+diagnostic one-step coarse-graining relevant to Stage IV. It does not pass Stage III and therefore
+does not license Stages V--VIII claims.}
+\label{tab:stages}
+\begin{tabular}{@{}p{0.08\textwidth}p{0.30\textwidth}p{0.54\textwidth}@{}}
+\toprule
+Stage & Question & Output\\
+\midrule
+I & Are intrinsic observables calibrated? & 2D/3D/4D faithful-sprinkling benchmarks, finite-density corrections, uncertainties.\\
+II & What survives entropic suppression? & Layered/non-layered action and interval statistics, sector diagnostics.\\
+III & Does an IR regime exist? & Transition, crossover, or RG diagnostics without assuming $d=4$.\\
+IV & Does coarse graining reveal a fixed point? & Effective couplings, RG trajectories, stability matrix.\\
+V & What is the emergent geometry? & $d_*$, locality, curvature, homogeneity, scaling window.\\
+VI & Is it Lorentzian? & $(\beta,g,\theta)$ phase structure and average-phase diagnostics.\\
+VII & Is it universal? & Infrared distances under independent microscopic deformations and blocking maps.\\
+VIII & Does Einstein dynamics emerge? & Conditional out-of-sample reconstruction and Einstein residual after Stages I--VII pass.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Pilot numerical benchmark}
+\label{sec:benchmark}
+\subsection{Methods and scale}
+\label{sec:benchmark-methods}
+The pilot was executed on 12 December 2026 under a protocol fixed before the dynamical scan. The
+master seed was $20261212$. Experiment A used faithful sprinklings conditioned on $N$ in Alexandrov
+diamonds in $d=2,3,4$ Minkowski spacetime, with $N\in\{128,256,512,1024\}$ and $20$ independent
+realizations per $(d,N)$, for $240$ configurations. Experiment B used complete multipartite layered
+orders, $x\prec y$ iff $\mathrm{layer}(x)<\mathrm{layer}(y)$, at the same $N$ values: balanced
+$K\in\{4,8,16\}$ layers with sizes differing by at most one, plus an unbalanced $K=8$ variant with
+layer-assignment probabilities proportional to $[8,4,2,1,1,2,4,8]$, again $20$ realizations per
+configuration, for $320$ configurations. Balanced layered occupancy is deterministic, so observable
+variance in those rows is exactly zero and is reported as such.
+
+Experiment C scanned $N\in\{64,96,128,192,256\}$ and $\beta\in\{0.0,0.1,\ldots,0.8\}$ with two chains
+per point, initialized as an antichain (``empty'') and as a total order (``chain''), for $90$ chains
+and $23.4$ million proposals in total. Chains used $300{,}000$ proposals for $N\le128$ and
+$200{,}000$ for $N\in\{192,256\}$, with the first $25\%$ discarded as burn-in. Scalar series were
+recorded every $500$ proposals and relation-matrix snapshots every $20{,}000$ proposals after burn-in.
+Integrated autocorrelation times used a Geyer-style truncated estimator,
+$\tau_{\mathrm{int}}=1/2+\sum_{t\ge1}\rho_t$, with effective sample size
+$\mathrm{ESS}=n/(2\tau_{\mathrm{int}})$ for action density and ordering fraction. The original scan
+did not implement parallel tempering; extreme-initialization comparison was the preregistered
+metastability diagnostic. A parallel-tempering follow-up was subsequently run as a separate,
+labelled study (Section~\ref{sec:pt}); it does not retroactively equilibrate Experiment C, whose
+pooled values remain non-equilibrium descriptions.
+
+Two pre-scan deviations were recorded: proposal counts increased fivefold after smoke tests
+showed slow mixing and sufficient speed, and snapshots saved for all $N$ rather than only
+$N\ge192$. Grid, definitions, seeds, initializations, and candidate rule were unchanged, and scan
+results were not inspected before the addendum.
+
+Experiments D/E applied one coarse-graining step to $N=256$ snapshots in labelled diagnostic
+mode (no $\beta$ point passed the candidate rule) at $\beta=0.0$ to $0.8$ in steps of $0.2$:
+D retained each element independently with $p=1/2$; E used rank-stratified systematic blocking
+(height-rank order, seeded random tiebreak, retain every second element, inherit the induced
+order); four replicates per snapshot each. The crude projection $\beta_{\mathrm{eff}}$, matching
+post-blocking ordering fraction to the pooled $N=128$ scan, is many-to-one because that curve is
+non-monotonic, and is reported only as a pipeline test.
+
+\subsection{Experiment A: sprinkling calibration}
+Calibration passes for the dimension estimators. At $N=1024$,
+$d_{\mathrm{MM}}=2.004$, $2.993$, and $3.996$ for true $d=2,3,4$, with biases
+$+0.004$, $-0.007$, and $-0.004$, each smaller than the corresponding standard deviation across
+$20$ realizations. The interval estimator gives $d_{\mathrm{int}}=2.004$, $3.003$, and $4.022$.
+Finite-size drift in mean $d_{\mathrm{MM}}$ from $N=128$ to $1024$ is $-0.031$, $+0.058$, and
+$-0.023$ for $d=2,3,4$, with no evidence for a monotonic systematic drift at this scale. The two
+dimension estimators are correlated but not redundant: at $N=1024$ their correlation coefficients are
+$0.72$, $0.26$, and $0.54$ for $d=2,3,4$. The nonlocal diagnostic is consistent with homogeneous
+sprinklings, with $| \langle C_{\mathrm{NL}}\rangle |\le0.003$ at $N=1024$.
+
+The exception is heterogeneity: for $d=4$, mean rank-band $H$ is large and non-monotonic,
+$0.90$ at $N=128$ and $0.26$ at $N=1024$, sensitive to diamond boundaries and partitioning, and
+unusable as a stand-alone homogeneity criterion without a better subregion prescription or
+calibration subtraction---a useful negative result: a target-blind panel must be allowed to fail
+individual observables before discovery, not only confirm them.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Experiment A calibration at $N=1024$. Entries are means over $20$ independent sprinklings;
+parentheses give standard deviations across realizations for the dimension estimators. Biases in
+$d_{\mathrm{MM}}$ are $+0.004$, $-0.007$, and $-0.004$ for $d=2,3,4$.}
+\label{tab:calibration}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+True $d$ & $f_{\mathrm{ord}}$ & $d_{\mathrm{MM}}$ (SD) & $d_{\mathrm{int}}$ (SD) & $h$ & $C_{\mathrm{NL}}$\\
+\midrule
+2 & 0.499 & 2.004 (0.026) & 2.004 (0.013) & 57.65 & $0.000$\\
+3 & 0.230 & 2.993 (0.029) & 3.003 (0.031) & 18.85 & $-0.002$\\
+4 & 0.101 & 3.996 (0.095) & 4.022 (0.065) & 9.95 & $-0.003$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../paper-revised/figures/figA_calibration.png}
+\caption{Experiment A: sprinkling calibration for $d=2,3,4$ and $N=128$--$1024$, with $20$
+independent realizations per point. Points are means and error bars are standard errors of the mean
+across realizations. Both dimension estimators recover the input dimension; ordering fractions
+approach $0.5$, $0.230$, and $0.101$ at $N=1024$. Calibration success for these observables does not
+imply that the dynamical ensemble has a continuum limit.}
+\label{fig:calibration}
+\end{figure}
+
+\subsection{Experiment B: layered negative controls}
+Layered controls are cleanly separated from sprinklings by ordering fraction, $d_{\mathrm{MM}}$,
+height/rank-width, and $C_{\mathrm{NL}}$. At $N=1024$, balanced layered ensembles have
+$f_{\mathrm{ord}}=0.751$, $0.876$, and $0.938$ for $K=4,8,16$, compared with $f_{\mathrm{ord}}\le0.499$
+for all sprinkling dimensions in Table~\ref{tab:calibration}. Their $d_{\mathrm{MM}}$ values are
+$1.44$, $1.21$, and $1.10$, and their two-dimensional BDG action densities are $-383$, $-223$, and
+$-119$, compared with $-17.8$ for $d=4$ sprinklings. Under the pilot weight $\exp(+\beta S)$, the
+layered sector is therefore strongly suppressed relative to sprinkling-like configurations, consistent
+with the sign convention in Eq.~(\ref{eq:weight}).
+
+Yet $d_{\mathrm{int}}$ assigns layered ensembles apparent dimensions $1.22$--$2.52$: a single
+interval estimator can be fooled by a pathological ensemble, reproducing in miniature why a panel
+plus negative control, not a single dimension number, is required.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Experiment B negative controls at $N=1024$, compared with four-dimensional sprinklings.
+Layered values are means over $20$ realizations; balanced layered occupancy is deterministic, so
+their observable variance is exactly zero. $S$ is the two-dimensional BDG action in
+Eq.~(\ref{eq:bdg2}).}
+\label{tab:layered}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Ensemble ($N=1024$) & $f_{\mathrm{ord}}$ & $d_{\mathrm{MM}}$ & $d_{\mathrm{int}}$ & $h$ & $S/N$\\
+\midrule
+Sprinkling $d=4$ & 0.101 & 4.00 & 4.02 & 9.95 & $-17.8$\\
+Layered $K=4$ & 0.751 & 1.44 & 2.52 & 4 & $-383$\\
+Layered $K=8$ & 0.876 & 1.21 & 1.51 & 8 & $-223$\\
+Layered $K=16$ & 0.938 & 1.10 & 1.22 & 16 & $-119$\\
+Layered unbalanced & 0.814 & 1.32 & 1.48 & 8 & $-191.9$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../paper-revised/figures/figB_layered_vs_sprinkling.png}
+\caption{Experiment B at $N=1024$: ordering fraction, Myrheim--Meyer dimension, and height/Mirsky
+rank width for sprinklings (A) and layered controls (B), $20$ realizations per ensemble. Boxes show
+the realization distribution; balanced layered rows have zero variance because occupancy is
+deterministic. The panel separates layered controls from sprinklings, although no single observable
+should be interpreted alone.}
+\label{fig:layered}
+\end{figure}
+
+\subsection{Experiment C: dynamical scan and metastability}
+The dynamical scan is the central negative result. At $\beta=0$ and $0.1$, the two initializations
+agree closely, with ordering-fraction seed differences at most $0.001$ in magnitude and action-density
+ESS at least $129$. But the typical configurations are near-total orders:
+$f_{\mathrm{ord}}\approx0.97$--$0.99$, $d_{\mathrm{MM}}\approx1.01$--$1.05$, and, at $N=256$,
+height $h\approx156$--$160$. This is primarily a statement about the uniform natural-labeling measure,
+whose multiplicity weighting favours posets with many linear extensions. It should not be interpreted
+as a physical $\beta=0$ phase without a measure argument.
+
+At $\beta\ge0.2$, observables change sharply but chains do not equilibrate. At $N=256$, pooled action
+density rises from $1.70$ at $\beta=0.1$ to $15.7$ at $\beta=0.2$ and $30.2$ at $\beta=0.8$, while
+post-burn acceptance falls from about $0.65$ to about $0.04$ at $\beta=0.2$ and lower thereafter.
+The two initializations occupy different metastable basins. At $N=256$, $\beta=0.8$, the
+antichain-initialized chain reaches a high-action, low-height, crystalline/layered-like state with
+$S/N=54.1$, $f_{\mathrm{ord}}=0.484$, $h=9.0$, $d_{\mathrm{MM}}=2.04$, and
+$d_{\mathrm{int}}=3.44$, so the two dimension estimators disagree strongly. The chain-initialized
+run remains near-total-order with $S/N=6.28$, $f_{\mathrm{ord}}=0.994$, and $h=133$. Across the scan,
+the maximum ordering-fraction seed difference is $|\Delta f|=0.52$, and for $\beta\ge0.2$ the median
+action-density ESS per chain is only $4.4$, with autocorrelation times reaching tens of thousands of
+proposals.
+
+Pooled bimodality coefficients exceed $0.95$ for much of $\beta\ge0.3$, but this is mainly an artefact
+of pooling two metastable chains. It is not evidence for a first-order transition. The sharp change
+near $\beta\approx0.2$ is qualitatively compatible with known two-dimensional causal-set phase
+structure,\cite{glaseretal,surya2d} but the present chains cannot determine equilibrium means, a
+transition location, a transition order, or finite-size scaling. No $\beta$ point passes the
+preregistered candidate rule: at low $\beta$ the dimension and ordering-fraction windows fail, while
+at higher $\beta$ seed agreement and ESS also fail.
+
+A small four-dimensional-action sensitivity check at $N=128$, antichain initialization only and
+$100{,}000$ proposals per chain, is qualitatively similar. For $\beta\ge0.1$, action density rises to
+roughly $84$--$115$, ordering fraction falls to $0.35$--$0.49$, snapshot $d_{\mathrm{MM}}$ is about
+$2.0$--$2.5$, heights are $6$--$8$, and ESS values are only about $3$--$5$. This does not replace a
+four-dimensional production scan; it indicates that the pilot's non-optimistic conclusion is not an
+artefact of choosing the two-dimensional action alone.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Representative Experiment C chains at $N=256$. Values are post-burn chain means;
+$d_{\mathrm{MM}}$ is the snapshot-panel mean. The two initializations agree at $\beta=0$ and $0.1$
+but occupy different metastable basins for $\beta\ge0.2$. Pooled means in that regime average over
+unequilibrated chains and are not equilibrium estimates. The apparently large ESS for the
+$\beta=0.8$ chain-initialized run reflects trapping in a narrow near-total-order basin, not
+cross-basin equilibration.}
+\label{tab:scan}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+$\beta$ & Init. & $S/N$ & $f_{\mathrm{ord}}$ & $h$ & $d_{\mathrm{MM}}$ & ESS($S/N$)\\
+\midrule
+0.0 & empty & 0.57 & 0.992 & 155.8 & 1.014 & 260\\
+0.0 & chain & 0.61 & 0.992 & 156.0 & 1.012 & 300\\
+0.1 & empty & 1.73 & 0.993 & 159.1 & 1.013 & 140\\
+0.1 & chain & 1.67 & 0.993 & 160.0 & 1.011 & 129\\
+0.2 & empty & 19.77 & 0.971 & 69.3 & 1.047 & 4.4\\
+0.2 & chain & 11.62 & 0.987 & 94.6 & 1.021 & 6.1\\
+0.4 & empty & 47.97 & 0.682 & 14.3 & 1.572 & 3.1\\
+0.4 & chain & 7.86 & 0.993 & 119.3 & 1.012 & 3.5\\
+0.8 & empty & 54.06 & 0.484 & 9.0 & 2.041 & 3.2\\
+0.8 & chain & 6.28 & 0.994 & 133.0 & 1.010 & 106\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../paper-revised/figures/figC_beta_scan.png}
+\caption{Experiment C: two-dimensional BDG scan with weight $\exp(+\beta S)$ for
+$N\in\{64,96,128,192,256\}$, $\beta\in[0,0.8]$, and two extreme initializations per point. Curves
+pool the two chains except where $N=256$ empty- and chain-initialized ordering fractions are marked
+separately. For $\beta\ge0.2$ the chains are metastable and unequilibrated (median action-density ESS
+$4.4$ per chain; maximum seed ordering-fraction difference $0.52$), so pooled curves and pooled
+bimodality must not be read as equilibrium phase structure or first-order-transition evidence.}
+\label{fig:scan}
+\end{figure}
+
+\subsection{Experiments D/E: diagnostic coarse graining}
+Because no candidate point was retained, D/E results are diagnostic only and use snapshots drawn from
+the two metastable chains. Random thinning at $p=1/2$ changes ordering fraction by
+$\Delta f\in[-0.0006,+0.0003]$ and $d_{\mathrm{MM}}$ by
+$\Delta d_{\mathrm{MM}}\in[-0.0006,+0.0010]$ over
+$\beta=0.0,0.2,0.4,0.6,0.8$. This near-invariance is largely the trivial consequence of thinning
+preserving related-pair probability in expectation; it is not evidence for an RG fixed point.
+Rank-stratified blocking instead gives systematically positive
+$\Delta f\approx+0.0023$ to $+0.0032$ and negative
+$\Delta d_{\mathrm{MM}}\approx-0.004$ to $-0.007$. The two maps therefore disagree in sign and scale.
+By the protocol's own standard, universality is not established.
+
+Normalized displacement norms are large at $\beta=0$ ($6.95$ thinning, $5.51$ rank-stratified),
+driven by height/width changes in near-total orders and tiny snapshot standard deviations in the
+denominator; absolute displacements must accompany normalized ones. The $\beta_{\mathrm{eff}}$
+projection jumps between $\Delta\beta_{\mathrm{eff}}=-0.2$ and $+0.2$ and is many-to-one; it is a
+pipeline test, not a measured RG flow.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Diagnostic one-step RG displacements at $N=256$. No $\beta$ point passed the preregistered
+candidate rule, so these values test the coarse-graining pipeline on metastable snapshots; they are not
+fixed-point or universality evidence. Thinning near-invariance of $f_{\mathrm{ord}}$ and
+$d_{\mathrm{MM}}$ is expected trivially, while rank-stratified blocking displaces them systematically
+in the opposite direction.}
+\label{tab:rg}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+$\beta$ & Map & $\Delta f_{\mathrm{ord}}$ & $\Delta d_{\mathrm{MM}}$ & Norm. displacement\\
+\midrule
+0.0 & Thinning & $-0.0002$ & $+0.0003$ & 6.95\\
+0.0 & Rank-stratified & $+0.0026$ & $-0.0042$ & 5.51\\
+0.2 & Thinning & $-0.0006$ & $+0.0010$ & 1.01\\
+0.2 & Rank-stratified & $+0.0032$ & $-0.0053$ & 1.32\\
+0.4 & Thinning & $+0.0003$ & $-0.0006$ & 0.32\\
+0.4 & Rank-stratified & $+0.0024$ & $-0.0045$ & 0.33\\
+0.6 & Thinning & $0.0000$ & $+0.0002$ & 1.39\\
+0.6 & Rank-stratified & $+0.0023$ & $-0.0043$ & 1.31\\
+0.8 & Thinning & $0.0000$ & $+0.0004$ & 0.66\\
+0.8 & Rank-stratified & $+0.0031$ & $-0.0075$ & 0.67\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../paper-revised/figures/figDE_rg_displacement.png}
+\caption{Experiments D/E diagnostic displacements at $N=256$ for
+$\beta=0.0,0.2,0.4,0.6,0.8$. Error bars are standard errors across snapshot--replicate pairs and
+are optimistic because snapshots within a chain may be correlated. No candidate point was retained;
+snapshots come from metastable chains. Thinning and rank-stratified blocking disagree, so the figure
+does not establish an RG fixed point or universality.}
+\label{fig:rg}
+\end{figure}
+
+
+\subsection{Parallel-tempering follow-up: barrier quantification}
+\label{sec:pt}
+Because Experiment C failed equilibration precisely where observables change fastest, we ran a
+parallel-tempering (replica-exchange) follow-up \cite{swendsenwang,geyer,hukushimanemoto} with the identical model, move set, Hastings
+correction, and observable panel; only the sampler changed. Replica slots held fixed $\beta$ values
+on a ladder from $0$ to $0.8$, configurations were exchanged between adjacent slots with acceptance
+$\min(1,\exp[(\beta_i-\beta_{i+1})(S_{i+1}-S_i)])$, satisfying detailed balance for the product
+measure $\prod_i e^{\beta_i S(C_i)}$, and walker labels were tracked through the ladder to count
+one-way traversals and round trips. Smoke tests showed that coarse ladders
+($\Delta\beta=0.025$--$0.05$) have essentially zero swap acceptance across the structural change,
+where the action jumps by $\Delta S\sim O(10^2$--$10^3)$; the production runs therefore used
+$\Delta\beta=0.01$ ($81$ replicas) for $N\in\{64,96,128\}$ with
+$300{,}000$/$200{,}000$/$150{,}000$ proposals per replica, and, as an explicit computational
+compromise, $\Delta\beta=0.02$ ($41$ replicas) with $80{,}000$/$60{,}000$ proposals per replica for
+$N\in\{192,256\}$. Each $N$ was run twice, with all replicas initialized as antichains (``empty'')
+and as total orders (``chain''), with $25\%$ burn-in, swap attempts every two proposals per replica,
+and master seed $20261213$. As a correctness check, PT reproduces the original single-chain results
+in the equilibrated region (e.g.\ at $N=64$, $\beta=0.1$: PT $f_{\mathrm{ord}}=0.971$,
+$S/N=1.63$--$1.67$, versus single-chain $0.971$ and $1.62$--$1.66$).
+
+The outcome is that conventional $\beta$-parallel tempering does \emph{not} equilibrate this system
+for $\beta\ge0.3$ (Table~\ref{tab:pt}, Fig.~\ref{fig:pt}). For $\beta\le0.1$ the two initializations
+agree strictly ($|\Delta f|\le0.001$, $\mathrm{ESS}(f)=43$--$450$) and match Experiment C, with
+typical configurations still near-total orders. At $\beta=0.2$ the ordering fractions differ by only
+$0.006$--$0.014$, but $\mathrm{ESS}(f)$ is $8$--$14$ and the branch action densities already differ
+by $2.7$--$6.6$; this is a transition front, not demonstrated equilibrium. For $\beta\ge0.3$ the two
+initializations occupy fully separated metastable branches, with $|\Delta f|$ growing with $\beta$
+and $N$ to a maximum of $0.52$ at $N=256$, $\beta=0.8$---the same magnitude as in the original
+single-chain scan---and median $\mathrm{ESS}(S)$ of order $3$. The empty-initialized (crystallized)
+branch at $N=256$ reaches $f_{\mathrm{ord}}=0.466$, $S/N=49.9$, $d_{\mathrm{MM}}=2.09$ at
+$\beta=0.8$, while snapshot $d_{\mathrm{int}}=2.5$--$3.5$ and $C_{\mathrm{NL}}\approx-0.30$ to
+$-0.34$ identify it as a layered-like, nonuniform, nonlocal ensemble rather than a continuum-like
+one; the chain-initialized branch remains near-total-order ($f_{\mathrm{ord}}=0.95$--$0.99$,
+$d_{\mathrm{MM}}=1.01$--$1.09$) at all $\beta\ge0.2$. Both branches drift slowly within the
+post-burn window, so all branch values reported here are metastable-branch descriptions, not
+equilibrium ensemble means.
+
+The methodological lesson is that swap acceptance is not the bottleneck. For $N\le128$ the median
+post-burn swap acceptance is $0.73$--$0.91$, yet the empty-initialized runs complete zero walker
+round trips: crystallized configurations carried down the ladder do not melt, and near-total-order
+configurations carried up do not nucleate. Labels segregate by phase, so high swap acceptance does
+not imply phase mixing; the barrier is in configuration space, not in the $\beta$ ladder. For
+$N\ge192$ the coarser ladder is additionally too sparse (minimum swap acceptance $0.000$), and those
+branch values carry the largest uncertainty.
+
+Branch thermodynamic integration quantifies which branch would dominate if the branches were
+internally equilibrated. Since the branches coincide for $\beta\le0.1$,
+$\Delta\log Z(\beta)=\int_0^\beta(\langle S\rangle_{\mathrm{empty}}-\langle S\rangle_{\mathrm{chain}})
+\,\dd\beta'$ estimates their log weight ratio. We find $\Delta\log Z/N$ at $\beta=0.8$ equal to
+$+4.8$, $+12.4$, and $+19.5$ for $N=64$, $128$, and $256$, growing approximately linearly with $N$
+(Table~\ref{tab:pt}). The crystallized branch thus has far lower free energy, and the
+near-total-order branch is most plausibly a metastable trap of negligible equilibrium weight. This
+is an order-of-magnitude estimate---it assumes branch-internal equilibration and branch continuity
+in $\beta$, both only approximate given the observed drift---but its sign and scale are unlikely to
+be reversed by drift corrections. Both branch action densities rise steeply near
+$\beta\approx0.14$--$0.16$ and then fork into a hysteresis loop that widens with $N$. Together with
+the nucleation failure and the $N$-growth of $\Delta\log Z$, this picture is compatible with
+first-order-like crystallization and incompatible with a smooth crossover to a continuum-like phase;
+under unequilibrated sampling, however, it does not measure a transition order or a precise critical
+$\beta$, and we do not claim either.
+
+No $\beta$ point passes the preregistered candidate rule under PT either: where the crystallized
+branch enters the dimension and ordering-fraction windows, seed agreement and ESS fail. The negative
+conclusion of Experiment C is therefore unchanged and strengthened, and one earlier judgment is
+revised: parallel tempering is not, by itself, the missing ingredient. Equilibration will require a
+method that crosses the nucleation barrier directly---umbrella sampling or Wang--Landau sampling in
+an order parameter such as $S$, $f_{\mathrm{ord}}$, or height,\cite{torrievalleau,wanglandau}
+measuring $P(S)$ and the inter-branch
+free-energy difference---or nonlocal moves with proven Hastings correctness, or else a reformulation
+of the claim in terms of branch dominance and barrier quantification rather than equilibrium scans.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Parallel-tempering follow-up: ordering-fraction disagreement $|\Delta f|$ between
+empty- and chain-initialized PT runs, and branch thermodynamic-integration estimate
+$\Delta\log Z/N$ at $\beta=0.8$. The initializations agree for $\beta\le0.1$ and are fully separated
+for $\beta\ge0.3$; $\mathrm{ESS}(S)$ there is of order a few. Branch values are metastable-branch
+descriptions, not equilibrium means. $N\ge192$ used a coarser ladder ($\Delta\beta=0.02$) and fewer
+proposals, so those rows are trend indicators only.}
+\label{tab:pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & \multicolumn{6}{c}{$|\Delta f|$} & $\Delta\log Z/N$\\
+\cmidrule(lr){2-7}
+$N$ & $\beta{=}0$ & $0.1$ & $0.2$ & $0.3$ & $0.5$ & $0.8$ & ($\beta{=}0.8$)\\
+\midrule
+64  & 0.001 & 0.001 & 0.010 & 0.044 & 0.187 & 0.361 & $+4.8$\\
+96  & 0.000 & 0.000 & 0.008 & 0.118 & 0.284 & 0.328 & ---\\
+128 & 0.000 & 0.000 & 0.010 & 0.123 & 0.305 & 0.372 & $+12.4$\\
+192 & 0.000 & 0.000 & 0.006 & 0.219 & 0.439 & 0.425 & ---\\
+256 & 0.000 & 0.000 & 0.014 & 0.223 & 0.407 & 0.524 & $+19.5$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{../paper-revised/figures/figPT_beta_scan.png}
+\caption{Parallel-tempering follow-up: ordering fraction and action density versus $\beta$ for
+$N\in\{64,96,128,192,256\}$, empty- (antichain) and chain- (total-order) initialized replica-exchange
+runs with identical model and moves to Experiment C. The initializations agree for $\beta\le0.1$,
+fork near the transition front $\beta\approx0.14$--$0.16$, and remain fully separated for
+$\beta\ge0.3$ (maximum $|\Delta f|=0.52$), despite median swap acceptance $0.73$--$0.91$ for
+$N\le128$ and zero empty-initialized walker round trips. Curves are metastable-branch descriptions,
+not equilibrium means, and the hysteresis loop is not by itself a measurement of transition order.}
+\label{fig:pt}
+\end{figure}
+
+
+\subsection{What the benchmark establishes and what it does not}
+The benchmark establishes four limited things. First, the panel can be implemented reproducibly and
+calibrated: dimension estimators recover sprinkling dimension, layered controls are separated.
+Second, single-observable inference is unsafe, as shown by $d_{\mathrm{int}}$ on layered ensembles
+and pooled bimodality in unequilibrated chains. Third, under the pilot measure/action/sign
+convention the Euclideanized dynamics is sharply metastable from $\beta\approx0.2$; enhanced
+sampling is a prerequisite, and conventional parallel tempering is insufficient against the
+nucleation-like barrier (Section~\ref{sec:pt}). Fourth, one-step thinning invariance is too trivial
+to carry fixed-point weight, and blocking-map choice matters already at pilot scale.
+
+The benchmark does not establish a continuum limit, dynamical-ensemble dimension, candidate
+locality, Lorentzian robustness, universality, or Einstein dynamics, nor does it falsify causal-set
+continuum emergence in general: its negative outcome is scoped to the explored measure, action
+convention, sizes, moves, chain lengths, and candidate rule. A production study must first justify
+or replace the measure, fix BDG dimension/sign and operator basis, demonstrate equilibration with
+a barrier-crossing method (umbrella/Wang--Landau in an order parameter, or nonlocal moves) via
+phase mixing, reach larger $N$ with multiple RG steps, compare blocking maps and deformations,
+and only then attempt Lorentzian diagnostics.
+
+\section{Interpretation: failure modes and possible outcomes}
+Failure at any stage of Eq.~(\ref{eq:decomp}) is information, not an invitation to alter criteria
+post hoc, and distinct failures are distinct outcomes. \emph{No infrared regime:} no stable
+scaling window, crossover, or RG trajectory---emergence is unsupported in the explored theory
+space. \emph{Wrong dimension:} $d_*\ne4$ falsifies the four-dimensional hypothesis while leaving
+a possible continuum of another dimension. \emph{Four-dimensional but nonlocal:} persistent
+locality residuals block identification with ordinary local spacetime; dimension alone is
+insufficient, as is a Euclidean fixed point for Lorentzian quantum gravity. \emph{Euclidean-only
+phase:} disappearance before $\theta=\pi/2$ blocks identification with the Lorentzian continuum.
+\emph{Non-Einsteinian continuum:} a non-decreasing Einstein residual with relevant
+higher-curvature operators indicates dynamics differing from GR. \emph{Nonuniversal continuum:}
+inequivalent infrared limits under microscopic deformations indicate a tuned phase, not a
+universality class. \emph{Sampling failure:} initialization-dependent chains with tiny effective
+sample sizes mean the ensemble has not been measured; this must not be reinterpreted as a phase, a
+transition order, or a null result for the theory. The pilot realizes sampling failure for
+$\beta\ge0.2$, persisting under replica exchange: the conjunction in Eq.~(\ref{eq:decomp}) fails
+at the first dynamical stage because no equilibrated candidate is retained, leaving later
+conjuncts untested rather than falsified.
+
+Production outcomes are: \textbf{(A)} a four-dimensional universal Lorentzian GR basin;
+\textbf{(B)} a $d_*=4$ continuum with non-Einsteinian or nonlocal dynamics; \textbf{(C)} a
+continuum of another dimension; \textbf{(D)} no continuum under equilibrated sampling---a
+meaningful negative result. The pilot is none of A--D: calibration passes and controls separate, but
+the dynamical ensemble is not yet measured well enough to assign a class.
+
+\section{Limitations and open theoretical questions}
+\emph{Equilibration.} For $\beta\ge0.2$ all pilot chains are metastable (per-chain action-density
+ESS of order a few, strong initialization dependence), and parallel tempering with swap acceptance
+$0.73$--$0.91$ still does not mix the crystallized and near-total-order branches for
+$\beta\ge0.3$ (Section~\ref{sec:pt}). A barrier-crossing method with demonstrated cross-basin
+mixing---umbrella or Wang--Landau sampling in an order parameter, or nonlocal moves---is required
+before equilibrium means, transition locations, or finite-size scaling can be discussed; branch
+thermodynamic integration suggests the crystallized branch dominates the equilibrium weight, but
+its equilibrium observables remain unmeasured.
+\emph{Measure.} Uniform counting over natural labelings weights unlabeled posets by their number
+of natural labelings, producing the near-total-order $\beta=0$ baseline; a production study must
+define $\mu(C)$ explicitly, motivate it physically, and test sensitivity to alternatives, without
+which even the explored theory space is ambiguous.
+\emph{Action convention.} Two-dimensional BDG with weight $\exp(+\beta S_{\mathrm{BDG}}^{(2)})$
+was chosen because the original benchmark omitted dimension and sign; the four-dimensional check
+is small and unequilibrated. Dimension, normalization, sign/Wick-rotation convention, and
+higher-operator deformations must be fixed before scanning.
+\emph{Coarse graining.} Thinning and rank-stratified blocking already disagree in sign at pilot
+scale; universality requires multiple RG steps under at least two blocking maps and microscopic
+deformations.
+\emph{Observables.} Mirsky rank width is not Dilworth width; rank-band heterogeneity is
+boundary-sensitive; $d_{\mathrm{int}}$ is correlated with $d_{\mathrm{MM}}$; balanced layered
+controls have deterministic occupancy and zero variance; complete multipartite orders do not
+exhaust the entropically dominant layered sector. Observables must be calibrated and, where they
+fail, repaired or demoted before discovery.
+\emph{Reconstruction and sign problem.} Recovering an effective metric and stress tensor from
+order data is an inverse problem making the Einstein test a later-stage program, and if the
+average Lorentzian phase decays exponentially, direct reweighting fails at large $N$; complex
+Langevin, Lefschetz-thimble, or contour-deformation methods would then need independent
+validation.
+\emph{Scale and scope.} Larger $N$ requires efficient incremental updates and careful mixing
+diagnostics; quantum-enhanced sampling is one route, with classical validation still necessary.
+Whether a successful continuum must admit a conventional local effective action remains open.
+
+Concrete next steps, in order: (1) fix and justify the measure and BDG convention; (2) implement
+a barrier-crossing sampler (umbrella/Wang--Landau in $S$, $f_{\mathrm{ord}}$, or height, or
+nonlocal moves) and prove equilibration by initialization independence, walker round trips or
+equivalent phase-mixing diagnostics, and ESS; (3) increase $N$ and chain length enough for
+finite-size analysis; (4) perform multi-step RG under at least two blocking maps and microscopic
+deformations; (5) only if a candidate survives, measure locality and dimension with validation
+observables withheld from selection; (6) attempt Lorentzian phase diagnostics before any
+Einstein-dynamics claim.
+
+\section{Conclusion}
+Continuum emergence in causal set quantum gravity is reframed here as a target-blind inference
+problem rather than a search for a preselected four-dimensional phase: suppression of layered
+sets is not assumed sufficient, nor a Euclideanized surrogate representative of the Lorentzian
+theory, nor Einstein equations a selection criterion. Instead the protocol asks, in order: does
+an IR regime exist, what dimension does it select, is it local, does it survive Lorentzian
+continuation, is it universal under microscopic deformations and blocking prescriptions, and only
+then, does its long-distance dynamics reproduce Einstein gravity?
+
+The pilot gives a precise, limited answer to the first part of that sequence. The pipeline works
+on calibration and negative-control ensembles; in the explored Euclideanized two-dimensional BDG
+ensemble with uniform natural-labeling measure, the scan is severely metastable for $\beta\ge0.2$,
+parallel tempering does not remove the metastability for $\beta\ge0.3$ but quantifies it as a
+nucleation-like barrier between a free-energy-dominant crystallized branch and a near-total-order
+trap, no $\beta$ point passes the preregistered candidate rule, and one-step coarse-graining
+diagnostics establish neither a fixed point nor universality. The principal claim is
+methodological, strengthened by a negative pilot: emergence can be formulated as a falsifiable
+sequence of logically separated hypotheses, and the first serious obstacle is not dimension
+selection but measure definition and equilibration. A future positive result would be
+substantially stronger for emerging from such a protocol, precisely because it does not assume in
+advance that the answer is four-dimensional general relativity.
+
+\section*{Declaration of AI Use}
+During the preparation of this work, the author used ChatGPT (OpenAI) to assist
+with drafting the initial manuscript, and Muse (Meta AI) to assist with
+numerical benchmark implementation, data analysis, figure preparation, and
+manuscript revision. The author reviewed, verified, and edited all output and
+takes full responsibility for the content of the publication.
+
+\section*{Acknowledgments}
+The benchmark and parallel-tempering code, protocol, per-realization and per-chain data, raw series
+and snapshots, summary tables, candidate-retention record, test output, and figures are available in
+the public repository \texttt{https://github.com/cgrjfk/causal-set-continuum} and in the
+accompanying benchmark records listed in \ref{app:benchmark}. Master seeds $20261212$
+(pilot) and $20261213$ (parallel tempering) and per-job/per-chain seeds are recorded with the data.
+
+
+
+\appendix
+\section{Reproducibility record}
+\label{app:benchmark}
+This appendix records only what is needed to reproduce the pilot; design and results appear once,
+in Section~\ref{sec:benchmark}. Values below are implementation defaults, not predictions. Seeds,
+code versions, stopping rules, and deviations were recorded (Section~\ref{sec:benchmark-methods}).
+
+\textbf{Calibration and controls (Experiments A/B).} Faithful sprinklings in Alexandrov intervals
+in $d=2,3,4$, conditioned on $N\in\{128,256,512,1024\}$, $20$ independent realizations per
+$(d,N)$; layered controls at the same $N$ from complete multipartite orders, balanced
+$K\in\{4,8,16\}$ plus one unbalanced $K=8$ variant with assignment probabilities proportional to
+$[8,4,2,1,1,2,4,8]$, inter-layer rule $x\prec y$ iff
+$\mathrm{layer}(x)<\mathrm{layer}(y)$. The identical preregistered panel was measured on both:
+ordering fraction, Myrheim--Meyer dimension, interval abundances and moments, interval dimension
+estimator, height and Mirsky rank width, rank-band heterogeneity, and $C_{\mathrm{NL}}$, with
+boundary treatment, interval selection, and normalization fixed before reading results. Outputs are
+per-realization records, per-$(d,N)$ means and standard deviations, bias, variance, covariance, and
+finite-size drift; no estimator was discarded for poor performance in one dimension, and no
+embedding or assumed $d=4$ entered the classifier.
+
+\textbf{Dynamical scan (Experiment C).} Two-dimensional BDG action Eq.~(\ref{eq:bdg2}) with
+weight Eq.~(\ref{eq:weight}), $N\in\{64,96,128,192,256\}$,
+$\beta\in\{0.0,0.1,\ldots,0.8\}$, two chains per point from antichain and total-order
+initializations; state space, measure, moves, and Hastings correction as in
+Section~\ref{sec:benchmark-methods} and Eq.~(\ref{eq:hastings}). Proposal counts $300{,}000$ per
+chain for $N\le128$ and $200{,}000$ for $N\in\{192,256\}$, $25\%$ burn-in; recorded quantities
+include action density, ordering fraction, interval moments, dimension estimators, heterogeneity,
+integrated autocorrelation time, ESS, acceptance rate, and independent-seed agreement.
+Parallel tempering was not retrofitted into Experiment C, and no $\beta$ value or dimension target
+was designated in advance. The
+four-dimensional-action sensitivity check used Eq.~(\ref{eq:bdg4}) at $N=128$, antichain
+initialization only, $100{,}000$ proposals per chain.
+
+\textbf{Coarse graining (Experiments D/E).} With no $\beta$ point retained at $N=256$, diagnostic
+one-step tests at $\beta=0.0,0.2,0.4,0.6,0.8$ applied (D) independent thinning at $p=1/2$ and
+(E) rank-stratified systematic blocking (height-rank order, seeded random tiebreak, retain every
+second element), four replicates per snapshot, inheriting the induced order and recomputing the
+panel; outputs are the displacement $\Delta_{\mathrm{RG}}=O_{\mathrm{after}}-O_{\mathrm{before}}$
+and the crude $\beta_{\mathrm{eff}}$ projection of Section~\ref{sec:benchmark-methods}. One step
+is not fixed-point evidence; at least two substantially different thinning fractions and multiple
+RG steps are required in any validation run on an equilibrated candidate basin, and the maps'
+disagreement is reported rather than resolved by selecting the favorable map.
+
+\textbf{Parallel-tempering follow-up.} Identical model, moves, Hastings correction, and panel as
+Experiment C. Ladders spanned $\beta\in[0,0.8]$ with $\Delta\beta=0.01$ ($81$ replicas;
+$300{,}000$/$200{,}000$/$150{,}000$ proposals per replica) for $N=64$/$96$/$128$ and
+$\Delta\beta=0.02$ ($41$ replicas; $80{,}000$/$60{,}000$ proposals per replica) for
+$N=192$/$256$, the coarser large-$N$ ladder an explicit computational compromise. Each $N$ ran
+from antichain and total-order initializations of all replicas, $25\%$ burn-in, adjacent-slot swap
+attempts every two proposals per replica, scalar recording every $500$ proposals, snapshots at
+$\beta\in\{0,0.1,\ldots,0.8\}$, master seed $20261213$. Recorded quantities include per-pair swap
+acceptance, walker traversals and round trips, per-initialization summaries, snapshot panels,
+comparison against the original scan, and branch thermodynamic-integration tables; branch values
+in Section~\ref{sec:pt} are metastable-branch descriptions, not equilibrium estimates.
+
+\textbf{Machine-readable records.} Six record classes are preserved: (i) Experiment A calibration
+tables and covariance records; (ii) Experiment B negative-control distributions; (iii) Experiment
+C dynamical observable cube, per-chain summaries, histograms, raw series, and snapshots; (iv)
+Experiment D RG displacement records, including the candidate-retention record; (v) Experiment E
+cross-blocking comparison records, distinguished by method; (vi) parallel-tempering per-chain
+scalar series, per-pair swap statistics, snapshots, initialization-agreement and snapshot-panel
+tables, original-scan comparison, and branch thermodynamic-integration tables.
+Four-dimensional sensitivity records and test output, including brute-force detailed-balance
+verification at $N=4$, are preserved likewise. Production thresholds, transition locations,
+fixed-point coordinates, and Einstein residuals are left to future equilibrated computation.
+
+\begin{thebibliography}{0}
+\bibitem{bombelli} L. Bombelli, J. Lee, D. Meyer and R. D. Sorkin,
+\emph{Phys. Rev. Lett.} \textbf{59} (1987) 521--524.
+\bibitem{surya} S. Surya, \emph{Living Rev. Relativ.} \textbf{22} (2019) 5,
+arXiv:1903.11524.
+\bibitem{benincasa} D. M. T. Benincasa and F. Dowker,
+\emph{Phys. Rev. Lett.} \textbf{104} (2010) 181301, arXiv:1001.2725.
+\bibitem{glaser} F. Dowker and L. Glaser, \emph{Class. Quantum Grav.}
+\textbf{30} (2013) 195016, arXiv:1305.2588.
+\bibitem{glasersurya} L. Glaser and S. Surya, \emph{Phys. Rev. D}
+\textbf{88} (2013) 124026, arXiv:1309.3403.
+\bibitem{carlipetal} P. Carlip, S. Carlip and S. Surya, ``The Einstein--Hilbert
+Action for Entropically Dominant Causal Sets,'' arXiv:2311.18238 (2023).
+\bibitem{carlip} S. Carlip, \emph{Gen. Relativ. Gravit.} \textbf{56} (2024) 95,
+arXiv:2405.14059.
+\bibitem{debrito} G. P. de Brito, A. Eichhorn and C. Pfeiffer,
+\emph{Eur. Phys. J. Plus} \textbf{138} (2023) 592, arXiv:2301.13525.
+\bibitem{glaseretal} L. Glaser, D. O'Connor and S. Surya,
+\emph{Class. Quantum Grav.} \textbf{35} (2018) 045006, arXiv:1706.06432.
+\bibitem{surya2d} S. Surya, \emph{Class. Quantum Grav.} \textbf{29} (2012)
+132001, arXiv:1110.6244.
+\bibitem{ferguson} S. Ferguson, A. Nasiri and P. Wallden, ``Dynamics of discrete
+spacetimes with Quantum-enhanced Markov Chain Monte Carlo,''
+arXiv:2506.19538 (2025).
+\bibitem{sorkindiscrete} R. D. Sorkin, in \emph{Lectures on Quantum Gravity},
+eds. A. Gomberoff and D. Marolf (Springer, New York, 2005), pp. 305--327,
+arXiv:gr-qc/0309009.
+\bibitem{hensonreview} J. Henson, in \emph{Approaches to Quantum Gravity},
+ed. D. Oriti (Cambridge University Press, Cambridge, 2006),
+arXiv:gr-qc/0601121.
+\bibitem{brightwellgregory} G. Brightwell and R. Gregory,
+\emph{Phys. Rev. Lett.} \textbf{66} (1991) 260--263.
+\bibitem{bombellihensonsorkin} L. Bombelli, J. Henson and R. D. Sorkin,
+\emph{Mod. Phys. Lett. A} \textbf{24} (2009) 2579--2587,
+arXiv:gr-qc/0605006.
+\bibitem{dowkerzalel} F. Dowker and S. Zalel, \emph{C. R. Physique}
+\textbf{18} (2017) 246--253, arXiv:1703.07556.
+\bibitem{rideoutsorkin} D. P. Rideout and R. D. Sorkin, \emph{Phys. Rev. D}
+\textbf{61} (2000) 024002, arXiv:gr-qc/9904062.
+\bibitem{kleitmanrothschild} D. J. Kleitman and B. L. Rothschild,
+\emph{Trans. Amer. Math. Soc.} \textbf{205} (1975) 205--220.
+\bibitem{hensononset} J. Henson, D. P. Rideout, R. D. Sorkin and S. Surya,
+\emph{Exp. Math.} \textbf{26} (2017) 253--266, arXiv:1504.05902.
+\bibitem{majorrideoutsurya} S. A. Major, D. Rideout and S. Surya,
+\emph{Class. Quantum Grav.} \textbf{23} (2006) 4743--4751,
+arXiv:gr-qc/0506133.
+\bibitem{majorstablehomology} S. Major, D. Rideout and S. Surya,
+\emph{Class. Quantum Grav.} \textbf{26} (2009) 175008,
+arXiv:0902.0434.
+\bibitem{brightwellhensonsurya} G. Brightwell, J. Henson and S. Surya,
+\emph{Class. Quantum Grav.} \textbf{25} (2008) 105025,
+arXiv:0706.0375.
+\bibitem{glaserising} L. Glaser, \emph{Class. Quantum Grav.} \textbf{38}
+(2021) 145017, arXiv:1802.02519.
+\bibitem{myrheim} J. Myrheim, ``Statistical Geometry,'' CERN preprint
+TH-2538 (1978).
+\bibitem{meyerthesis} D. A. Meyer, Ph.D. thesis, Massachusetts Institute of
+Technology (1988).
+\bibitem{reid} D. D. Reid, \emph{Phys. Rev. D} \textbf{67} (2003) 024034,
+arXiv:gr-qc/0207103.
+\bibitem{eichhornmizera} A. Eichhorn and S. Mizera,
+\emph{Class. Quantum Grav.} \textbf{31} (2014) 125007, arXiv:1311.2530.
+\bibitem{johnston} S. Johnston, \emph{Class. Quantum Grav.} \textbf{25}
+(2008) 202001, arXiv:0806.3083.
+\bibitem{aslanbeigi} S. Aslanbeigi, M. Saravani and R. D. Sorkin,
+\emph{JHEP} \textbf{06} (2014) 024, arXiv:1403.1622.
+\bibitem{loomiscarlip} S. P. Loomis and S. Carlip,
+\emph{Class. Quantum Grav.} \textbf{35} (2018) 024002, arXiv:1709.00064.
+\bibitem{ahmedeverpresent} M. Ahmed, S. Dodelson, P. B. Greene and
+R. Sorkin, \emph{Phys. Rev. D} \textbf{69} (2004) 103523,
+arXiv:astro-ph/0209274.
+\bibitem{reuter} M. Reuter, \emph{Phys. Rev. D} \textbf{57} (1998)
+971--985, arXiv:hep-th/9605030.
+\bibitem{eichhornsafety} A. Eichhorn, \emph{Front. Astron. Space Sci.}
+\textbf{5} (2019) 47, arXiv:1810.07615.
+\bibitem{metropolis} N. Metropolis, A. W. Rosenbluth, M. N. Rosenbluth,
+A. H. Teller and E. Teller, \emph{J. Chem. Phys.} \textbf{21} (1953)
+1087--1092.
+\bibitem{hastings} W. K. Hastings, \emph{Biometrika} \textbf{57} (1970)
+97--109.
+\bibitem{swendsenwang} R. H. Swendsen and J.-S. Wang,
+\emph{Phys. Rev. Lett.} \textbf{57} (1986) 2607--2609.
+\bibitem{geyer} C. J. Geyer, in \emph{Computing Science and Statistics:
+Proceedings of the 23rd Symposium on the Interface}, ed. E. M. Keramidas
+(Interface Foundation, Fairfax Station, 1991), pp. 156--163.
+\bibitem{hukushimanemoto} K. Hukushima and K. Nemoto,
+\emph{J. Phys. Soc. Jpn.} \textbf{65} (1996) 1604--1608,
+arXiv:cond-mat/9512035.
+\bibitem{wanglandau} F. Wang and D. P. Landau, \emph{Phys. Rev. Lett.}
+\textbf{86} (2001) 2050.
+\bibitem{torrievalleau} G. M. Torrie and J. P. Valleau,
+\emph{J. Comput. Phys.} \textbf{23} (1977) 187--199.
+\end{thebibliography}
+\end{document}
