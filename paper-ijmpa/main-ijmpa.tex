@@ -45,7 +45,7 @@ Benincasa--Dowker--Glaser scan, however, chains at $\beta\ge0.2$ are severely
 metastable (initialization-dependent ordering fractions differing by up to
 $0.52$) and no $\beta$ point passes the preregistered candidate rule. Parallel
 tempering equilibrates only $\beta\le0.1$ and fails for $\beta\ge0.3$ despite swap
-acceptance $0.73$--$0.91$ and zero walker round trips, quantifying a nucleation-like
+acceptance $0.73$--$0.91$ (for $N\le128$) and zero walker round trips, quantifying a nucleation-like
 barrier. The pilot validates the pipeline and identifies measure definition and
 equilibration as the first obstructions; it gives no evidence for a continuum
 limit, renormalization-group fixed point, Lorentzian robustness, universality, or
@@ -985,7 +985,7 @@ the dynamical ensemble is not yet measured well enough to assign a class.
 \section{Limitations and open theoretical questions}
 \emph{Equilibration.} For $\beta\ge0.2$ all pilot chains are metastable (per-chain action-density
 ESS of order a few, strong initialization dependence), and parallel tempering with swap acceptance
-$0.73$--$0.91$ still does not mix the crystallized and near-total-order branches for
+$0.73$--$0.91$ (for $N\le128$) still does not mix the crystallized and near-total-order branches for
 $\beta\ge0.3$ (Section~\ref{sec:pt}). A barrier-crossing method with demonstrated cross-basin
 mixing---umbrella or Wang--Landau sampling in an order parameter, or nonlocal moves---is required
 before equilibrium means, transition locations, or finite-size scaling can be discussed; branch
