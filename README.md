@@ -89,7 +89,11 @@ commands reproduce **withdrawn** old-kernel results only.
 The revised manuscript figures are in `paper-ijmpa-revised-v2/figures/`
 (figC regenerable via `revised-run/code/make_fig.py`, repo-relative paths),
 so a clone compiles `paper-ijmpa-revised-v2/main-ijmpa.tex` directly.
-Compiled PDFs and older PNG figures (`figures/`, `paper-revised/figures/`,
-`pt-run/figures/`) are not included; build/regenerate those from sources.
-Build artifacts (`.pyc`, compiled executables) are likewise excluded.
+Older compiled PDFs (`paper-revised/main.pdf`, `paper-revised/main-revtex.pdf`)
+and older PNG figures (`figures/`, `paper-revised/figures/`, `pt-run/figures/`)
+are included in the tree as historical record; they predate the kernel
+correction and their dynamical content is withdrawn (see above). The revised
+manuscript's compiled PDF is not committed; build it from
+`paper-ijmpa-revised-v2/main-ijmpa.tex`. Build artifacts (`.pyc`, compiled
+executables) are excluded.
 

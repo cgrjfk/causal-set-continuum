@@ -14,7 +14,7 @@ moves with a Hastings correction.
 
 ## Files
 
-- `pt-report.md` — report in Chinese (conclusions, tables of numerical
+- `pt-report.md` — report in English (conclusions, tables of numerical
   results, comparison with the original results)
 - `code/pt.c` — PT version of the MCMC (the within-replica moves are the
   same as in `../code/mcmc.c`; the acceptance rate for exchanges between

@@ -1,3 +1,13 @@
+> **HISTORICAL PREREGISTRATION — kernel claim withdrawn (2026-12-22):**
+> this protocol is kept unchanged as the historical preregistration record.
+> The protocol framework itself (observable panel, candidate rule, seeds,
+> stopping rules) remains valid, but the closure-add / remove-cover move set
+> described below as "Hastings-correct" is **not** reversible and does not
+> satisfy detailed balance; that claim and all dynamical numbers produced
+> with it are withdrawn. The corrected addable kernel is in `fix-run/`,
+> corrected results in `revised-run/`, and the revised manuscript in
+> `paper-ijmpa-revised-v2/`.
+
 # Protocol — Appendix A minimal benchmark (fixed before dynamical scan)
 
 Date fixed: 2026-12-12. Master seed: 20261212. Code version: files in `code/` as

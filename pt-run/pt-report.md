@@ -1,3 +1,7 @@
+> **WITHDRAWN (2026-12-22 kernel correction):** this report predates the
+> corrected addable kernel; its dynamical/PT numbers are withdrawn.
+> Use `paper-ijmpa-revised-v2/`, `fix-run/`, and `revised-run/` instead.
+
 # Parallel Tempering Follow-up Report
 
 Run date: 2026-12-13. Master seed 20261213. The model, move set, and observable definitions are identical to the original benchmark (`../protocol.md` §1/§4): naturally labeled posets, 2D BDG S=N−2N1+4N2−2N3, weight exp(+βS), and add-relation (transitive closure)/remove-cover-relation moves with the proposal-count Hastings correction. This run performed computation only; the paper was not modified and the original `data/` were not overwritten.

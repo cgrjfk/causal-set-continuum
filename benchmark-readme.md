@@ -6,14 +6,14 @@
 
 Reproducible pilot run of Appendix A (Experiments A-E) of
 *Target-Blind Continuum Emergence in Causal Set Quantum Gravity*.
-Start with `report.md` (Chinese summary) and `protocol.md` (all choices fixed
+Start with `report.md` (English summary) and `protocol.md` (all choices fixed
 before the dynamical scan, including the BDG dimension/sign ambiguity resolution).
 
 ## Layout
 
 - `protocol.md` — preregistered definitions, candidate rule, seeds, stopping
   rules, and the pre-scan addendum (proposal counts x5 after smoke tests).
-- `report.md` — Chinese report: methods, numbers, uncertainties, limitations.
+- `report.md` — English report: methods, numbers, uncertainties, limitations.
 - `code/causal.py` — observables, sprinklings, layered controls, thinning/blocking.
 - `code/tests.py` — unit/sanity tests incl. brute-force detailed balance (N=4).
 - `code/run_ab.py` — Experiments A/B. `code/mcmc.c` — C MCMC (natural labelings,
