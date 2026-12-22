@@ -4,9 +4,7 @@ Paper, reproducible numerical benchmark, and parallel-tempering follow-up for
 *Target-Blind Continuum Emergence in Causal Set Quantum Gravity: A Falsifiable
 Phase, Crossover, and Renormalization-Group Program* (Guorui Chen).
 
-因果集量子引力中“目标盲”连续统涌现：论文、可复现数值 benchmark 与平行回火补跑。
-
-## ⚠️ Kernel correction (2026-12-22) / 核修正
+## ⚠️ Kernel correction (2026-12-22)
 
 The original MCMC kernel is irreversible (closure-add / cover-remove with
 count-ratio Hastings); detailed balance does not hold and **all dynamical
@@ -14,30 +12,30 @@ numbers from the old kernel are withdrawn**, including the parallel-tempering
 conclusions below. The corrected addable kernel, exact-enumeration
 verification, re-measurement, and revised manuscript are in `fix-run/`,
 `revised-run/`, and `paper-ijmpa-revised-v2/`. Calibration/protocol results
-are unaffected. 原动力学数字作废，以修正版为准。
+are unaffected. The original dynamical numbers are superseded; the corrected
+version should be used.
 
-## Contents / 内容
+## Contents
 
 - `paper-revised/` — revised manuscript LaTeX sources (`main.tex`,
   `main-revtex.tex`, REVTeX/PRD two-column) and `changelog.md`. The
   manuscript now integrates the parallel-tempering follow-up (barrier
   quantification, branch free energies) and 40 references.
-  论文 LaTeX 源码与修订记录（已整合 PT 补跑，参考文献扩至 40 篇）。
 - `paper-ijmpa/` — IJMPA submission version of the manuscript
   (`main-ijmpa.tex`, 26 pages, official World Scientific class; figures
   shared from `paper-revised/figures/`).
 - `protocol.md` — preregistered benchmark protocol: all definitions and
   choices fixed before the dynamical scan (BDG action dimension/sign,
   natural-labeling measure, MCMC moves, observable panel, candidate rule).
-  预注册协议。
 - `report.md` — Chinese report of the original Appendix A–E benchmark.
-  原 benchmark 中文报告。`benchmark-readme.md` 为原 benchmark 说明与数据清单。
+  `benchmark-readme.md` is the original benchmark description and data
+  inventory.
 - `code/` — benchmark code (Python observables/sprinklings/controls, C MCMC
   with Hastings correction, figure generation).
 - `data/` — machine-readable benchmark outputs (calibration, layered
   negative controls, β-scan cube, raw series/snapshots, RG diagnostics).
 - `pt-run/` — parallel-tempering (replica-exchange) follow-up: code, data,
-  and `pt-report.md`. 平行回火补跑。(Old kernel; conclusions withdrawn.)
+  and `pt-report.md`. (Old kernel; conclusions withdrawn.)
 - `fix-run/` — kernel correction: irreversibility proof, corrected
   addable kernel, exact-enumeration verification.
 - `revised-run/` — corrected-kernel re-measurement (beta scan + windowed
@@ -45,7 +43,7 @@ are unaffected. 原动力学数字作废，以修正版为准。
 - `paper-ijmpa-revised-v2/` — revised manuscript with corrected kernel
   and replaced dynamical numbers.
 
-## Main findings / 核心结论
+## Main findings
 
 - Sprinkling calibration (Experiment A) and layered negative controls
   (Experiment B) pass cleanly: the observable panel recovers the input
@@ -63,10 +61,12 @@ are unaffected. 原动力学数字作废，以修正版为准。
   stands and is strengthened; umbrella/Wang–Landau sampling or nonlocal
   moves would be the next step.
 
-校准与负对照通过；动力学 β≥0.3 未平衡；无连续极限/RG 候选；
-平行回火量化了势垒但未消除亚稳，负结论不变且被加强。
+In summary, calibration and the negative controls pass; the dynamics at
+β≥0.3 are not equilibrated; there is no continuum-limit/RG candidate; and
+parallel tempering quantifies the barrier but does not remove the
+metastability, so the negative conclusion stands and is strengthened.
 
-## Reproduce / 复现
+## Reproduce
 
 See `protocol.md` for definitions and seeds. In brief (Python 3 with
 numpy/scipy/pandas/matplotlib; gcc):
@@ -83,7 +83,7 @@ cd pt-run && python3 code/run_pt.py && python3 code/analyze_pt.py
 
 Master seeds: 20261212 (benchmark), 20261213 (parallel tempering).
 
-## Note on binary files / 二进制文件说明
+## Note on binary files
 
 Compiled PDFs (`paper-revised/*.pdf`) and PNG figures (`figures/`,
 `paper-revised/figures/`, `pt-run/figures/`) are not included in this
@@ -91,4 +91,5 @@ repository push; build the PDFs from the LaTeX sources and regenerate the
 figures with `code/make_figures.py` / `pt-run/code/analyze_pt.py`.
 Build artifacts (`.pyc`, compiled executables) are likewise excluded.
 
-PDF 与 PNG 未包含在本次推送中，可由 LaTeX 源码与作图脚本重新生成。
+The PDFs and PNGs are not included in this push and can be regenerated
+from the LaTeX sources and figure scripts.

@@ -1,170 +1,166 @@
-# 附录 A 最小数值 Benchmark 报告（Pilot）
+# Appendix A Minimal Numerical Benchmark Report (Pilot)
 
-论文：*Target-Blind Continuum Emergence in Causal Set Quantum Gravity*（Guorui Chen）
-运行日期：2026-12-12。主种子 20261212。全部实现选择在运行动力学扫描前固定于
-`protocol.md`（含一处扫描前补遗，见 §7 偏差）。
+Paper: *Target-Blind Continuum Emergence in Causal Set Quantum Gravity* (Guorui Chen)
+Run date: 2026-12-12. Master seed 20261212. All implementation choices were fixed in
+`protocol.md` before the dynamical scan was run (including one pre-scan addendum; see §7, Deviations).
 
-**一句话结论**：管线本身是通的——洒点校准能准确恢复维度、分层负对照被干净地
-分开；但动力学扫描在 β≥0.2 时严重亚稳、未平衡，预注册的候选规则下**没有任何
-β 点被保留**，因此本 pilot 没有、也不能声称发现连续极限或 RG 不动点。最有价值的
-产出是把亚稳性量化了，并暴露了论文里几处必须补写的定义缺口（BDG 维度/符号、
-测度、观测量细节）。
+**One-sentence conclusion**: The pipeline itself works — sprinkling calibration accurately recovers the dimension, and the layered negative controls are cleanly
+separated; but the dynamical scan is severely metastable and unequilibrated for β≥0.2, and under the pre-registered candidate rule **no
+β point is retained**, so this pilot has not found, and cannot claim to have found, a continuum limit or an RG fixed point. Its most valuable
+output is that it quantifies the metastability and exposes several definitional gaps in the paper that must be filled in (BDG dimension/sign,
+measure, and observable details).
 
-## 1. 方法（摘要，细节见 protocol.md）
+## 1. Methods (Summary; See protocol.md for Details)
 
-- 观测量面板（重标记不变、内禀）：排序分数 f、Myrheim–Meyer 维度 d_MM
-  （反演 f(d)=Γ(d+1)Γ(d/2)/(2Γ(3d/2))，已验证 f(2)=0.5、f(4)=0.1）、区间丰度
-  a0..a3 与区间矩 m1,m2、区间维度估计量 d_int（内点数 ≥16 的区间内部排序分数
-  反演）、高度 h / Mirsky 秩宽 w、秩带异质性 H（论文 eq.18 的具体化）、
-  非局域诊断 C_NL = 长区间内部排序分数 − 全局 f。论文未定义的量都在
-  protocol.md §1 给了精确定义。
-- **关键歧义（论文缺口）**：附录 C 没写 BDG 是 2D 还是 4D、欧氏权重符号如何对应。
-  本 pilot 主扫描选 **2D BDG**，S=N−2N1+4N2−2N3，权重 **exp(+βS)**
-  （即论文记号下 S_E=−S_BDG）；理由是 β 网格 0–0.8 与论文引用的 2D 有限尺寸
-  先例，且反号会指数级偏爱分层扇区，与熵压制叙事矛盾。另做了一个小的 4D 作用量
-  敏感性检查（§5）。
-- MCMC：自然标记偏序集（关系仅 i<j）、均匀计数测度；移动为以 1/2 概率在均匀
-  选中的不可比对上加关系（传递闭包）或删一条均匀选中的覆盖关系，带
-  proposal-count Hastings 修正。N=4 全部 40 个自然标记偏序上暴力验证了细致
-  平衡（β=0,0.4，最大误差 ~1e-16）与连通性。测度局限：无标记偏序按其自然
-  标记数加权，不是无标记计数测度。
-- 规模：A 240 个构型、B 320 个构型（每组 20 次实现）；C 共 90 条链
-  （N∈{64,96,128,192,256} × β∈{0,0.1,…,0.8} × 空/链两种极端初始化），
-  总 proposals 2340 万（N≤128 每链 30 万，N≥192 每链 20 万，burn-in 25%）；
-  D/E 在 N=256 快照上做 p=1/2 thinning 与秩分层 blocking，各 4 次重复。
-  墙钟时间：A/B 约 4 分 8 秒，C 约 8 分 0 秒，D/E 约 8 秒，4D 敏感性约 15 秒
-  （4 核机器、共享 CPU 约 1.5 核）。
+- Observable panel (relabeling-invariant, intrinsic): ordering fraction f, Myrheim–Meyer dimension d_MM
+  (inverting f(d)=Γ(d+1)Γ(d/2)/(2Γ(3d/2)), with f(2)=0.5 and f(4)=0.1 verified), interval abundances
+  a0..a3 and interval moments m1,m2, interval dimension estimator d_int (inversion of the internal ordering fraction of intervals
+  with ≥16 interior points), height h / Mirsky rank width w, rank-band heterogeneity H (a concretization of eq.18 of the paper), and
+  the nonlocal diagnostic C_NL = internal ordering fraction of long intervals − global f. Quantities not defined in the paper are all given
+  precise definitions in protocol.md §1.
+- **Key ambiguity (a gap in the paper)**: Appendix C does not state whether the BDG action is 2D or 4D, or how the Euclidean weight sign corresponds.
+  The main scan in this pilot selects the **2D BDG** action, S=N−2N1+4N2−2N3, with weight **exp(+βS)**
+  (i.e., S_E=−S_BDG in the paper's notation); the reasons are that the β grid 0–0.8 matches the 2D finite-size
+  precedent cited in the paper, and that the opposite sign would exponentially favor the layered sector, contradicting the entropy-suppression narrative. A small 4D-action
+  sensitivity check was also performed (§5).
+- MCMC: naturally labeled posets (relations only for i<j), uniform counting measure; moves add a relation (transitive closure)
+  on a uniformly chosen incomparable pair with probability 1/2, or delete a uniformly chosen cover relation, with a
+  proposal-count Hastings correction. Detailed balance (β=0,0.4, maximum error ~1e-16) and connectivity were verified by brute force over all 40 naturally labeled posets at N=4. Measure limitation: unlabeled posets are weighted by their number of natural
+  labelings, not by the unlabeled counting measure.
+- Scale: A, 240 configurations; B, 320 configurations (20 realizations per group); C, 90 chains in total
+  (N∈{64,96,128,192,256} × β∈{0,0.1,…,0.8} × the two extreme initializations, empty/chain),
+  with 23.4 million proposals in total (300,000 per chain for N≤128, 200,000 per chain for N≥192, burn-in 25%);
+  D/E perform p=1/2 thinning and rank-stratified blocking on N=256 snapshots, 4 repetitions each.
+  Wall-clock times: A/B about 4 minutes 8 seconds, C about 8 minutes 0 seconds, D/E about 8 seconds, 4D sensitivity about 15 seconds
+  (4-core machine, shared CPU of about 1.5 cores).
 
-## 2. Experiment A：洒点校准——通过
+## 2. Experiment A: Sprinkling Calibration — Passed
 
-Alexandrov 菱形内忠实洒点，d∈{2,3,4}，N∈{128,256,512,1024}，每组 20 次。
+Faithful sprinkling in an Alexandrov diamond, d∈{2,3,4}, N∈{128,256,512,1024}, 20 realizations per group.
 
-| 真 d | N=128 d_MM | N=1024 d_MM（偏差） | N=1024 d_int（偏差） | N=1024 f |
+| True d | N=128 d_MM | N=1024 d_MM (bias) | N=1024 d_int (bias) | N=1024 f |
 |---|---|---|---|---|
-| 2 | 2.035 | 2.004（+0.004） | 2.004（+0.004） | 0.499 |
-| 3 | 2.935 | 2.993（−0.007） | 3.003（+0.003） | 0.230 |
-| 4 | 4.018 | 3.996（−0.004） | 4.022（+0.022） | 0.101 |
+| 2 | 2.035 | 2.004 (+0.004) | 2.004 (+0.004) | 0.499 |
+| 3 | 2.935 | 2.993 (−0.007) | 3.003 (+0.003) | 0.230 |
+| 4 | 4.018 | 3.996 (−0.004) | 4.022 (+0.022) | 0.101 |
 
-- N=1024 时 d_MM 标准差分别为 0.026（d=2）、0.029（d=3）、0.095（d=4）；
-  偏差都小于 1 个标准差。有限尺寸漂移（N=1024 减 N=128 的 d_MM 均值）为
-  −0.031、+0.058、−0.023，无单调系统性漂移的证据。
-- d_int 与 d_MM 在 N=1024 的相关系数为 0.72（d=2）、0.26（d=3）、0.54（d=4）：
-  两者相关但不冗余，协方差全表在 `data/a_covariance_long.csv`。
-- C_NL 在所有 (d,N) 下均值都在 ±0.01 内、随 N 增大趋于 0（N=1024 时
-  |均值|≤0.003），与“均匀连续样系综”的预期一致，校准合格。
-- 弱点：秩带异质性 H 对 d=4 洒点很大且非单调（N=128 时 0.90，N=1024 时 0.26），
-  说明这个具体化对菱形边界/秩带划分敏感，**不宜单独用作均匀性判据**，论文里
-  若保留 eq.18 需要更仔细的子区域构造或先做校准扣除。
+- At N=1024 the standard deviations of d_MM are 0.026 (d=2), 0.029 (d=3), and 0.095 (d=4), respectively;
+  all biases are smaller than 1 standard deviation. The finite-size drift (mean d_MM at N=1024 minus that at N=128) is
+  −0.031, +0.058, −0.023, with no evidence of monotonic systematic drift.
+- The correlation coefficients between d_int and d_MM at N=1024 are 0.72 (d=2), 0.26 (d=3), and 0.54 (d=4):
+  the two are correlated but not redundant; the full covariance table is in `data/a_covariance_long.csv`.
+- The mean of C_NL lies within ±0.01 for all (d,N) and tends to 0 as N grows (at N=1024,
+  |mean|≤0.003), consistent with the expectation for a "uniform continuum-like ensemble"; calibration passes.
+- Weakness: the rank-band heterogeneity H is large and non-monotonic for d=4 sprinkling (0.90 at N=128, 0.26 at N=1024),
+  indicating that this concretization is sensitive to the diamond boundary/rank-band partition and is **not suitable as a standalone uniformity criterion**; if eq.18 is retained in the paper, it needs a more careful subregion construction or a calibration subtraction first.
 
-图：`figures/figA_calibration.png`。原始数据 `data/ab_raw.csv`，
-汇总 `data/a_calibration_summary.csv`，漂移 `data/a_finite_size_drift.csv`。
+Figure: `figures/figA_calibration.png`. Raw data `data/ab_raw.csv`,
+summary `data/a_calibration_summary.csv`, drift `data/a_finite_size_drift.csv`.
 
-## 3. Experiment B：分层负对照——干净分开
+## 3. Experiment B: Layered Negative Controls — Cleanly Separated
 
-完全多部序（层号小者先于层号大者），平衡 K∈{4,8,16}（占用确定性，故观测量
-方差严格为零，如实报告）加一个预注册的不平衡变体（K=8，占用概率 ∝
-[8,4,2,1,1,2,4,8]）。N=1024：
+Complete multipartite orders (smaller layer index precedes larger layer index), balanced K∈{4,8,16} (occupancy is deterministic, so observable
+variances are strictly zero, as reported) plus one pre-registered unbalanced variant (K=8, occupancy probabilities ∝
+[8,4,2,1,1,2,4,8]). At N=1024:
 
-| 系综 | f | d_MM | d_int | h | 作用量密度 S/N |
+| Ensemble | f | d_MM | d_int | h | Action density S/N |
 |---|---|---|---|---|---|
-| 洒点 d=4 | 0.101 | 4.00 | 4.02 | 9.95 | −17.8 |
-| 分层 K=4 | 0.751 | 1.44 | 2.52 | 4 | −383 |
-| 分层 K=8 | 0.876 | 1.21 | 1.51 | 8 | −223 |
-| 分层 K=16 | 0.938 | 1.10 | 1.22 | 16 | −119 |
-| 分层不平衡 | 0.814 | 1.32 | 1.48 | 8 | −191.9 |
+| Sprinkling d=4 | 0.101 | 4.00 | 4.02 | 9.95 | −17.8 |
+| Layered K=4 | 0.751 | 1.44 | 2.52 | 4 | −383 |
+| Layered K=8 | 0.876 | 1.21 | 1.51 | 8 | −223 |
+| Layered K=16 | 0.938 | 1.10 | 1.22 | 16 | −119 |
+| Layered unbalanced | 0.814 | 1.32 | 1.48 | 8 | −191.9 |
 
-排序分数、d_MM、h/w 都把分层系综与任何洒点维度完全分开（无重叠）；
-C_NL 对分层为 −0.42…−0.07，与洒点的 ~0 也分开。注意 d_int 对分层给出
-1.2–2.5 的“假维度”，单看区间估计量会被骗——这正是论文强调多观测量面板的
-理由，本 pilot 复现了这一点。分层作用量密度极负，与 exp(+βS) 压制分层扇区的
-符号选择自洽。
+The ordering fraction, d_MM, and h/w all completely separate the layered ensembles from sprinkling at any dimension (no overlap);
+C_NL for the layered ensembles is −0.42…−0.07, also separated from the ~0 for sprinkling. Note that d_int gives a
+"fake dimension" of 1.2–2.5 for the layered ensembles, so looking at the interval estimator alone would be misleading — exactly the
+reason the paper emphasizes a multi-observable panel, and this pilot reproduces that point. The layered action density is extremely negative, self-consistent with the sign choice under which exp(+βS) suppresses the layered sector.
 
-图：`figures/figB_layered_vs_sprinkling.png`。汇总 `data/b_layered_summary.csv`。
+Figure: `figures/figB_layered_vs_sprinkling.png`. Summary `data/b_layered_summary.csv`.
 
-## 4. Experiment C：动力学扫描——β≥0.2 亚稳未平衡
+## 4. Experiment C: Dynamical Scan — Metastable and Unequilibrated for β≥0.2
 
-- **β=0 与 0.1**：两种初始化一致（种子差 |Δf|≤0.001），ESS(action)≥129，
-  接受率 0.65–0.81。但典型构型 f≈0.97–0.99、d_MM≈1.01–1.05、高度很大
-  （N=256 时 h≈156）：均匀自然标记测度本身就压倒性地偏爱近全序构型。
-  这是测度选择（自然标记多重性）的直接后果，论文必须明确测度，否则
-  “β=0 基线”没有物理含义。
-- **β≥0.2**：作用量密度跳升（N=256 合并均值从 β=0.1 的 1.70 跳到 β=0.2 的
-  15.7、β=0.8 的 30.2），但两条链走向完全不同的亚稳态：空初始化到达
-  高作用量、低高度的结晶/分层样构型（N=256、β=0.8：S/N=54.1，f=0.484，
-  h=9，d_MM=2.04，d_int=3.44——两个维度估计量互相矛盾）；链初始化困在
-  近全序态（f=0.994，S/N=6.28，h=133）。种子差最大 |Δf|=0.52，
-  β≥0.2 时 ESS(action) 中位数仅 4.4，自相关时间达数万 proposals。
-  合并双峰系数 BC 在 β≥0.3 时普遍 >0.95，但这主要是把两条亚稳链拼在一起
-  造成的，**不能**当作一级相变的证据——这正是 protocol 里警告的单观测量陷阱。
-- 因此：β≈0.2 附近确有剧烈变化（作用量跳升、接受率从 0.65 跌到 ~0.04、
-  滞后出现），与已知 2D 因果集相变图景定性相容；但在本 pilot 的链长与
-  移动集下 β≥0.2 的任何“平衡均值”都不可信，合并均值只是两条亚稳链的平均，
-  图中已把 N=256 两条链单独标出。没有做 parallel tempering（protocol 预先
-  说明的取舍），这是下一步的必需品，不是可选优化。
-- 有限尺寸：β≤0.1 时 f 随 N 增大趋近 1、d_MM 趋近 1；β≥0.3 空初始化的
-  d_MM 随 N 增大而增大（β=0.8：N=64 时 1.70，N=256 时 2.04），但亚稳性也
-  随 N 加重，不能做有限尺寸标度结论。
+- **β=0 and 0.1**: the two initializations agree (seed difference |Δf|≤0.001), ESS(action)≥129,
+  acceptance rates 0.65–0.81. But typical configurations have f≈0.97–0.99, d_MM≈1.01–1.05, and large height
+  (h≈156 at N=256): the uniform naturally labeled measure itself overwhelmingly favors near-total-order configurations.
+  This is a direct consequence of the measure choice (natural-labeling multiplicity), and the paper must specify the measure explicitly, otherwise
+  the "β=0 baseline" has no physical meaning.
+- **β≥0.2**: the action density jumps up (the pooled mean at N=256 jumps from 1.70 at β=0.1 to
+  15.7 at β=0.2 and 30.2 at β=0.8), but the two chains head to completely different metastable states: the empty initialization reaches
+  a high-action, low-height crystalline/layered-like configuration (N=256, β=0.8: S/N=54.1, f=0.484,
+  h=9, d_MM=2.04, d_int=3.44 — the two dimension estimators contradict each other); the chain initialization is trapped in
+  a near-total-order state (f=0.994, S/N=6.28, h=133). The maximum seed difference is |Δf|=0.52,
+  the median ESS(action) for β≥0.2 is only 4.4, and autocorrelation times reach tens of thousands of proposals.
+  The pooled bimodality coefficient BC is generally >0.95 for β≥0.3, but this is mainly an artifact of splicing the two metastable chains together
+  and **cannot** be taken as evidence for a first-order phase transition — exactly the single-observable trap warned against in the protocol.
+- Therefore: there is indeed a sharp change near β≈0.2 (action jump, acceptance rate falling from 0.65 to ~0.04,
+  onset of hysteresis), qualitatively compatible with the known 2D causal-set phase-transition picture; but at this pilot's chain lengths and
+  with this move set, no "equilibrium mean" for β≥0.2 is trustworthy, pooled means are merely averages of two metastable chains,
+  and the figure marks the two N=256 chains separately. Parallel tempering was not performed (a trade-off stated in advance in the protocol);
+  it is a necessity for the next step, not an optional optimization.
+- Finite size: for β≤0.1, f approaches 1 and d_MM approaches 1 as N grows; for β≥0.3, the empty initialization's
+  d_MM grows with N (β=0.8: 1.70 at N=64, 2.04 at N=256), but metastability also
+  worsens with N, so no finite-size scaling conclusions can be drawn.
 
-图：`figures/figC_beta_scan.png`。数据：`data/c_cube_by_chain.csv`（逐链）、
-`data/c_cube_pooled.csv`（合并+滞后/双峰诊断）、`data/c_action_histograms.csv`、
-原始序列与快照在 `data/c_series/`，快照面板 `data/c_snapshot_panel.csv`。
+Figure: `figures/figC_beta_scan.png`. Data: `data/c_cube_by_chain.csv` (per chain),
+`data/c_cube_pooled.csv` (pooled + hysteresis/bimodality diagnostics), `data/c_action_histograms.csv`,
+raw series and snapshots in `data/c_series/`, snapshot panel `data/c_snapshot_panel.csv`.
 
-## 5. 4D 作用量敏感性检查（非主结果）
+## 5. 4D Action Sensitivity Check (Not a Main Result)
 
-N=128、空初始化、每链 10 万 proposals：β=0.1 起作用量密度跳到 ~84–115，
-f 降到 0.35–0.49，d_MM≈2.0–2.5，高度 6–8。定性图景与 2D 相同（结晶样
-高作用量相、ESS 仅 3–5、未平衡），维度估计离 4 仍远。说明结论对 BDG
-维度选择不敏感地“不乐观”，但这只是单种子小检查，不能替代 4D 主扫描。
+N=128, empty initialization, 100,000 proposals per chain: from β=0.1 onward the action density jumps to ~84–115,
+f drops to 0.35–0.49, d_MM≈2.0–2.5, and height is 6–8. The qualitative picture is the same as in 2D (a crystalline-like
+high-action phase, ESS of only 3–5, unequilibrated), and the dimension estimates remain far from 4. This indicates that the conclusions are insensitively "not optimistic" with respect to the BDG
+dimension choice, but it is only a small single-seed check and cannot substitute for a 4D main scan.
 
-数据：`data/c_sens4d_cube_by_chain.csv`。
+Data: `data/c_sens4d_cube_by_chain.csv`.
 
-## 6. Experiments D/E：无候选点，诊断模式 RG
+## 6. Experiments D/E: No Candidate Points, Diagnostic-Mode RG
 
-预注册候选规则（N=256：双链 d_MM∈[1.5,6]、f∈[0.02,0.6]、种子 |z|<3、
-接受率>0.01、ESS>50）在**所有 β 上都失败**（逐项记录在
-`data/de_candidate_record.json`）。按 protocol，仍在 β∈{0,0.2,0.4,0.6,0.8}
-做了明确标注为诊断的 RG 位移（快照来自两条亚稳链的混合，解释时须记住）。
+The pre-registered candidate rule (N=256: d_MM∈[1.5,6] for both chains, f∈[0.02,0.6], seed |z|<3,
+acceptance rate >0.01, ESS>50) **fails at all β** (recorded item by item in
+`data/de_candidate_record.json`). Per the protocol, explicitly labeled diagnostic RG displacements were nevertheless performed at β∈{0,0.2,0.4,0.6,0.8}
+(snapshots come from a mixture of the two metastable chains, which must be kept in mind when interpreting them).
 
-- 随机 thinning（D）：Δf 在 −0.0006…+0.0003，Δd_MM 在 −0.0006…+0.0010，
-  即排序分数与 MM 维度在一步粗粒化下几乎不变——这在很大程度上是 thinning
-  保持相关对概率的平凡后果，**不是不动点证据**。
-- 秩分层 blocking（E）：Δf 系统性为 +0.0023…+0.0032，Δd_MM 为
-  −0.0042…−0.0075，与 D 的符号/量级不同。两种 blocking 不一致，按论文
-  自己的标准，这本身就是结果：普适性未建立。
-- 归一化位移范数在 β=0 时很大（D 6.95、E 5.51），主要由 h/w 的大位移
-  （近全序构型 thinning 后高度约减半）驱动，且分母（快照间 SD）极小，
-  该指标对近确定性系综不稳定，报告时应同时看绝对位移。
-- β_eff 投影（按 N=128 扫描 f 最近匹配）：Δβ_eff 在 −0.2…+0.2 之间跳动，
-  且扫描 f(β) 非单调（β=0→0.1 微升），投影多值、病态，数值仅作管线测试，
-  不作物理解释。
+- Random thinning (D): Δf lies in −0.0006…+0.0003 and Δd_MM in −0.0006…+0.0010,
+  i.e., the ordering fraction and MM dimension are almost unchanged under one coarse-graining step — largely a trivial consequence of thinning
+  preserving the related-pair probability, **not evidence for a fixed point**.
+- Rank-stratified blocking (E): Δf is systematically +0.0023…+0.0032 and Δd_MM is
+  −0.0042…−0.0075, differing from D in sign and order of magnitude. The two blockings disagree; by the paper's
+  own standard, this itself is a result: universality has not been established.
+- The normalized displacement norm is large at β=0 (D 6.95, E 5.51), driven mainly by the large displacement of h/w
+  (the height of near-total-order configurations roughly halves after thinning), with an extremely small denominator (inter-snapshot SD);
+  this metric is unstable for near-deterministic ensembles, and absolute displacements should be examined alongside it when reporting.
+- β_eff projection (nearest match in f against the N=128 scan): Δβ_eff jumps around within −0.2…+0.2,
+  and the scan f(β) is non-monotonic (a slight increase from β=0→0.1), so the projection is multivalued and ill-conditioned; the numbers serve only as a pipeline test
+  and carry no physical interpretation.
 
-图：`figures/figDE_rg_displacement.png`。数据：`data/de_rg_raw.csv`、
-`data/de_rg_summary.csv`。
+Figure: `figures/figDE_rg_displacement.png`. Data: `data/de_rg_raw.csv`,
+`data/de_rg_summary.csv`.
 
-## 7. 局限与偏差（诚实清单）
+## 7. Limitations and Deviations (Honest List)
 
-1. **未平衡**：β≥0.2 全部链亚稳，ESS 个位数；无 parallel tempering/
-   多重直方图重加权。所有 β≥0.2 的均值都是亚稳态描述，不是平衡系综结果。
-2. **测度**：自然标记均匀测度 ≠ 无标记计数测度；β=0 基线被标记多重性主导。
-   论文需明确 μ(C) 的定义并讨论其物理动机。
-3. **BDG 维度/符号**是本 pilot 的选择，不是论文给定的；4D 只做了小敏感性检查。
-4. 宽度用 Mirsky 秩宽而非 Dilworth 反链宽；异质性子区域用秩带，具体化方式
-   影响结论（§2 的 H 问题）；d_int 与 d_MM 相关，不是独立证据。
-5. 平衡分层占用确定性导致 B 的平衡组方差为零；分层序取完全多部序，
-   不是熵主导分层系综的全部形态。
-6. 偏差：proposals 比 protocol 初版提高 5 倍（扫描前补遗，理由是冒烟测试
-   显示混合慢且速度允许；未看扫描结果）；快照对所有 N 保存（初版只要求
-   N≥192）。候选规则、网格、定义未改。
-7. N≤256、单步 RG、欧氏化系综：按论文自己的逻辑链，本 pilot 最多触及
-   Stage I–IV 的管线验证，洛伦兹延拓、普适性、爱因斯坦动力学均未检验。
+1. **Unequilibrated**: all chains for β≥0.2 are metastable, with single-digit ESS; no parallel tempering/
+   multiple-histogram reweighting. All means for β≥0.2 describe metastable states, not equilibrium ensemble results.
+2. **Measure**: the uniform naturally labeled measure ≠ the unlabeled counting measure; the β=0 baseline is dominated by labeling multiplicity.
+   The paper needs to define μ(C) explicitly and discuss its physical motivation.
+3. **BDG dimension/sign** is this pilot's choice, not given by the paper; 4D received only a small sensitivity check.
+4. Width uses Mirsky rank width rather than Dilworth antichain width; heterogeneity subregions use rank bands, and the concretization
+   affects the conclusions (the H problem in §2); d_int and d_MM are correlated, not independent evidence.
+5. Deterministic occupancy in the balanced layered ensembles makes the balanced-group variances in B zero; the layered orders are complete multipartite orders,
+   not the full range of entropy-dominated layered ensembles.
+6. Deviations: proposals were increased 5-fold over the initial version of the protocol (pre-scan addendum, on the grounds that smoke tests
+   showed slow mixing and speed allowed it; scan results had not been examined); snapshots were saved for all N (the initial version required only
+   N≥192). The candidate rule, grid, and definitions were unchanged.
+7. N≤256, single-step RG, Euclideanized ensemble: by the paper's own chain of logic, this pilot at most touches
+   pipeline validation for Stage I–IV; Lorentzian continuation, universality, and Einstein dynamics are all untested.
 
-## 8. 能得出与不能得出的结论
+## 8. Conclusions That Can and Cannot Be Drawn
 
-能得出：(i) 观测量面板在洒点上校准良好、能分开分层负对照，附录 A/B 的
-管线可执行且可复现；(ii) 在本 pilot 的测度/移动/符号选择下，β≈0.2 附近
-出现强亚稳与结晶样高作用量构型，没有任何 β 点通过预注册的候选规则；
-(iii) 一步 thinning 下 f 与 d_MM 近不变是平凡的，两种 blocking 不一致。
+Can be drawn: (i) the observable panel is well calibrated on sprinkling and separates the layered negative controls, and the Appendix A/B
+pipeline is executable and reproducible; (ii) under this pilot's measure/move/sign choices, strong metastability and crystalline-like high-action configurations appear near β≈0.2, and no β point passes the pre-registered candidate rule;
+(iii) the near-invariance of f and d_MM under one thinning step is trivial, and the two blockings disagree.
 
-不能得出：连续极限存在或不存在、四维涌现、RG 不动点、相变阶数、洛伦兹
-理论的任何结论。要往前走，优先级是：明确测度与 BDG 约定 → parallel
-tempering 或等价增强采样并证明平衡 → 更大 N 与多步 RG → 再谈候选相。
+Cannot be drawn: existence or nonexistence of a continuum limit, four-dimensional emergence, an RG fixed point, the order of the phase transition, or any conclusion about the Lorentzian
+theory. To move forward, the priorities are: specify the measure and BDG conventions → parallel
+tempering or equivalent enhanced sampling with demonstrated equilibration → larger N and multi-step RG → only then discuss candidate phases.

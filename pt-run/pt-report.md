@@ -1,59 +1,30 @@
-# 平行回火补跑报告（Parallel Tempering Follow-up）
+# Parallel Tempering Follow-up Report
 
-运行日期：2026-12-13。主种子 20261213。模型、移动集、观测量定义与原
-benchmark 完全一致（`../protocol.md` §1/§4）：自然标号 poset、2D BDG
-S=N−2N1+4N2−2N3、权重 exp(+βS)、加关系（传递闭包）/删覆盖关系移动带
-proposal-count Hastings 修正。本次只跑计算，未改论文，未覆盖原 `data/`。
+Run date: 2026-12-13. Master seed 20261213. The model, move set, and observable definitions are identical to the original benchmark (`../protocol.md` §1/§4): naturally labeled posets, 2D BDG S=N−2N1+4N2−2N3, weight exp(+βS), and add-relation (transitive closure)/remove-cover-relation moves with the proposal-count Hastings correction. This run performed computation only; the paper was not modified and the original `data/` were not overwritten.
 
-**一句话结论**：平行回火没有把 β≥0.3 拉到平衡——两种极端初始化在
-PT 下依然走向两个不同的亚稳分支（空初始化→结晶样高作用量分支，
-链初始化→近全序分支），|Δf| 最大 0.52，与原单链同量级；ESS 仍为个位数。
-但 PT 给出了原扫描没有的新信息：(i) β≤0.1 两分支严格一致、与原单链
-吻合，管线正确性得到独立验证；(ii) β≈0.14–0.16 附近存在陡峭转变，
-其后是滞后环而非可逆平衡曲线；(iii) 分支热力学积分表明结晶分支的
-自由能远低于近全序分支（ΔlogZ/N 在 β=0.8 时为 +4.8…+19.5，随 N 增大），
-即链初始化分支极可能是亚稳的、平衡权重可忽略——但结晶分支内部也未
-证明平衡（ESS 低、作用量仍缓慢漂移），所以**原结论不变且被加强**：
-没有 β 点通过候选保留规则，没有连续极限/RG 候选点证据；且现在可以
-更强地说，常规 PT 在此移动集下不足以平衡该系统，势垒是一级相变式
-成核势垒量级。
+**Conclusion in one sentence**: Parallel tempering did not bring β≥0.3 to equilibrium — under PT the two extreme initializations still flow to two different metastable branches (empty initialization → crystalline-like high-action branch, chain initialization → near-total-order branch), with maximum |Δf| of 0.52, the same order of magnitude as the original single chains, and ESS still in single digits. PT nevertheless provides new information absent from the original scan: (i) at β≤0.1 the two branches agree strictly and match the original single chains, independently validating the correctness of the pipeline; (ii) a steep transition exists near β≈0.14–0.16, beyond which there is a hysteresis loop rather than a reversible equilibrium curve; (iii) branch thermodynamic integration shows that the free energy of the crystalline branch is far below that of the near-total-order branch (ΔlogZ/N at β=0.8 is +4.8…+19.5, growing with N), i.e. the chain-initialization branch is very likely metastable with negligible equilibrium weight — but equilibration within the crystalline branch has not been demonstrated either (low ESS, action still drifting slowly), so **the original conclusion is unchanged and strengthened**: no β point passes the candidate-retention rule, there is no evidence for a continuum-limit/RG candidate point, and it can now be said more strongly that conventional PT with this move set is insufficient to equilibrate the system, with a barrier of the magnitude of a first-order-like nucleation barrier.
 
-## 1. 方法
+## 1. Methods
 
-### 1.1 PT 实现（`code/pt.c`）
+### 1.1 PT implementation (`code/pt.c`)
 
-- 副本槽位 β 固定，构型在槽位间交换；相邻对交替奇偶尝试交换，接受率
-  min(1, exp((β_i−β_{i+1})(S_{i+1}−S_i)))，满足乘积测度
-  ∏_i exp(β_i S(C_i)) 的细致平衡。
-- 副本内移动与原 `../code/mcmc.c` 逐行相同（同一 RNG、同一 Hastings
-  修正）；观测量面板复用原 `causal.py`（原样复制到 `code/causal.py`）。
-- Walker 标签随构型移动，记录单程穿越（bottom↔top）与往返
-  （round trip）次数；交换接受率逐对记录（含 burn-in 后口径）。
+- The replica-slot β values are fixed and configurations are swapped between slots; adjacent pairs attempt swaps in alternating odd/even fashion, with acceptance rate min(1, exp((β_i−β_{i+1})(S_{i+1}−S_i))), satisfying detailed balance for the product measure ∏_i exp(β_i S(C_i)).
+- The within-replica moves are line-for-line identical to the original `../code/mcmc.c` (same RNG, same Hastings correction); the observable panel reuses the original `causal.py` (copied unchanged to `code/causal.py`).
+- Walker labels move with the configurations, recording one-way traversals (bottom↔top) and round trips; swap acceptance rates are recorded pair by pair (including a post-burn-in definition).
 
-### 1.2 冒烟测试与阶梯设计（为什么阶梯这么密）
+### 1.2 Smoke tests and ladder design (why the ladder is this dense)
 
-1. 粗阶梯（Δβ=0.025–0.05，β=0.1–0.3 加密）冒烟：N=128 时多对交换率
-   ≈0（如 β=0.35↔0.40 为 0.000），N=256 时大面积 ≈0。作用量在结构
-   转变处跳变 ΔS~O(10²–10³)，粗阶梯分布不重叠。
-2. 密阶梯 Δβ=0.01（81 副本）冒烟（N=64）：交换率 post-burn 最小
-   0.20–0.26、中位 ~0.8，达到目标区间；但两初始化仍不一致（见 §2）。
-3. 交换频率冒烟：swap-every=10 时空初始化标签穿越 0 次（400k
-   proposals/replica）；swap-every=1 时穿越 30 次（200k）。正式跑取
-   swap-every=2（每副本 2 个 proposals 一轮交换）。
-4. 正确性检查：PT 在已平衡区与原单链一致。N=64、β=0：PT f=0.970、
-   S/N=0.51–0.53，原单链 f=0.969、S/N=0.54–0.58；β=0.1：PT f=0.971、
-   S/N=1.63–1.67，原单链 f=0.971、S/N=1.62–1.66。各 N 的 β=0/0.1
-   对照见 `data/pt_vs_original.csv`，全部吻合。
-5. 代码优化（bitset 活跃字数 Wact=ceil(N/64)）经同种子逐行 diff 验证
-   与优化前输出完全一致。
+1. Coarse ladder (Δβ=0.025–0.05, refined over β=0.1–0.3) smoke test: at N=128 many pairs had swap rates ≈0 (e.g. β=0.35↔0.40 gave 0.000), and at N=256 large areas were ≈0. The action jumps by ΔS~O(10²–10³) at the structural transition, so the coarse-ladder distributions do not overlap.
+2. Dense ladder Δβ=0.01 (81 replicas) smoke test (N=64): post-burn swap rates had minimum 0.20–0.26 and median ~0.8, reaching the target range; but the two initializations still disagreed (see §2).
+3. Swap-frequency smoke test: with swap-every=10, empty-initialization labels traversed 0 times (400k proposals/replica); with swap-every=1, they traversed 30 times (200k). The production runs used swap-every=2 (one swap round per 2 proposals per replica).
+4. Correctness check: PT agrees with the original single chains in the equilibrated region. At N=64, β=0: PT f=0.970, S/N=0.51–0.53; original single chains f=0.969, S/N=0.54–0.58; at β=0.1: PT f=0.971, S/N=1.63–1.67; original single chains f=0.971, S/N=1.62–1.66. The β=0/0.1 comparisons for each N are in `data/pt_vs_original.csv` and all agree.
+5. The code optimization (bitset active-word count Wact=ceil(N/64)) was verified by a same-seed line-by-line diff to produce output identical to that before optimization.
 
-### 1.3 正式运行规模
+### 1.3 Production run scale
 
-每种 N 两种初始化（全部副本空序 / 全部副本全序）各一条 PT 链；
-burn-in 25%；标量每 500 proposals 记录（与原 Experiment C 相同）；
-快照在 β∈{0,0.1,…,0.8} 每 20000 proposals 保存（burn-in 后）。
+For each N, one PT chain for each of the two initializations (all replicas empty order / all replicas total order); burn-in 25%; scalars recorded every 500 proposals (as in the original Experiment C); snapshots saved at β∈{0,0.1,…,0.8} every 20000 proposals (after burn-in).
 
-| N | Δβ | 副本数 | proposals/副本 | burn-in | 墙钟（空/链） | 穿越（空/链） | 往返（空/链） |
+| N | Δβ | Replicas | proposals/replica | burn-in | Wall clock (empty/chain) | Traversals (empty/chain) | Round trips (empty/chain) |
 |---|---|---|---|---|---|---|---|
 | 64 | 0.01 | 81 | 300000 | 75000 | 740s / 607s | 7 / 69 | 0 / 18 |
 | 96 | 0.01 | 81 | 200000 | 50000 | 1124s / 920s | 16 / 52 | 0 / 14 |
@@ -61,14 +32,11 @@ burn-in 25%；标量每 500 proposals 记录（与原 Experiment C 相同）；
 | 192 | 0.02 | 41 | 80000 | 20000 | 1015s / 610s | 20 / 15 | 3 / 2 |
 | 256 | 0.02 | 41 | 60000 | 15000 | 807s / 442s | 21 / 15 | 3 / 3 |
 
-总墙钟 2541s（4 进程并行，共享 CPU 约 1.5 核）。取舍说明：N≥192 因
-单 proposal 成本 ~N² 且交换率随 N 下降，阶梯放宽到 Δβ=0.02、步数
-减少——这是算力取舍，大 N 结果质量低于 N≤128，报告中如实标注，
-不做外推。各种子见 `data/pt_configs.json`。
+Total wall clock 2541s (4 processes in parallel, sharing approximately 1.5 CPU cores). Trade-off note: for N≥192, because the cost per proposal scales as ~N² and swap rates fall with N, the ladder was relaxed to Δβ=0.02 and the number of steps reduced — this is a computational trade-off, the large-N results are of lower quality than those at N≤128, this is noted faithfully in the report, and no extrapolation is made. The individual seeds are in `data/pt_configs.json`.
 
-## 2. 核心问题 (a)：PT 后是否平衡？——β≤0.1 是，β≥0.3 否
+## 2. Core question (a): Is the system equilibrated after PT? — Yes at β≤0.1, no at β≥0.3
 
-双初始化排序分数差 |Δf|（β 网格 0.0–0.8）：
+Dual-initialization ordering-fraction differences |Δf| (β grid 0.0–0.8):
 
 | N | β=0 | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -78,34 +46,19 @@ burn-in 25%；标量每 500 proposals 记录（与原 Experiment C 相同）；
 | 192 | 0.000 | 0.000 | 0.006 | 0.219 | 0.315 | 0.439 | 0.439 | 0.441 | 0.425 |
 | 256 | 0.000 | 0.000 | 0.014 | 0.223 | 0.372 | 0.407 | 0.505 | 0.509 | 0.524 |
 
-- **β≤0.1**：两初始化一致（|Δf|≤0.001），ESS(f) 43–450，与原单链
-  吻合。平衡，典型构型仍是近全序（f=0.97–0.99，d_MM≈1.01–1.05）。
-- **β=0.2**：|Δf|≈0.006–0.014，表面接近，但 ESS(f) 仅 8–14、
-  ESS(S) 4–7，且两分支 S/N 已差 2.7–6.6（如 N=256：13.5 vs 6.9）。
-  这是转变区前沿，不是已证明的平衡。
-- **β≥0.3**：两分支完全分离，|Δf| 随 β 与 N 增大，最大 0.52
-  （N=256、β=0.8），与原单链最大种子差 0.52 相同。ESS(S) 中位
-  ~3（个位数，与原扫描 β≥0.2 的 ESS 中位 4.4 同量级）。**未平衡。**
-- **交换率不是瓶颈（N≤128）**：post-burn 交换率中位 0.73–0.91、
-  最小 0.05–0.33，多数对在 0.2–0.5 目标之上；但空初始化往返次数
-  为 0（N≤128），标签按相 segregated——结晶构型下行到低 β 时不熔化
-  返回，近全序构型上行到高 β 时不成核。交换接受率高 ≠ 相混合，
-  这是本次最值得写进论文的方法学教训。N≥192（Δβ=0.02）交换率
-  中位降到 0.27（空初始化）、最小 0.000，阶梯本身也不够密。
-- 分支内部漂移：post-burn 前后半段对比，空分支 β=0.8 的 S/N 仍
-  上漂（如 N=256：46.8→52.9；N=128：37.3→38.5），链分支 S/N 也
-  缓慢上漂。两分支都只是亚稳平台，不是分支内平衡。
+- **β≤0.1**: The two initializations agree (|Δf|≤0.001), ESS(f) is 43–450, and the results match the original single chains. Equilibrated, with typical configurations still near-total orders (f=0.97–0.99, d_MM≈1.01–1.05).
+- **β=0.2**: |Δf|≈0.006–0.014, superficially close, but ESS(f) is only 8–14 and ESS(S) 4–7, and the two branches' S/N already differ by 2.7–6.6 (e.g. at N=256: 13.5 vs 6.9). This is the front of the transition region, not demonstrated equilibrium.
+- **β≥0.3**: The two branches are completely separated, |Δf| grows with β and N to a maximum of 0.52 (N=256, β=0.8), the same as the original single chains' maximum seed difference of 0.52. The median ESS(S) is ~3 (single digits, the same order of magnitude as the original scan's median ESS of 4.4 at β≥0.2). **Not equilibrated.**
+- **Swap rates are not the bottleneck (N≤128)**: Post-burn swap rates have median 0.73–0.91 and minimum 0.05–0.33, with most pairs above the 0.2–0.5 target; yet empty-initialization round trips number 0 (N≤128) and the labels are segregated by phase — crystalline configurations descending to low β do not melt and return, and near-total-order configurations ascending to high β do not nucleate. A high swap acceptance rate ≠ phase mixing; this is the methodological lesson from this run most worth putting in the paper. At N≥192 (Δβ=0.02) the median swap rate falls to 0.27 (empty initialization) with minimum 0.000, so the ladder itself is also not dense enough.
+- Within-branch drift: comparing the first and second post-burn halves, the empty branch's S/N at β=0.8 is still drifting upward (e.g. N=256: 46.8→52.9; N=128: 37.3→38.5), and the chain branch's S/N also drifts slowly upward. Both branches are merely metastable plateaus, not within-branch equilibrium.
 
-图：`figures/figPT_beta_scan.png`（双初始化 β 扫描）、
-`figures/figPT_swap_rates.png`（交换率）、
-`figures/figPT_agreement.png`（|Δf| vs β）。
+Figures: `figures/figPT_beta_scan.png` (dual-initialization β scan), `figures/figPT_swap_rates.png` (swap rates), `figures/figPT_agreement.png` (|Δf| vs β).
 
-## 3. 核心问题 (b)：两分支的观测量与相结构
+## 3. Core question (b): Observables of the two branches and the phase structure
 
-以下均为分支描述（非平衡系综均值），β 网格点值，完整表见
-`data/pt_summary_by_init.csv`。
+All of the following are branch descriptions (not equilibrium-ensemble means), at β grid points; the full table is in `data/pt_summary_by_init.csv`.
 
-**空初始化（结晶分支）** f / S/N / d_MM（由平均 f 反演）：
+**Empty initialization (crystalline branch)** f / S/N / d_MM (inverted from the mean f):
 
 | N | β=0.2 | β=0.5 | β=0.8 |
 |---|---|---|---|
@@ -113,28 +66,15 @@ burn-in 25%；标量每 500 proposals 记录（与原 Experiment C 相同）；
 | 128 | 0.969 / 14.1 / 1.05 | 0.674 / 32.6 / 1.59 | 0.605 / 37.9 / 1.74 |
 | 256 | 0.976 / 13.5 / 1.04 | 0.584 / 43.8 / 1.79 | 0.466 / 49.9 / 2.09 |
 
-**链初始化（近全序分支）**：所有 N、β≥0.2 时 f=0.95–0.99、
-d_MM=1.01–1.09、S/N=6.9–13.3，高度 h 很大（N=256、β=0.8 时
-h≈109），即 PT 退火循环也没有让它结晶。
+**Chain initialization (near-total-order branch)**: For all N at β≥0.2, f=0.95–0.99, d_MM=1.01–1.09, S/N=6.9–13.3, with large height h (h≈109 at N=256, β=0.8); i.e. the PT annealing cycles did not make it crystallize either.
 
-快照面板（β=0.8，空分支）：d_int=2.5–3.5，系统性高于 d_MM
-（1.7–2.1），两维度估计量互相矛盾（与原扫描相同）；C_NL≈−0.30…−0.34
-（洒点校准为 ~0），H=0.12–0.23，高度 h≈9–11、秩宽 19–49。
-即结晶分支是分层样、非均匀、非局域的构型，不是连续样系综。
-链分支快照 d_int≈1.03–1.18、C_NL≈−0.01…−0.05、H≈0。
+Snapshot panel (β=0.8, empty branch): d_int=2.5–3.5, systematically above d_MM (1.7–2.1), so the two dimension estimators contradict each other (as in the original scan); C_NL≈−0.30…−0.34 (sprinkling calibration ~0), H=0.12–0.23, height h≈9–11, rank width 19–49. That is, the crystalline branch consists of layered-like, inhomogeneous, nonlocal configurations, not a continuum-like ensemble. Chain-branch snapshots give d_int≈1.03–1.18, C_NL≈−0.01…−0.05, H≈0.
 
-**相变信号**：两分支的 S/N(β) 都在 β≈0.14–0.16 陡升（转变前沿），
-其后分叉成滞后环；空分支 f(β) 随 β 多台阶下降（结构转变序列），
-不是单一光滑 crossover。滞后环 + 成核失败 + ΔlogZ 随 N 增长
-（下节）共同指向一级相变式图景，但**在未平衡条件下不能声称测到了
-相变阶数或临界 β 的精确值**；转变前沿位置 β≈0.14–0.16 只是分支
-分叉点。
+**Phase-transition signal**: Both branches' S/N(β) rise steeply at β≈0.14–0.16 (the transition front) and then bifurcate into a hysteresis loop; the empty branch's f(β) descends with β in multiple steps (a sequence of structural transitions), not a single smooth crossover. The hysteresis loop + nucleation failure + ΔlogZ growing with N (next section) jointly point to a first-order-like picture, but **under unequilibrated conditions no claim can be made to have measured the order of the transition or a precise critical β**; the transition-front location β≈0.14–0.16 is only the branch bifurcation point.
 
-### 分支自由能（热力学积分，新增分析）
+### Branch free energies (thermodynamic integration, new analysis)
 
-dlogZ/dβ=⟨S⟩_β。两分支在 β≤0.1 重合，故
-ΔlogZ(β)=∫₀^β(⟨S⟩_空−⟨S⟩_链)dβ′ 估计两分支的对数权重比
-（`data/pt_branch_TI.csv`）：
+dlogZ/dβ=⟨S⟩_β. The two branches coincide at β≤0.1, so ΔlogZ(β)=∫₀^β(⟨S⟩_empty−⟨S⟩_chain)dβ′ estimates the log weight ratio of the two branches (`data/pt_branch_TI.csv`):
 
 | N | β=0.2 | 0.3 | 0.5 | 0.8 |
 |---|---|---|---|---|
@@ -142,62 +82,31 @@ dlogZ/dβ=⟨S⟩_β。两分支在 β≤0.1 重合，故
 | 128 | +0.21 | +1.27 | +5.20 | +12.37 |
 | 256 | +0.22 | +1.90 | +8.30 | +19.54 |
 
-（表中为 ΔlogZ/N。）即 β≥0.3 时结晶分支自由能远低于近全序分支，
-差值随 N 近似线性增长——若分支 TI 近似成立，平衡系综由结晶分支
-主导，链分支权重 ~exp(−N·Δ) 可忽略。** caveat**：TI 假设每条分支
-内部已平衡且分支定义沿 β 连续；实际两分支都有缓慢漂移，所以
-ΔlogZ 是量级估计而非精确自由能。但符号与量级（β=0.8 时每元素
-5–20 个自然对数单位）很难被漂移修正翻转。换句话说：原扫描里
-“链初始化困在近全序”大概率是亚稳陷阱而非平衡相；但结晶分支的
-精确平衡观测量仍未测准。
+(The table gives ΔlogZ/N.) That is, at β≥0.3 the crystalline branch's free energy is far below that of the near-total-order branch, with the difference growing approximately linearly in N — if the branch TI approximation holds, the equilibrium ensemble is dominated by the crystalline branch and the chain branch's weight ~exp(−N·Δ) is negligible. **Caveat**: TI assumes each branch is internally equilibrated and that the branch definition is continuous along β; in reality both branches drift slowly, so ΔlogZ is an order-of-magnitude estimate rather than a precise free energy. But the sign and magnitude (5–20 natural-log units per element at β=0.8) can hardly be overturned by drift corrections. In other words: the original scan's "chain initialization trapped in a near-total order" is in all likelihood a metastable trap rather than an equilibrium phase; but the crystalline branch's precise equilibrium observables have still not been measured accurately.
 
-## 4. 核心问题 (c)：与原单链对比——结论不变，部分数值被修正
+## 4. Core question (c): Comparison with the original single chains — conclusion unchanged, some values revised
 
-- **被确认**：β≤0.1 平衡且近全序；β≥0.2 亚稳、双分支；无 β 点
-  通过原候选保留规则（N=256 时 β≥0.5 空分支 f、d_MM 进入窗口，
-  但链分支 f≈0.99、种子 z 巨大、ESS 个位数，规则仍全失败）；
-  d_MM 与 d_int 互相矛盾；C_NL 远离 0。连续极限/RG 候选结论不变。
-- **被修正/细化**：
-  1. 转变前沿定位到 β≈0.14–0.16（原扫描网格只能说 β≈0.2 附近）。
-  2. PT 退火让两分支都到达比原单链更“深”的亚稳态：如 N=64、
-     β=0.8 空分支 S/N=29.3（原单链 21.0）、链分支 S/N=13.3
-     （原单链 6.6）；N=256、β=0.8 空分支 f=0.466（原 0.484）、
-     S/N=49.9（原 54.1，PT 步数较少、仍在上漂）。原单链的分支
-     数值不是分支平衡值，这一点现在更清楚。
-  3. 原报告“PT 是下一步必需品”的判断需要修正：**常规 β-PT 在此
-     移动集下不够**。交换率达标、标签能穿越（链初始化往返多达
-     18 次）仍不能成核/熔化，势垒在构型空间不在 β 阶梯。
-- **新现象**：滞后环随 N 加宽（|Δf| 最大值 0.36→0.52，N=64→256）；
-  ΔlogZ/N 随 N 增长；空分支多台阶结构转变。这些都与一级相变式
-  结晶图景相容，与“平滑 crossover 到连续样相”的图景不相容——
-  但仍属亚稳分支证据，不是平衡相图。
+- **Confirmed**: equilibrium and near-total order at β≤0.1; metastability and dual branches at β≥0.2; no β point passes the original candidate-retention rule (at N=256 and β≥0.5 the empty branch's f and d_MM enter the window, but the chain branch has f≈0.99, the seed z is enormous, and ESS is in single digits, so the rule still fails everywhere); d_MM and d_int contradict each other; C_NL is far from 0. The continuum-limit/RG candidate conclusion is unchanged.
+- **Revised/refined**:
+  1. The transition front is located at β≈0.14–0.16 (the original scan grid could only place it near β≈0.2).
+  2. PT annealing brings both branches to "deeper" metastable states than the original single chains: e.g. at N=64, β=0.8 the empty branch has S/N=29.3 (original single chain 21.0) and the chain branch S/N=13.3 (original single chain 6.6); at N=256, β=0.8 the empty branch has f=0.466 (original 0.484) and S/N=49.9 (original 54.1, with fewer PT steps and still drifting upward). The original single chains' branch values are not branch equilibrium values, and this is now clearer.
+  3. The original report's judgment that "PT is the essential next step" needs revision: **conventional β-PT with this move set is not enough**. Swap rates meeting their target and labels able to traverse (chain-initialization round trips up to 18) still cannot nucleate/melt; the barrier lies in configuration space, not in the β ladder.
+- **New phenomena**: The hysteresis loop widens with N (maximum |Δf| 0.36→0.52, N=64→256); ΔlogZ/N grows with N; the empty branch shows multi-step structural transitions. All of this is compatible with a first-order-like crystallization picture and incompatible with a "smooth crossover to a continuum-like phase" picture — but it remains metastable-branch evidence, not an equilibrium phase diagram.
 
-## 5. 局限与下一步
+## 5. Limitations and next steps
 
-1. 未平衡（β≥0.3）是本报告的核心事实，不应把任一分支均值写成
-   平衡结果。ESS 个位数意味着分支均值本身也有大误差/漂移。
-2. N≥192 阶梯 Δβ=0.02 不够密（交换率最小 0.000），步数也更少；
-   大 N 分支数值质量最差，仅作趋势参考。
-3. 测度（自然标号多重性）与 BDG 维度/符号选择与原 pilot 相同，
-   未在本轮解决；结晶分支主导的结论依赖这些选择。
-4. 下一步若要真正平衡，需要越过成核势垒的方法，而非更密的 β 阶梯：
-   - 在序参量（S 或 f 或高度）上的 umbrella sampling / Wang–Landau，
-     直接测 P(S) 与两相自由能差；
-   - 非局域移动（如分层重组提议）并证明 Hastings 正确性；
-   - 或接受亚稳分支物理，把论文主张改写为“结晶分支主导 + 成核
-     势垒量化”，用分支 TI 代替平衡扫描。
-   在此之前，投稿时 PT 结果应作为“增强采样仍未平衡、势垒量化”
-   的诚实负结果写入，而不是平衡证据。
+1. Non-equilibration (β≥0.3) is the central fact of this report; no branch mean should be written up as an equilibrium result. Single-digit ESS means the branch means themselves carry large errors/drift.
+2. At N≥192 the ladder Δβ=0.02 is not dense enough (minimum swap rate 0.000) and the number of steps is also smaller; the large-N branch values are of the poorest quality and serve only as trend references.
+3. The measure (natural-labeling multiplicity) and the BDG dimension/sign choices are the same as in the original pilot and were not resolved in this round; the conclusion that the crystalline branch dominates depends on these choices.
+4. Genuine equilibration next would require methods that cross the nucleation barrier, not a denser β ladder:
+   - umbrella sampling / Wang–Landau on an order parameter (S, f, or height), measuring P(S) and the two-phase free-energy difference directly;
+   - nonlocal moves (e.g. layered-reorganization proposals) with a proof of Hastings correctness;
+   - or accepting the metastable-branch physics and rewriting the paper's claim as "crystalline-branch dominance + nucleation-barrier quantification," using branch TI in place of an equilibrium scan.
+   Until then, for submission the PT results should be written up as the honest negative result "enhanced sampling still does not equilibrate; barrier quantification," not as equilibrium evidence.
 
-## 6. 文件清单
+## 6. File inventory
 
-- 代码：`code/pt.c`、`code/run_pt.py`、`code/analyze_pt.py`、
-  `code/causal.py`（原样复制）
-- 原始数据：`data/series/*.csv`（10 条 PT 链标量序列）、
-  `data/swaps/*.csv`（逐对交换统计）、`data/snapshots/*.snap`
-- 分析表：`data/pt_summary_by_init.csv`、`data/pt_agreement.csv`、
-  `data/pt_snapshot_panel.csv`、`data/pt_swap_summary.csv`、
-  `data/pt_vs_original.csv`、`data/pt_branch_TI.csv`、
-  `data/pt_configs.json`、`data/pt_run_log.json`
-- 图：`figures/figPT_beta_scan.png`、`figures/figPT_swap_rates.png`、
-  `figures/figPT_agreement.png`
+- Code: `code/pt.c`, `code/run_pt.py`, `code/analyze_pt.py`, `code/causal.py` (copied unchanged)
+- Raw data: `data/series/*.csv` (scalar series for the 10 PT chains), `data/swaps/*.csv` (pair-by-pair swap statistics), `data/snapshots/*.snap`
+- Analysis tables: `data/pt_summary_by_init.csv`, `data/pt_agreement.csv`, `data/pt_snapshot_panel.csv`, `data/pt_swap_summary.csv`, `data/pt_vs_original.csv`, `data/pt_branch_TI.csv`, `data/pt_configs.json`, `data/pt_run_log.json`
+- Figures: `figures/figPT_beta_scan.png`, `figures/figPT_swap_rates.png`, `figures/figPT_agreement.png`

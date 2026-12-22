@@ -1,30 +1,42 @@
 # Parallel tempering follow-up
 
-补跑平行回火（replica exchange），检验原 benchmark（`../report.md`）中
-β≥0.2 的亚稳/未平衡结论在增强采样下是否改变。模型、移动、观测量定义与
-原 benchmark 完全一致（`../protocol.md` §1/§4）：自然标号 poset、2D BDG
-S=N−2N1+4N2−2N3、权重 exp(+βS)、加关系/删覆盖关系移动带 Hastings 修正。
+A parallel-tempering (replica exchange) follow-up run to test whether the
+metastability / lack of equilibration at β≥0.2 found in the original
+benchmark (`../report.md`) changes under enhanced sampling. The model,
+moves, and observable definitions are identical to those of the original
+benchmark (`../protocol.md` §1/§4): naturally labeled posets, 2D BDG
+S=N−2N1+4N2−2N3, weight exp(+βS), and add-relation / remove-cover-relation
+moves with a Hastings correction.
 
-## 文件
+## Files
 
-- `pt-report.md` — 中文报告（结论、数值表、与原结果对比）
-- `code/pt.c` — PT 版 MCMC（副本内移动与 `../code/mcmc.c` 相同；相邻副本
-  交换接受率 min(1, exp((β_i−β_{i+1})(S_{i+1}−S_i)))，满足乘积测度细致平衡）
-- `code/run_pt.py` — 正式运行（种子、阶梯、步数见 `data/pt_configs.json`）
-- `code/analyze_pt.py` — 汇总/ESS/双初始化一致性/快照面板/分支热力学积分/作图
-- `code/causal.py` — 原观测量面板（自 `../code/causal.py` 原样复制）
-- `data/series/`、`data/swaps/`、`data/snapshots/` — 原始序列、交换统计、快照
-- `data/pt_summary_by_init.csv`、`data/pt_agreement.csv`、
-  `data/pt_snapshot_panel.csv`、`data/pt_swap_summary.csv`、
-  `data/pt_vs_original.csv`、`data/pt_branch_TI.csv` — 分析表
-- `figures/` — β 扫描、交换率、双初始化分歧图
+- `pt-report.md` — report in Chinese (conclusions, tables of numerical
+  results, comparison with the original results)
+- `code/pt.c` — PT version of the MCMC (the within-replica moves are the
+  same as in `../code/mcmc.c`; the acceptance rate for exchanges between
+  adjacent replicas is min(1, exp((β_i−β_{i+1})(S_{i+1}−S_i))), satisfying
+  detailed balance for the product measure)
+- `code/run_pt.py` — production run (seed, ladder, and number of steps: see
+  `data/pt_configs.json`)
+- `code/analyze_pt.py` — summary / ESS / agreement between the two
+  initializations / snapshot panel / branch thermodynamic integration /
+  figure generation
+- `code/causal.py` — original observable panel (copied unchanged from
+  `../code/causal.py`)
+- `data/series/`, `data/swaps/`, `data/snapshots/` — raw series, exchange
+  statistics, snapshots
+- `data/pt_summary_by_init.csv`, `data/pt_agreement.csv`,
+  `data/pt_snapshot_panel.csv`, `data/pt_swap_summary.csv`,
+  `data/pt_vs_original.csv`, `data/pt_branch_TI.csv` — analysis tables
+- `figures/` — β scan, exchange-rate, and two-initialization disagreement
+  figures
 
-## 复现
+## Reproduce
 
 ```bash
 cd pt-run
-python3 code/run_pt.py        # 正式跑（约 40 分钟墙钟，共享 CPU）
-python3 code/analyze_pt.py    # 分析与作图
+python3 code/run_pt.py        # production run (about 40 minutes wall-clock, shared CPU)
+python3 code/analyze_pt.py    # analysis and figure generation
 ```
 
-主种子 20261213。未覆盖原 `../data/`。
+Master seed 20261213. The original `../data/` is not overwritten.
