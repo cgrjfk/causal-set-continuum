@@ -919,13 +919,16 @@ $\min H\ge0.8\,\mathrm{mean}\,H$ over all bins in the contiguous visited
 range (including any unvisited interior bins, whose $H=0$ would fail the
 criterion) checked every $10{,}000$
 proposals, $\ln f$ starting at $0.01$ and halving at each flat round to below
-$10^{-5}$, initialized from corrected-kernel snapshots inside each window (per-window seeds $9200+(S_{\mathrm{lo}}+1152)/128$, i.e.\ $9200$--$9222$, for the $23$ main windows and $9300+(S_{\mathrm{lo}}+1152)/128$, i.e.\ $9323$--$9325$, for the $3$ high windows, the division being exact since $S_{\mathrm{lo}}+1152$ is a multiple of $128$; $8$M proposals per window; window logs and stitched $\log g(S)$ table accompany the revision). A newly visited bin is initialized to the mean $\log g$ over the bins visited so far in that window before its first update.
+$10^{-5}$, initialized from corrected-kernel snapshots inside each window (per-window seeds $9200+(S_{\mathrm{lo}}+1152)/128$, i.e.\ $9200$--$9222$, for the $23$ main windows and $9300+(S_{\mathrm{lo}}+1152)/128$ for the $3$ high windows; the division is exact for the main windows, whose $S_{\mathrm{lo}}+1152$ is a multiple of $128$, but not for the high windows at $S_{\mathrm{lo}}=1888$ and $1984$, where the run script's integer truncation gives the actual high-window seeds $9323$, $9323$, and $9324$ for $S_{\mathrm{lo}}=1792$, $1888$, and $1984$ respectively; $8$M proposals per window; window logs and stitched $\log g(S)$ table accompany the revision). A newly visited bin is initialized to the mean $\log g$ over the bins visited so far in that window before its first update.
 Wide windows (width $960$) did not reach a first flat round in $4$M proposals;
 the production attempt therefore used $23+3=26$ overlapping narrow windows
 ($23$ of width $256$, step $128$, covering $S\in[-1152,1920]$, plus $3$ of
 width $192$ covering $[1792,2176]$), each reaching $9$--$10$ flat rounds.
-Further windows above $S=2176$ were run but did not converge at the proposal
-counts used and are excluded from the stitching, so the stitched $\log g(S)$ is truncated at $S<2176$ and
+Four further width-$256$ windows at $S_{\mathrm{lo}}=1792$, $1920$, $2048$,
+and $2176$ were also run and are present in the data record, but they are
+unused: they are excluded from the stitching (the high-$S$ range is covered
+instead by the $3$ width-$192$ windows above, and the windows above
+$S=2176$ did not converge at the proposal counts used), so the stitched $\log g(S)$ is truncated at $S<2176$ and
 reweighted means at $\beta\gtrsim0.18$, where weight moves beyond the
 truncation, are not reported. Stitching is sequential in window order: each
 window is anchored to the already-stitched profile by the mean offset over the
@@ -1112,7 +1115,7 @@ the public repository \texttt{https://github.com/cgrjfk/causal-set-continuum} an
 accompanying benchmark records listed in \ref{app:benchmark}. Master seeds $20261212$ (calibration/controls) and $2026122200$ (corrected-kernel
 scan seed base) and per-job/per-chain seeds are recorded with the data. The corrected-kernel
 code, exact-enumeration validation, and rerun series accompany this revision. The public
-repository has been updated to the corrected kernel (commit \texttt{19c3b62}): it contains
+repository has been updated to the corrected kernel (no commit hash is quoted here, as a self-referential hash would lag the repository head): it contains
 the revised manuscript source, corrected code and validation, and rerun summary data, with
 the withdrawn closure-add-kernel dynamical results explicitly marked as withdrawn; earlier
 versions remain in the repository history for provenance and must not be used.

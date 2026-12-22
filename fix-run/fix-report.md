@@ -223,7 +223,7 @@ How to read this:
    state the nature of the error in one sentence (closure adds are irreversible and the count-ratio Hastings factor does not hold),
    its scope of impact (all dynamical numbers, including D/E and the 4D check), and the unaffected parts (calibration/protocol definitions only).
 2. Attach the corrected kernel definition (addable single-relation + Hastings na/L′) and
-   the small-N enumeration verification (at N≤7 the stationary distribution agrees digit by digit with exp(βS), plus connectivity).
+   the small-N enumeration verification (at N∈{3,5,6,7} the stationary distribution agrees digit by digit with exp(βS), plus connectivity).
 3. Request replacement with a revised manuscript: rerun the dynamical scan (longer chains + a convergence criterion for the two initializations),
    and redo the transition location and branch weights with corrected-version PT/WL; if the editor does not accept replacement,
    then when withdrawing and resubmitting to EPJ Plus, redo everything in full with the corrected version and carry over none of the old numbers.

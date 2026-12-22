@@ -27,10 +27,15 @@ windows covering S in [-1152,1920] plus 3 width-192 windows covering
 [1792,2176]; 8M proposals/window, bin width 32, ln f 0.01 -> <1e-5,
 flatness min H >= 0.8 mean H over all bins in the contiguous visited range,
 checked every 10,000 proposals; per-window seeds
-9200+(S_lo+1152)/128 = 9200-9222 main, 9300+(S_lo+1152)/128 = 9323-9325 high,
-division exact; newly visited bins initialize log g to the mean over bins
-visited so far in that window; windows above S=2176 were run but excluded
-from stitching):
+9200+(S_lo+1152)/128 = 9200-9222 main (division exact), and
+9300+(S_lo+1152)/128 for the high windows, where the division is not exact
+at S_lo=1888/1984 and the script's integer truncation gives the actual
+high-window seeds 9323, 9323, 9324 for S_lo=1792, 1888, 1984;
+newly visited bins initialize log g to the mean over bins
+visited so far in that window; the four further width-256 windows at
+S_lo=1792, 1920, 2048, 2176 (data/wlfull_w1792_2048_*, w1920_2176_*,
+w2048_2304_*, w2176_2432_*) were run but are unused, excluded from
+stitching, which covers the high-S range with the 3 width-192 windows):
 
 ```sh
 ./code/wl --n 64 --beta 0 --mode addable --seed 9200 --proposals 8000000 \
@@ -55,7 +60,9 @@ barriers 1.10/0.85.
 - `data/scan_N{64,128}_b*_*.csv/.log` — per-chain series and logs;
   `data/scan_summary.csv` — summary table.
 - `data/wlfull_*`, `data/wlhigh_wh{1792,1888,1984}_*` — per-window WL
-  series, logs, and log g tables for the 26 stitched windows;
+  series, logs, and log g tables for the 26 stitched windows; the
+  width-256 windows `wlfull_w{1792_2048,1920_2176,2048_2304,2176_2432}_*`
+  are unused and excluded from stitching;
   `data/wl_stitched_logg.csv` — stitched log g(S), truncated at S<2176.
 - `data/init_*.txt`, `data/wlfull_jobs.txt`, `data/wlhigh_jobs.txt` —
   window initial snapshots and job lists.
