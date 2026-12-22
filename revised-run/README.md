@@ -24,7 +24,9 @@ python3 code/analyze_scan.py # -> data/scan_summary.csv
 
 Wang-Landau (beta=0 in the WL acceptance; 23+3=26 windows: 23 width-256/step-128
 windows covering S in [-1152,1920] plus 3 width-192 windows covering
-[1792,2176]; 8M proposals/window, bin width 32, ln f 0.01 -> <1e-5,
+[1792,2176]; 8M proposals/window, bin width 32, ln f 0.01 halving per flat round
+(24 of 26 stitched windows reached 10 rounds, ln f=9.8e-6<1e-5; 2 stopped
+at 9 rounds, ln f=1.95e-5, at the proposal cap),
 flatness min H >= 0.8 mean H over all bins in the contiguous visited range,
 checked every 10,000 proposals; per-window seeds
 9200+(S_lo+1152)/128 = 9200-9222 main (division exact), and
@@ -65,7 +67,17 @@ barriers 1.10/0.85.
   are unused and excluded from stitching;
   `data/wl_stitched_logg.csv` — stitched log g(S), truncated at S<2176.
 - `data/init_*.txt`, `data/wlfull_jobs.txt`, `data/wlhigh_jobs.txt` —
-  window initial snapshots and job lists.
+  window initial snapshots and job lists. Inits were selected by
+  `code/pick_inits.py` as the pool snapshot nearest each window center
+  (pool S at least 32 inside the window edges); the selected init snapshots
+  are recorded, but the pool snapshot files are not in this repository, so
+  the pool-selection step is not rerunnable from the public record alone.
+- Low-S truncation: stitched range starts at S=-1152; at beta=0 the lowest
+  bin mass is ~9e-9 (F ~17.5 above the minimum, adjacent-bin weight ratio
+  ~0.004 downward), so the omitted S<-1152 tail is negligible at beta>=0
+  on the stitched profile (truncation error only, not stitching error).
+  High-S: last retained bin mass ~4e-9 at beta_c=0.166 (Delta F~16.9),
+  assuming the stitched tail slope persists beyond S=2176.
 
 Headline: beta=0 ordering fraction f~0.32-0.39 at N=64 (old kernel gave
 ~0.99); transition region beta~0.09-0.2 with dual-initialization splitting,

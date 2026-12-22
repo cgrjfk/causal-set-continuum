@@ -92,7 +92,7 @@ This principle leads to a staged protocol separating discovery from validation, 
 three shortcuts that generate false confidence: exclusion by elimination, target leakage, and
 extrapolation from a Euclidean surrogate to the Lorentzian theory.
 
-This revision also reports a pilot execution of the benchmark (\ref{app:benchmark}).
+This revision also reports a pilot execution of the benchmark (Appendix~\ref{app:benchmark}).
 Calibration and negative controls pass, but the dynamical scan does not equilibrate where its
 observables change most rapidly, the preregistered retention rule (defined at $N=256$) was not formally evaluated and no candidate is retained by default, and
 a corrected-kernel rerun (Sections~\ref{sec:kernel-correction} and~\ref{sec:pt}) shows that
@@ -470,6 +470,7 @@ dimension-of-action robustness claim is made. Overall normalization factors of
 order unity are absorbed into $\beta$.
 
 \subsection{Measure and moves}
+\label{sec:measure-moves}
 The pilot state space is the set of naturally labeled posets on labels $0,\ldots,N-1$: relations are
 allowed only for $i<j$ and must be transitive. The measure is uniform counting measure,
 $\mu(C)=1$, over these labeled posets. This choice has an important limitation: an unlabeled poset
@@ -521,8 +522,12 @@ antichain from any state, so it is connected on the natural-labeling state
 space, and it is aperiodic because the antichain has a self-loop with
 probability $1/2$ (the removal class is empty there), which in a connected
 chain excludes any period $>1$. Detailed balance
-and the stationary distribution were verified by brute force for
-the \emph{same} kernel used in production: over all naturally labeled posets at
+and the stationary distribution were verified by brute force for the
+abstract addable/remove-cover kernel; a separate statistical
+C-versus-exact check (second-half means at $N=7$, $\beta=0$ and $0.3$,
+default mode asserted addable) guards against the production C code
+differing from that abstract kernel, but it is a mean-value check, not a
+transition-matrix comparison: over all naturally labeled posets at
 $N\in\{3,5,6,7\}$ (96,428 states at $N=7$) and $\beta=0$ and $0.3$, the maximum
 detailed-balance residual, defined as $\max_{ij}|\pi_iP_{ij}-\pi_jP_{ji}|$ with $\pi$ normalized to unit total mass, is at most
 $4.1\times10^{-20}$, the stationary distribution agrees with
@@ -541,9 +546,13 @@ counts. That kernel does \emph{not} satisfy detailed balance: whenever the
 closure adds two or more relations, no single cover deletion reverses the move,
 so the reverse proposal probability is zero while the forward acceptance
 probability is positive. Its stationary distribution is therefore not
-$\propto e^{\beta S}$; exact enumeration at $N=7$, $\beta=0$ gives a stationary
-$\langle f_{\mathrm{ord}}\rangle=0.752$ for the withdrawn kernel against the exact $0.423$ for $\pi\propto e^{\beta S}$, and the bias
-grows with $N$. The brute-force check reported in that version
+$\propto e^{\beta S}$; power iteration on the exact $N=7$ transition matrix at $\beta=0$ gives a
+stationary $\langle f_{\mathrm{ord}}\rangle=0.752$ for the withdrawn kernel
+(the power-iteration stationary value, not a simulation estimate and not
+the target mean), against the exact $0.423$ for $\pi\propto e^{\beta S}$;
+over the enumerated range $N\in\{3,5,6,7\}$ at $\beta=0$ this bias grows
+with $N$ ($\Delta\langle f_{\mathrm{ord}}\rangle=0.094$, $0.235$, $0.287$,
+$0.329$), a statement we do not extrapolate beyond the enumerated sizes. The brute-force check reported in that version
 (``maximum detailed-balance error of order $10^{-16}$ at $N=4$'')
 does not apply to the closure-add kernel used for the scan: whatever kernel
 that check exercised, it was not the production kernel, so the stated
@@ -576,7 +585,7 @@ estimates, finite-size ranges, uncertainty propagation, and the complete scan, w
 hyperparameters frozen before the target-blind test set is analyzed. The pilot master seed was
 $20261212$, with per-configuration and per-chain seeds derived deterministically and recorded;
 pre-scan deviations are listed in Section~\ref{sec:benchmark-methods} and
-\ref{app:benchmark}.
+Appendix~\ref{app:benchmark}.
 
 \section{Pre-registration, falsification, and staging}
 Before the final parameter scan, the following rules must be fixed.
@@ -918,12 +927,21 @@ acceptance, i.e.\ the density of states itself is sampled): bin width $32$, flat
 $\min H\ge0.8\,\mathrm{mean}\,H$ over all bins in the contiguous visited
 range (including any unvisited interior bins, whose $H=0$ would fail the
 criterion) checked every $10{,}000$
-proposals, $\ln f$ starting at $0.01$ and halving at each flat round to below
-$10^{-5}$, initialized from corrected-kernel snapshots inside each window (per-window seeds $9200+(S_{\mathrm{lo}}+1152)/128$, i.e.\ $9200$--$9222$, for the $23$ main windows and $9300+(S_{\mathrm{lo}}+1152)/128$ for the $3$ high windows; the division is exact for the main windows, whose $S_{\mathrm{lo}}+1152$ is a multiple of $128$, but not for the high windows at $S_{\mathrm{lo}}=1888$ and $1984$, where the run script's integer truncation gives the actual high-window seeds $9323$, $9323$, and $9324$ for $S_{\mathrm{lo}}=1792$, $1888$, and $1984$ respectively; $8$M proposals per window; window logs and stitched $\log g(S)$ table accompany the revision). A newly visited bin is initialized to the mean $\log g$ over the bins visited so far in that window before its first update.
+proposals, $\ln f$ starting at $0.01$ and halving at each flat round (of the $26$
+stitched windows, $24$ reached $10$ rounds, $\ln f=9.8\times10^{-6}<10^{-5}$,
+and $2$ stopped at $9$ rounds, $\ln f=1.95\times10^{-5}$, at the
+$8$M-proposal cap), initialized from corrected-kernel snapshots inside each
+window (initial snapshots selected by \texttt{pick\_inits.py} as the pool
+snapshot nearest each window center among pool snapshots with $S$ at least
+$32$ inside the window edges; the selected \texttt{init\_*.txt} snapshots
+and job lists are in the repository, while the pool snapshot files
+themselves are not, so window initialization is reproducible from the
+recorded snapshots but the pool selection step is not rerunnable from the
+public record alone) (per-window seeds $9200+(S_{\mathrm{lo}}+1152)/128$, i.e.\ $9200$--$9222$, for the $23$ main windows and $9300+(S_{\mathrm{lo}}+1152)/128$ for the $3$ high windows; the division is exact for the main windows, whose $S_{\mathrm{lo}}+1152$ is a multiple of $128$, but not for the high windows at $S_{\mathrm{lo}}=1888$ and $1984$, where the run script's integer truncation gives the actual high-window seeds $9323$, $9323$, and $9324$ for $S_{\mathrm{lo}}=1792$, $1888$, and $1984$ respectively; $8$M proposals per window; window logs and stitched $\log g(S)$ table accompany the revision). A newly visited bin is initialized to the mean $\log g$ over the bins visited so far in that window before its first update.
 Wide windows (width $960$) did not reach a first flat round in $4$M proposals;
 the production attempt therefore used $23+3=26$ overlapping narrow windows
 ($23$ of width $256$, step $128$, covering $S\in[-1152,1920]$, plus $3$ of
-width $192$ covering $[1792,2176]$), each reaching $9$--$10$ flat rounds.
+width $192$ covering $[1792,2176]$), each reaching $9$--$10$ flat rounds as itemized above.
 Four further width-$256$ windows at $S_{\mathrm{lo}}=1792$, $1920$, $2048$,
 and $2176$ were also run and are present in the data record, but they are
 unused: they are excluded from the stitching (the high-$S$ range is covered
@@ -935,6 +953,15 @@ window is anchored to the already-stitched profile by the mean offset over the
 overlap bins, and overlap bins are then replaced by the 50/50 average of the
 two estimates. This gives overlap residual RMS median $0.23$, maximum $0.72$,
 in $\log g$.
+
+The stitched range is also truncated at the low-$S$ end, $S\ge-1152$:
+at $\beta=0$ the lowest stitched bin carries reweighted mass
+$\approx9\times10^{-9}$ and its free energy lies $\approx17.5$ above the
+profile minimum, with adjacent-bin reweighted weight falling by a factor
+$\approx0.004$ toward lower $S$, so the omitted $S<-1152$ tail is
+negligible at $\beta=0$ and smaller still at $\beta>0$; this bounds only
+the truncation error, not the stitching or flatness error in the retained
+bins.
 
 The stitched density of states shows trend agreement with the scan (not an
 independent cross-check, since both use the same kernel and measure): reweighted
@@ -968,8 +995,11 @@ indicative only: they come from a single window set with no independent-seed
 repeat and no finite-size scaling; the stitching residuals (RMS median $0.23$,
 maximum $0.72$ in $\log g$) are comparable to the barrier itself; the density
 of states is truncated at $S<2176$; at $\beta_c$ itself the reweighted mass
-beyond the truncation is negligible, but underestimating the high-$S$ tail
-would still push the apparent $\beta_c$ upward.
+beyond the truncation is negligible on the stitched profile (the last
+retained bin carries mass $\approx4\times10^{-9}$ and lies
+$\Delta F\approx16.9$ above the profile minimum), but this estimate
+assumes the stitched tail slope persists beyond $S=2176$; a flatter true
+tail would push the apparent $\beta_c$ upward.
 At $N=64$ this is at most a crossover-like shoulder, not evidence for a
 first-order transition, and no quantitative comparison with any earlier
 transition-location estimate is made. A production barrier
@@ -982,13 +1012,16 @@ calibrated: dimension estimators recover sprinkling dimension, layered controls 
 Second, single-observable inference is unsafe, as shown by $d_{\mathrm{int}}$ on layered ensembles.
 Third, sampler correctness cannot be delegated to a test of a different kernel: the withdrawn
 closure-add kernel produced a qualitatively wrong $\beta=0$ baseline and transition picture while
-passing self-consistency checks, and only exact-enumeration validation of the production kernel
-(Section~\ref{sec:kernel-correction}) exposed it. Fourth, with the corrected kernel the
+passing self-consistency checks, and only exact-enumeration validation of the abstract kernel, together with
+a statistical C-versus-exact mean check on the production code
+(Section~\ref{sec:measure-moves}), exposed it. Fourth, with the corrected kernel the
 Euclideanized dynamics still does not demonstrably equilibrate in the transition region at the
 chain lengths used here (Section~\ref{sec:benchmark}), so enhanced sampling with demonstrated
 phase mixing remains a prerequisite; the windowed Wang--Landau estimate of
 Section~\ref{sec:pt} ($\beta_c\approx0.166\pm0.004$, $\Delta F\approx0.6$--$1.1$ depending on smoothing, at $N=64$)
-is indicative only: single window set, no independent-seed repeat, no finite-size scaling, stitching residuals comparable to the barrier, and a truncated high-$S$ tail (negligible reweighted mass beyond it at $\beta_c$, but a possible upward bias on $\beta_c$).
+is indicative only: single window set, no independent-seed repeat, no finite-size scaling, stitching residuals comparable to the barrier, and a truncated high-$S$ tail (last retained bin mass $\approx4\times10^{-9}$,
+$\Delta F\approx16.9$ above the minimum at $\beta_c$ on the stitched
+profile, but a possible upward bias on $\beta_c$ if the true tail is flatter).
 
 The benchmark does not establish a continuum limit, dynamical-ensemble dimension, candidate
 locality, Lorentzian robustness, universality, or Einstein dynamics, nor does it falsify causal-set
@@ -1109,17 +1142,20 @@ including this corrected version. The author reviewed, verified, and edited all 
 takes full responsibility for the content of the publication.
 
 \section*{Acknowledgments}
-The benchmark and parallel-tempering code, protocol, per-realization and per-chain data, raw series
-and snapshots, summary tables, candidate-retention record, test output, and figures are available in
-the public repository \texttt{https://github.com/cgrjfk/causal-set-continuum} and in the
-accompanying benchmark records listed in \ref{app:benchmark}. Master seeds $20261212$ (calibration/controls) and $2026122200$ (corrected-kernel
-scan seed base) and per-job/per-chain seeds are recorded with the data. The corrected-kernel
-code, exact-enumeration validation, and rerun series accompany this revision. The public
-repository has been updated to the corrected kernel (no commit hash is quoted here, as a self-referential hash would lag the repository head): it contains
-the revised manuscript source, corrected code and validation, and rerun summary data, with
-the withdrawn closure-add-kernel dynamical results explicitly marked as withdrawn; earlier
-versions remain in the repository history for provenance and must not be used.
-
+The corrected-kernel code, exact-enumeration validation, corrected
+Experiment~C per-chain series and summary, and Wang--Landau window logs,
+selected initial snapshots, job lists, and stitched $\log g(S)$ table
+accompanying this revision are available in the public repository
+\texttt{https://github.com/cgrjfk/causal-set-continuum}; the record classes
+are listed in Appendix~\ref{app:benchmark}. Master seeds $20261212$
+(calibration/controls) and $2026122200$ (corrected-kernel scan seed base)
+and per-job/per-chain seeds are recorded with the data. The repository has
+been updated to the corrected kernel (no commit hash is quoted here, as a
+self-referential hash would lag the repository head), with the withdrawn
+closure-add-kernel dynamical results explicitly marked as withdrawn; earlier
+versions remain in the repository history for provenance and must not be
+used. No availability claim is made here for records beyond those listed
+in Appendix~\ref{app:benchmark}.
 
 
 \appendix
@@ -1156,6 +1192,7 @@ empty/chain agreement and quarter drift. The earlier closure-add-kernel scan
 four-dimensional-action check, and its parallel-tempering follow-up are withdrawn
 (Section~\ref{sec:kernel-correction}) and no values from them are used. Exact-enumeration
 validation of the corrected kernel at $N\in\{3,5,6,7\}$ is described in
+Section~\ref{sec:measure-moves}, with the kernel correction itself in
 Section~\ref{sec:kernel-correction}.
 
 \textbf{Coarse graining (Experiments D/E).} Withdrawn for this version: the earlier
@@ -1167,8 +1204,11 @@ definitions only.
 corrected kernel; the earlier parallel-tempering results used the withdrawn kernel and are
 not reported. The windowed Wang--Landau attempt with the corrected kernel is described in
 Section~\ref{sec:pt} with its convergence status; $23+3=26$ overlapping narrow windows at $N=64$ ($23$ of width $256$/step $128$ to
-$S=1920$, $3$ of width $192$ to $S=2176$; windows above $S=2176$ excluded), bin width $32$, $\ln f$ from $0.01$ to below
-$10^{-5}$, snapshot initialization inside each window, sequential
+$S=1920$, $3$ of width $192$ to $S=2176$; windows above $S=2176$ excluded), bin width $32$, $\ln f$ from $0.01$ halving per flat round ($24$ of $26$
+stitched windows to $9.8\times10^{-6}$ in $10$ rounds; $2$ stopping at
+$1.95\times10^{-5}$ after $9$ rounds at the proposal cap), snapshot
+initialization inside each window (selected \texttt{init\_*.txt} snapshots
+recorded; pool files not in the public record, Section~\ref{sec:pt}), sequential
 mean-offset anchoring on overlaps with 50/50 averaging of overlap bins
 (residual RMS median $0.23$, maximum $0.72$); free-energy minima are quoted
 both for the raw profile and for a 3-bin ($\Delta S=96$) moving-average
