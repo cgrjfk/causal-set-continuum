@@ -1,5 +1,5 @@
 #!/bin/bash
-cd ~/workspace/causal-set-benchmark/fix-run
+cd "$(dirname "$0")/.."
 run(){ mode=$1;N=$2;beta=$3;init=$4;
   ./code/fix --n $N --beta $beta --mode $mode --seed 20261222 --proposals 300000 --record-every 500 --init $init --out data/key_${mode}_N${N}_b${beta}_${init}.csv 2>>data/key.log
   echo done $mode $N $beta $init $(date +%T) >> data/key_progress.log; }

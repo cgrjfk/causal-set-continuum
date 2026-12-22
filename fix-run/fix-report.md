@@ -99,14 +99,14 @@ uses a different restricted definition; the reject version defined in this repor
 ### 3.2 Verification of detailed balance and connectivity
 
 Enumerating the transition matrix (N=3,5,6,7; β=0,0.3), both versions give:
-max|π_iP_ij − π_jP_ji| ≤ 4e-20, L1 distance between the stationary distribution and the target ≤ 7e-11 (within power-iteration tolerance),
+max|π_iP_ij − π_jP_ji| ≤ 4.1e-20 (all directed pairs; row sums and support symmetry asserted, stationary power iteration asserts convergence), L1 distance between the stationary distribution and the target ≤ 7e-11 (within power-iteration tolerance),
 and ⟨S⟩/⟨f⟩ agreeing with the exact values digit by digit. Long chains at N=7 with 5M proposals:
 reject at β=0 gives ⟨S⟩=−0.074±0.025, addable −0.059±0.024 (exact −0.090);
 at β=0.3 both versions give 9.43±0.05 (exact 9.437). ✓
 
 Connectivity: any poset can reach the empty poset by deleting covers one at a time (cover deletion preserves transitivity),
-so the edge set is connected; BFS on the graphs at N=4,5,6 confirms a single connected component, with all states reachable from the empty initialization. ✓
-Self-loop probability >0 (rejection) ⇒ aperiodic. Both versions are ergodic, with unique stationary distribution given by the normalization of exp(βS).
+so the edge set is connected; `code/exact.py` BFS on the undirected support graphs at N=3,5,6,7 confirms a single connected component (all states reached from state 0) for both corrected versions. ✓
+Aperiodicity: the antichain/chain has an empty move class, hence a 1/2 self-loop, in the connected class. Both versions are ergodic, with unique stationary distribution given by the normalization of exp(βS).
 
 ### 3.3 Efficiency comparison (N=64, 300k proposals)
 

@@ -7,8 +7,9 @@ dual initialization) and windowed Wang-Landau (N=64, 26 windows stitched).
 
 Build (gcc): `gcc -O2 -o code/wl code/wl.c -lm` and
 `gcc -O2 -o ../fix-run/code/fix ../fix-run/code/fix.c -lm`.
-Always pass `--mode addable` (the default `orig` mode is the withdrawn
-irreversible kernel, kept only for reproduction of withdrawn results).
+The C default mode is `addable` (corrected); scripts pass `--mode addable`
+explicitly. `--mode orig` is the withdrawn irreversible kernel, kept only
+for reproduction of withdrawn results.
 
 Beta scan (per chain; full grid and seeds in `code/run_scan.sh`, seed base
 2026122200 incremented per job; N=64: 3M proposals, N=128: 1.5M):
@@ -21,12 +22,15 @@ bash code/run_scan.sh        # whole grid
 python3 code/analyze_scan.py # -> data/scan_summary.csv
 ```
 
-Wang-Landau (beta=0 in the WL acceptance; 26 windows: 23 width-256/step-128
+Wang-Landau (beta=0 in the WL acceptance; 23+3=26 windows: 23 width-256/step-128
 windows covering S in [-1152,1920] plus 3 width-192 windows covering
 [1792,2176]; 8M proposals/window, bin width 32, ln f 0.01 -> <1e-5,
 flatness min H >= 0.8 mean H over all bins in the contiguous visited range,
 checked every 10,000 proposals; per-window seeds
-9200+(S_lo+1152)/128 main, 9300+(S_lo+1152)/128 high):
+9200+(S_lo+1152)/128 = 9200-9222 main, 9300+(S_lo+1152)/128 = 9323-9325 high,
+division exact; newly visited bins initialize log g to the mean over bins
+visited so far in that window; windows above S=2176 were run but excluded
+from stitching):
 
 ```sh
 ./code/wl --n 64 --beta 0 --mode addable --seed 9200 --proposals 8000000 \

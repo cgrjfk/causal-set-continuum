@@ -1,5 +1,5 @@
 #!/bin/bash
-cd ~/workspace/causal-set-benchmark/revised-run
+cd "$(dirname "$0")/.."
 BIN=../fix-run/code/fix
 run(){ N=$1; beta=$2; init=$3; props=$4; seed=$5;
   $BIN --n $N --beta $beta --mode addable --seed $seed --proposals $props --record-every 2000 --init $init --out data/scan_N${N}_b${beta}_${init}.csv 2>data/scan_N${N}_b${beta}_${init}.log

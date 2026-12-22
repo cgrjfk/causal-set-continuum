@@ -1,5 +1,6 @@
+import os
 import csv, glob, os
-base=os.path.expanduser('~/workspace/causal-set-benchmark/revised-run/data')
+base=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data')
 pool=[] # (S, beta, proposal)
 for fn in glob.glob(base+'/pool_b*.csv'):
     beta=fn.split('_b')[-1][:-4]
@@ -17,7 +18,7 @@ for lo,hi in windows:
     idx=[i for i,l in enumerate(lines) if l==f'SNAP {prop}'][0]
     name=f"w{lo}_{hi}".replace('-','m')
     init=f'data/init_{name}.txt'
-    open(os.path.expanduser('~/workspace/causal-set-benchmark/revised-run/')+init,'w').write('\n'.join(lines[idx+1:idx+65])+'\n')
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..',init),'w').write('\n'.join(lines[idx+1:idx+65])+'\n')
     jobs.append(f"{name} {lo} {hi} {init}")
     print(name,'init S',S,'beta',beta)
 open(base+'/wlfull_jobs.txt','w').write('\n'.join(jobs)+'\n')

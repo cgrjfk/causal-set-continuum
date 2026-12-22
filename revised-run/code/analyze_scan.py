@@ -1,3 +1,4 @@
+import os
 import csv, glob, re, statistics, math, json, os
 def ess(x):
     n=len(x); m=sum(x)/n; v=sum((a-m)**2 for a in x)/n
@@ -9,7 +10,7 @@ def ess(x):
         tau+=c
     return n/(2*max(tau,0.5))
 rows=[]
-for fn in sorted(glob.glob(os.path.expanduser('~/workspace/causal-set-benchmark/revised-run/data/scan_N*_b*_*.csv'))):
+for fn in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','scan_N*_b*_*.csv'))):
     m=re.search(r'scan_N(\d+)_b([\d.]+)_(\w+)\.csv',fn); N,beta,init=int(m.group(1)),float(m.group(2)),m.group(3)
     data=list(csv.DictReader(open(fn)))
     half=data[len(data)//2:]
@@ -25,7 +26,7 @@ for fn in sorted(glob.glob(os.path.expanduser('~/workspace/causal-set-benchmark/
       f_q3=statistics.mean([float(r['ordering_fraction']) for r in data[2*q:3*q]]),
       f_q4=statistics.mean([float(r['ordering_fraction']) for r in data[3*q:]])))
 rows.sort(key=lambda r:(r['N'],r['beta'],r['init']))
-out=os.path.expanduser('~/workspace/causal-set-benchmark/revised-run/data/scan_summary.csv')
+out=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','data','scan_summary.csv')
 with open(out,'w',newline='') as fh:
     w=csv.DictWriter(fh,fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
 for r in rows: print(f"N{r['N']} b{r['beta']:<5} {r['init']:<5} S/N={r['SN']:8.3f} f={r['f']:.3f} h={r['h']:6.2f} acc={r['acc']:.3f} ESS_S={r['ess_S']:.0f} driftSN={r['SN_q4']-r['SN_q3']:+.3f} driftf={r['f_q4']-r['f_q3']:+.3f}")

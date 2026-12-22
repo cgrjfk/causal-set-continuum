@@ -12,9 +12,8 @@
  *     reproduce the withdrawn results.
  *   reject: closure-add proposals that would add >=2 relations are
  *     rejected; valid but mixes worse than addable at low beta.
- * Move type chosen with prob 1/2 each. Default mode is orig for
- * reproducibility of the withdrawn runs -- always pass --mode addable
- * for corrected-kernel work.
+ * Move type chosen with prob 1/2 each. Default mode is addable
+ * (corrected); --mode orig reproduces the withdrawn kernel only.
  *
  * Usage:
  *   fix --n N --beta B --mode addable --seed S --proposals P
@@ -42,7 +41,7 @@ static uint64_t FUT[MAXN][W], PAST[MAXN][W];
 static uint64_t CFUT[MAXN][W], CPAST[MAXN][W];
 static int links_list[MAXN * MAXN], incomp_list[MAXN * MAXN], addable_list[MAXN * MAXN];
 static int clinks_list[MAXN * MAXN], cincomp_list[MAXN * MAXN], caddable_list[MAXN * MAXN];
-static int MODE=0; /*0 orig 1 reject 2 addable*/
+static int MODE=2; /*0 orig 1 reject 2 addable (default)*/
 
 /* splitmix64 + xoshiro256** */
 static uint64_t rng_state[4];

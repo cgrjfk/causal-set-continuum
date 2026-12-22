@@ -919,13 +919,13 @@ $\min H\ge0.8\,\mathrm{mean}\,H$ over all bins in the contiguous visited
 range (including any unvisited interior bins, whose $H=0$ would fail the
 criterion) checked every $10{,}000$
 proposals, $\ln f$ starting at $0.01$ and halving at each flat round to below
-$10^{-5}$, initialized from corrected-kernel snapshots inside each window (per-window seeds $9200+(S_{\mathrm{lo}}+1152)/128$ for the main windows and $9300+(S_{\mathrm{lo}}+1152)/128$ for the high windows, $8$M proposals per window; window logs and stitched $\log g(S)$ table accompany the revision).
+$10^{-5}$, initialized from corrected-kernel snapshots inside each window (per-window seeds $9200+(S_{\mathrm{lo}}+1152)/128$, i.e.\ $9200$--$9222$, for the $23$ main windows and $9300+(S_{\mathrm{lo}}+1152)/128$, i.e.\ $9323$--$9325$, for the $3$ high windows, the division being exact since $S_{\mathrm{lo}}+1152$ is a multiple of $128$; $8$M proposals per window; window logs and stitched $\log g(S)$ table accompany the revision). A newly visited bin is initialized to the mean $\log g$ over the bins visited so far in that window before its first update.
 Wide windows (width $960$) did not reach a first flat round in $4$M proposals;
-the production attempt therefore used $26$ overlapping narrow windows
-(width $256$, step $128$, covering $S\in[-1152,1920]$, plus three width-$192$
-windows covering $[1792,2176]$), each reaching $9$--$10$ flat rounds.
-Windows above $S=2176$ did not converge at the proposal counts used and are
-excluded, so the stitched $\log g(S)$ is truncated at $S<2176$ and
+the production attempt therefore used $23+3=26$ overlapping narrow windows
+($23$ of width $256$, step $128$, covering $S\in[-1152,1920]$, plus $3$ of
+width $192$ covering $[1792,2176]$), each reaching $9$--$10$ flat rounds.
+Further windows above $S=2176$ were run but did not converge at the proposal
+counts used and are excluded from the stitching, so the stitched $\log g(S)$ is truncated at $S<2176$ and
 reweighted means at $\beta\gtrsim0.18$, where weight moves beyond the
 truncation, are not reported. Stitching is sequential in window order: each
 window is anchored to the already-stitched profile by the mean offset over the
@@ -954,14 +954,19 @@ second minimum near $S\approx944$ at $\beta=0.16$. The two minima exchange
 dominance at an indicative $\beta_c\approx0.166\pm0.004$ (the spread covers
 the saddle-placement and smoothing variations above, roughly
 $\pm0.003$--$0.005$; it is not a statistical error bar) by equal weight across
-the saddle, with an indicative barrier of order unity,
+the saddle (bins $[S_{\mathrm{lo}},S_{\mathrm{lo}}+32)$ represented by their
+centers; the saddle bin is the unsmoothed $F_\beta$ maximum between the two
+minima, weight below summed over centers below the saddle center and weight
+above over centers at or above it; the calculation is in the stitching
+script), with an indicative barrier of order unity,
 $\Delta F\approx0.6$--$1.1$ depending on smoothing and side, i.e.\ an $O(1)$
 shoulder rather than a resolved barrier. These numbers are
 indicative only: they come from a single window set with no independent-seed
 repeat and no finite-size scaling; the stitching residuals (RMS median $0.23$,
 maximum $0.72$ in $\log g$) are comparable to the barrier itself; the density
-of states is truncated at $S<2176$, close to the $\beta_c$ region, and
-underestimating the high-$S$ tail would push the apparent $\beta_c$ upward.
+of states is truncated at $S<2176$; at $\beta_c$ itself the reweighted mass
+beyond the truncation is negligible, but underestimating the high-$S$ tail
+would still push the apparent $\beta_c$ upward.
 At $N=64$ this is at most a crossover-like shoulder, not evidence for a
 first-order transition, and no quantitative comparison with any earlier
 transition-location estimate is made. A production barrier
@@ -980,7 +985,7 @@ Euclideanized dynamics still does not demonstrably equilibrate in the transition
 chain lengths used here (Section~\ref{sec:benchmark}), so enhanced sampling with demonstrated
 phase mixing remains a prerequisite; the windowed Wang--Landau estimate of
 Section~\ref{sec:pt} ($\beta_c\approx0.166\pm0.004$, $\Delta F\approx0.6$--$1.1$ depending on smoothing, at $N=64$)
-is indicative only: single window set, no independent-seed repeat, no finite-size scaling, stitching residuals comparable to the barrier, and a truncated high-$S$ tail near the $\beta_c$ region that can bias $\beta_c$ upward.
+is indicative only: single window set, no independent-seed repeat, no finite-size scaling, stitching residuals comparable to the barrier, and a truncated high-$S$ tail (negligible reweighted mass beyond it at $\beta_c$, but a possible upward bias on $\beta_c$).
 
 The benchmark does not establish a continuum limit, dynamical-ensemble dimension, candidate
 locality, Lorentzian robustness, universality, or Einstein dynamics, nor does it falsify causal-set
@@ -1107,7 +1112,7 @@ the public repository \texttt{https://github.com/cgrjfk/causal-set-continuum} an
 accompanying benchmark records listed in \ref{app:benchmark}. Master seeds $20261212$ (calibration/controls) and $2026122200$ (corrected-kernel
 scan seed base) and per-job/per-chain seeds are recorded with the data. The corrected-kernel
 code, exact-enumeration validation, and rerun series accompany this revision. The public
-repository has been updated to the corrected kernel (commit \texttt{46f63d1}): it contains
+repository has been updated to the corrected kernel (commit \texttt{8128a73}): it contains
 the revised manuscript source, corrected code and validation, and rerun summary data, with
 the withdrawn closure-add-kernel dynamical results explicitly marked as withdrawn; earlier
 versions remain in the repository history for provenance and must not be used.
@@ -1158,8 +1163,8 @@ definitions only.
 \textbf{Parallel tempering and Wang--Landau.} Parallel tempering was not rerun with the
 corrected kernel; the earlier parallel-tempering results used the withdrawn kernel and are
 not reported. The windowed Wang--Landau attempt with the corrected kernel is described in
-Section~\ref{sec:pt} with its convergence status; $26$ overlapping narrow windows at $N=64$ (width $256$/step $128$ to
-$S=1920$, width $192$ to $S=2176$), bin width $32$, $\ln f$ from $0.01$ to below
+Section~\ref{sec:pt} with its convergence status; $23+3=26$ overlapping narrow windows at $N=64$ ($23$ of width $256$/step $128$ to
+$S=1920$, $3$ of width $192$ to $S=2176$; windows above $S=2176$ excluded), bin width $32$, $\ln f$ from $0.01$ to below
 $10^{-5}$, snapshot initialization inside each window, sequential
 mean-offset anchoring on overlaps with 50/50 averaging of overlap bins
 (residual RMS median $0.23$, maximum $0.72$); free-energy minima are quoted

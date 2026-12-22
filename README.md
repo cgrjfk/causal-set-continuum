@@ -65,12 +65,13 @@ version should be used.
 
 ## Reproduce
 
-Corrected-kernel work (use this; always `--mode addable`):
+Corrected-kernel work (C default mode is now `addable`; scripts pass it explicitly):
 
 ```sh
 gcc -O2 -o fix-run/code/fix fix-run/code/fix.c -lm
 gcc -O2 -o revised-run/code/wl revised-run/code/wl.c -lm
-python3 fix-run/code/exact.py          # exact enumeration, N in {3,5,6,7}
+python3 fix-run/code/exact.py fix-run/data/exact.json  # exact enumeration, N in {3,5,6,7}
+python3 fix-run/code/check_c_vs_exact.py  # production C kernel vs exact, N=7
 bash revised-run/code/run_scan.sh      # beta scan, seed base 2026122200
 bash revised-run/code/run_wlfull.sh    # WL main windows, beta=0
 bash revised-run/code/run_wlhigh.sh    # WL high windows, beta=0
@@ -85,11 +86,10 @@ commands reproduce **withdrawn** old-kernel results only.
 
 ## Note on binary files
 
-Compiled PDFs (`paper-revised/*.pdf`) and PNG figures (`figures/`,
-`paper-revised/figures/`, `pt-run/figures/`) are not included in this
-repository push; build the PDFs from the LaTeX sources and regenerate the
-figures with `code/make_figures.py` / `pt-run/code/analyze_pt.py`.
+The revised manuscript figures are in `paper-ijmpa-revised-v2/figures/`
+(figC regenerable via `revised-run/code/make_fig.py`, repo-relative paths),
+so a clone compiles `paper-ijmpa-revised-v2/main-ijmpa.tex` directly.
+Compiled PDFs and older PNG figures (`figures/`, `paper-revised/figures/`,
+`pt-run/figures/`) are not included; build/regenerate those from sources.
 Build artifacts (`.pyc`, compiled executables) are likewise excluded.
 
-The PDFs and PNGs are not included in this push and can be regenerated
-from the LaTeX sources and figure scripts.

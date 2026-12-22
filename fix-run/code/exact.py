@@ -3,6 +3,7 @@
 State = tuple of future bitmasks F[i]. Transitive iff j in F[i] => F[j] subset F[i].
 """
 import json, math, sys
+from collections import deque
 from collections import defaultdict
 import numpy as np
 
@@ -92,9 +93,24 @@ def stationary(trans):
     src=np.array(src);dst=np.array(dst);val=np.array(val)
     for it in range(100000):
         w=np.bincount(dst,weights=v[src]*val,minlength=n)
-        if np.max(np.abs(w-v))<1e-13: return w,it
+        if np.max(np.abs(w-v))<1e-13:
+            assert abs(w.sum()-1)<1e-10, f"stationary mass {w.sum()}"
+            return w,it
         v=w
-    return v,it
+    raise AssertionError(f"stationary() did not converge in 100000 iterations (max change {np.max(np.abs(w-v)):.3e})")
+
+def bfs_components(trans):
+    n=len(trans); seen={0}; dq=deque([0])
+    # undirected support graph, self-loops ignored
+    adj=[set() for _ in range(n)]
+    for k,d in enumerate(trans):
+        for g,p in d.items():
+            if p>0 and g!=k: adj[k].add(g); adj[g].add(k)
+    while dq:
+        k=dq.popleft()
+        for g in adj[k]:
+            if g not in seen: seen.add(g); dq.append(g)
+    return len(seen)
 
 def main():
     out={}
@@ -109,18 +125,27 @@ def main():
             print(f"  exact beta={beta} <S>={w@S:.6f} <f>={w@f:.6f}",flush=True)
             for mode in ['orig','reject','addable']:
                 trans,irrev,tot=build(states,st,N,mode,beta)
-                # DB residual: max |pi_i P_ij - pi_j P_ji|
+                # row-sum and support-symmetry assertions (all directed pairs)
+                for k,d in enumerate(trans):
+                    assert abs(sum(d.values())-1)<1e-10, f"row {k} sums to {sum(d.values())}"
+                support_asym=sum(1 for k,d in enumerate(trans) for g,p in d.items()
+                                 if p>0 and g!=k and trans[g].get(k,0.0)==0.0)
+                if mode in ('reject','addable'):
+                    assert support_asym==0, f"{mode} support asymmetric on {support_asym} directed edges"
+                # DB residual over ALL directed pairs: max |pi_i P_ij - pi_j P_ji|
                 db=0.0
                 for k,d in enumerate(trans):
                     for g,p in d.items():
-                        if g>k:
-                            db=max(db,abs(w[k]*p-w[g]*trans[g].get(k,0.0)))
+                        db=max(db,abs(w[k]*p-w[g]*trans[g].get(k,0.0)))
+                reached=bfs_components(trans)
+                if mode in ('reject','addable'):
+                    assert reached==len(states), f"{mode} BFS reached {reached}/{len(states)}" 
                 v,it=stationary(trans)
                 print(f"    {mode:8s} b={beta} stat<S>={v@S:.6f} <f>={v@f:.6f} dS={v@S-w@S:+.6f} df={v@f-w@f:+.6f} "
-                      f"maxDB={db:.3e} L1={np.abs(v-w).sum():.2e} irrev_frac={irrev/tot:.4f} iters={it}",flush=True)
+                      f"maxDB={db:.3e} L1={np.abs(v-w).sum():.2e} irrev_frac={irrev/tot:.4f} iters={it} bfs_reached={reached}/{len(states)} support_asym={support_asym}",flush=True)
                 out[f'N{N}'][f'{mode}_b{beta}']={'stat_S':float(v@S),'stat_f':float(v@f),
                     'dS':float(v@S-w@S),'df':float(v@f-w@f),'maxDB':float(db),
-                    'L1':float(np.abs(v-w).sum()),'irrev_frac':irrev/tot}
+                    'L1':float(np.abs(v-w).sum()),'irrev_frac':irrev/tot,'bfs_reached':reached,'support_asym':support_asym}
     json.dump(out,open(sys.argv[1],'w'),indent=1)
 
 if __name__=='__main__': main()
