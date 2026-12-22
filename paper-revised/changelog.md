@@ -1,3 +1,7 @@
+> **WITHDRAWN (2026-12-22 kernel correction):** this draft predates the
+> corrected addable kernel; its dynamical/PT numbers are withdrawn.
+> Use `paper-ijmpa-revised-v2/`, `fix-run/`, and `revised-run/` instead.
+
 # Revision Notes (Changelog)
 
 Original manuscript: *Target-Blind Continuum Emergence in Causal Set Quantum Gravity: A Falsifiable Phase, Crossover, and Renormalization-Group Program* (Guorui Chen, September 2026, 10 pages)  

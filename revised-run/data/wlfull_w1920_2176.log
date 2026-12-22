@@ -1,0 +1,5 @@
+WL flat round 1 step 120000 lnf 0.005 visited_bins 0..2
+WL flat round 2 step 200000 lnf 0.0025 visited_bins 0..2
+WL flat round 3 step 290000 lnf 0.00125 visited_bins 0..2
+wl_round_trips=62787
+done N=64 beta=0 init=empty mode=2 wl=1 acc=2960344/8000000 finalS=1956 rel=833 wl_rounds=3 first_flat=120000 lnf=0.00125

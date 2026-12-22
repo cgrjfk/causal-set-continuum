@@ -11,4 +11,8 @@ produced with the old kernel are **withdrawn**.
   quantification, corrected kernels, and impact grading.
 - `code/fix.c` — corrected kernels (addable single-relation add / cover
   removal recommended); `code/exact.py` — small-N exact enumeration and
-  detailed-balance verification (N<=7).
+  detailed-balance verification (N in {3,5,6,7}, max residual <=4.1e-20).
+- `data/exact.json`, `data/exact.log` — enumeration results;
+  `data/key_summary.csv`, `data/key.log` — key-point rerun summary;
+  `data/wl_*.log` — wide-window WL probe logs. (Large per-chain series
+  CSVs are not in this repository; the summary tables above are.)

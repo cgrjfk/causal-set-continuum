@@ -1,3 +1,7 @@
+> **WITHDRAWN (2026-12-22 kernel correction):** this draft predates the
+> corrected addable kernel; its dynamical/PT numbers are withdrawn.
+> Use `paper-ijmpa-revised-v2/`, `fix-run/`, and `revised-run/` instead.
+
 # Submission Package Draft (not submitted; author's decision required)
 
 Updated: 2026-12-13 (Asia/Shanghai). This version incorporates the

@@ -1,0 +1,36 @@
+N=3 states=7 exact b0 <S>=1.000000 <f>=0.476190
+  exact beta=0.0 <S>=1.000000 <f>=0.476190
+    orig     b=0.0 stat<S>=1.067114 <f>=0.570470 dS=+0.067114 df=+0.094279 maxDB=3.571e-02 L1=2.93e-01 irrev_frac=0.1818 iters=48
+    reject   b=0.0 stat<S>=1.000000 <f>=0.476190 dS=+0.000000 df=+0.000000 maxDB=0.000e+00 L1=0.00e+00 irrev_frac=0.1818 iters=0
+    addable  b=0.0 stat<S>=1.000000 <f>=0.476190 dS=+0.000000 df=+0.000000 maxDB=0.000e+00 L1=0.00e+00 irrev_frac=0.0000 iters=0
+  exact beta=0.3 <S>=1.657882 <f>=0.459046
+    orig     b=0.3 stat<S>=1.779410 <f>=0.609366 dS=+0.121528 df=+0.150321 maxDB=3.229e-02 L1=4.07e-01 irrev_frac=0.1818 iters=87
+    reject   b=0.3 stat<S>=1.657882 <f>=0.459046 dS=+0.000000 df=+0.000000 maxDB=6.939e-18 L1=1.08e-12 irrev_frac=0.1818 iters=114
+    addable  b=0.3 stat<S>=1.657882 <f>=0.459046 dS=+0.000000 df=+0.000000 maxDB=6.939e-18 L1=1.08e-12 irrev_frac=0.0000 iters=114
+N=5 states=357 exact b0 <S>=0.691877 <f>=0.444258
+  exact beta=0.0 <S>=0.691877 <f>=0.444258
+    orig     b=0.0 stat<S>=2.098071 <f>=0.678862 dS=+1.406194 df=+0.234604 maxDB=3.501e-04 L1=1.02e+00 irrev_frac=0.3674 iters=132
+    reject   b=0.0 stat<S>=0.691877 <f>=0.444258 dS=-0.000000 df=+0.000000 maxDB=5.421e-20 L1=9.41e-17 irrev_frac=0.3674 iters=0
+    addable  b=0.0 stat<S>=0.691877 <f>=0.444258 dS=+0.000000 df=+0.000000 maxDB=5.421e-20 L1=6.25e-17 irrev_frac=0.0000 iters=0
+  exact beta=0.3 <S>=4.370337 <f>=0.516988
+    orig     b=0.3 stat<S>=7.988192 <f>=0.769889 dS=+3.617855 df=+0.252901 maxDB=1.069e-03 L1=1.25e+00 irrev_frac=0.3674 iters=484
+    reject   b=0.3 stat<S>=4.370337 <f>=0.516988 dS=-0.000000 df=-0.000000 maxDB=3.253e-19 L1=1.68e-11 irrev_frac=0.3674 iters=916
+    addable  b=0.3 stat<S>=4.370337 <f>=0.516988 dS=-0.000000 df=-0.000000 maxDB=4.337e-19 L1=1.19e-11 irrev_frac=0.0000 iters=762
+N=6 states=4824 exact b0 <S>=0.364842 <f>=0.432781
+  exact beta=0.0 <S>=0.364842 <f>=0.432781
+    orig     b=0.0 stat<S>=2.793400 <f>=0.719334 dS=+2.428557 df=+0.286553 maxDB=2.073e-05 L1=1.36e+00 irrev_frac=0.4221 iters=173
+    reject   b=0.0 stat<S>=0.364842 <f>=0.432781 dS=+0.000000 df=+0.000000 maxDB=3.388e-21 L1=2.05e-16 irrev_frac=0.4221 iters=0
+    addable  b=0.0 stat<S>=0.364842 <f>=0.432781 dS=+0.000000 df=+0.000000 maxDB=3.388e-21 L1=8.42e-17 irrev_frac=0.0000 iters=0
+  exact beta=0.3 <S>=6.595222 <f>=0.513383
+    orig     b=0.3 stat<S>=13.091646 <f>=0.758242 dS=+6.496424 df=+0.244859 maxDB=3.574e-04 L1=1.48e+00 irrev_frac=0.4221 iters=708
+    reject   b=0.3 stat<S>=6.595222 <f>=0.513383 dS=-0.000000 df=-0.000000 maxDB=5.421e-20 L1=7.43e-11 irrev_frac=0.4221 iters=1769
+    addable  b=0.3 stat<S>=6.595222 <f>=0.513383 dS=-0.000000 df=-0.000000 maxDB=8.132e-20 L1=5.23e-11 irrev_frac=0.0000 iters=1420
+N=7 states=96428 exact b0 <S>=-0.090036 <f>=0.423189
+  exact beta=0.0 <S>=-0.090036 <f>=0.423189
+    orig     b=0.0 stat<S>=3.463975 <f>=0.752445 dS=+3.554012 df=+0.329256 maxDB=8.642e-07 L1=1.62e+00 irrev_frac=0.4639 iters=211
+    reject   b=0.0 stat<S>=-0.090036 <f>=0.423189 dS=-0.000000 df=+0.000000 maxDB=2.118e-22 L1=1.78e-16 irrev_frac=0.4639 iters=0
+    addable  b=0.0 stat<S>=-0.090036 <f>=0.423189 dS=+0.000000 df=+0.000000 maxDB=2.118e-22 L1=1.57e-16 irrev_frac=0.0000 iters=0
+  exact beta=0.3 <S>=9.436577 <f>=0.506999
+    orig     b=0.3 stat<S>=21.049343 <f>=0.745705 dS=+11.612765 df=+0.238706 maxDB=7.577e-05 L1=1.67e+00 irrev_frac=0.4639 iters=3793
+    reject   b=0.3 stat<S>=9.436577 <f>=0.506999 dS=-0.000000 df=-0.000000 maxDB=2.711e-20 L1=7.14e-11 irrev_frac=0.4639 iters=4683
+    addable  b=0.3 stat<S>=9.436577 <f>=0.506999 dS=-0.000000 df=-0.000000 maxDB=4.066e-20 L1=5.36e-11 irrev_frac=0.0000 iters=3926

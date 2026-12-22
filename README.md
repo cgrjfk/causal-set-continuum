@@ -17,19 +17,17 @@ version should be used.
 
 ## Contents
 
-- `paper-revised/` — revised manuscript LaTeX sources (`main.tex`,
-  `main-revtex.tex`, REVTeX/PRD two-column) and `changelog.md`. The
-  manuscript now integrates the parallel-tempering follow-up (barrier
-  quantification, branch free energies) and 40 references.
-- `paper-ijmpa/` — IJMPA submission version of the manuscript
-  (`main-ijmpa.tex`, 26 pages, official World Scientific class; figures
-  shared from `paper-revised/figures/`).
+- `paper-revised/` — **withdrawn** earlier manuscript LaTeX sources
+  (`main.tex`, `main-revtex.tex`) and `changelog.md`. Its dynamical and
+  parallel-tempering numbers used the withdrawn kernel; do not use.
+- `paper-ijmpa/` — **withdrawn** earlier IJMPA-format manuscript
+  (`main-ijmpa.tex`); superseded by `paper-ijmpa-revised-v2/`.
 - `protocol.md` — preregistered benchmark protocol: all definitions and
   choices fixed before the dynamical scan (BDG action dimension/sign,
   natural-labeling measure, MCMC moves, observable panel, candidate rule).
-- `report.md` — Chinese report of the original Appendix A–E benchmark.
-  `benchmark-readme.md` is the original benchmark description and data
-  inventory.
+- `report.md` — **withdrawn** original Appendix A–E benchmark report
+  (dynamical sections used the withdrawn kernel).
+  `benchmark-readme.md` is the original benchmark description.
 - `code/` — benchmark code (Python observables/sprinklings/controls, C MCMC
   with Hastings correction, figure generation).
 - `data/` — machine-readable benchmark outputs (calibration, layered
@@ -47,41 +45,43 @@ version should be used.
 
 - Sprinkling calibration (Experiment A) and layered negative controls
   (Experiment B) pass cleanly: the observable panel recovers the input
-  dimension and separates layered causal sets from sprinklings.
-- The dynamical scan (Experiment C) equilibrates only for β ≤ 0.1, where
-  typical configurations are near total order. For β ≥ 0.2 the ensemble is
-  severely metastable; no β point passes the preregistered candidate rule,
-  and no continuum limit or RG fixed point is found.
-- Parallel tempering (`pt-run/`) does not equilibrate β ≥ 0.3 either: the
-  two initializations remain fully separated (max |Δf| = 0.52) despite
-  healthy replica-exchange acceptance rates — the barrier is in
-  configuration space, not in the β ladder. Branch thermodynamic
-  integration suggests the crystallized branch has far lower free energy,
-  with a transition front near β ≈ 0.14–0.16. The negative conclusion
-  stands and is strengthened; umbrella/Wang–Landau sampling or nonlocal
-  moves would be the next step.
-
-In summary, calibration and the negative controls pass; the dynamics at
-β≥0.3 are not equilibrated; there is no continuum-limit/RG candidate; and
-parallel tempering quantifies the barrier but does not remove the
-metastability, so the negative conclusion stands and is strengthened.
+  dimension and separates layered causal sets from sprinklings. These do
+  not use the dynamical kernel.
+- Corrected-kernel scan (`revised-run/`): at beta=0 the ordering fraction
+  is f~0.32-0.39 at N=64 (not near-total order; the old f~0.99 was a
+  kernel artefact). The action density rises steeply through
+  beta~0.09-0.2, empty/chain initializations split there, and
+  equilibration is not demonstrated. N=256 was not rerun, the candidate
+  rule was not formally evaluated, and no candidate is retained by
+  default.
+- Windowed Wang-Landau at N=64 (26 windows, indicative only): equal-weight
+  beta_c~0.166+-0.004 with an O(1) free-energy shoulder
+  (Delta F~0.6-1.1 depending on 3-bin smoothing; see `revised-run/README.md`).
+  Single window set, no independent-seed repeat, no finite-size scaling,
+  truncated high-S tail: not evidence for a first-order transition.
+- Withdrawn in full: all old-kernel dynamical numbers, parallel tempering
+  (`pt-run/`), Experiments D/E coarse-graining displacements, and the
+  four-dimensional-action check.
 
 ## Reproduce
 
-See `protocol.md` for definitions and seeds. In brief (Python 3 with
-numpy/scipy/pandas/matplotlib; gcc):
+Corrected-kernel work (use this; always `--mode addable`):
 
 ```sh
-python3 code/tests.py                  # sanity + detailed-balance tests
-python3 code/run_ab.py                 # Experiments A/B
-python3 code/run_c.py                  # Experiment C scan (compiles code/mcmc.c)
-python3 code/run_c.py --sensitivity4d  # 4D-action sensitivity check
-python3 code/run_de.py                 # Experiments D/E
-python3 code/make_figures.py           # figures
-cd pt-run && python3 code/run_pt.py && python3 code/analyze_pt.py
+gcc -O2 -o fix-run/code/fix fix-run/code/fix.c -lm
+gcc -O2 -o revised-run/code/wl revised-run/code/wl.c -lm
+python3 fix-run/code/exact.py          # exact enumeration, N in {3,5,6,7}
+bash revised-run/code/run_scan.sh      # beta scan, seed base 2026122200
+bash revised-run/code/run_wlfull.sh    # WL main windows, beta=0
+bash revised-run/code/run_wlhigh.sh    # WL high windows, beta=0
+python3 revised-run/code/stitch_wl.py  # sequential mean-offset stitching
 ```
 
-Master seeds: 20261212 (benchmark), 20261213 (parallel tempering).
+See `revised-run/README.md` for exact per-job commands, seeds, and the
+smoothing disclosure. Calibration/controls (kernel-independent):
+`python3 code/run_ab.py`, master seed 20261212. The old
+`code/run_c.py`, `code/run_de.py`, `--sensitivity4d`, and `pt-run/`
+commands reproduce **withdrawn** old-kernel results only.
 
 ## Note on binary files
 

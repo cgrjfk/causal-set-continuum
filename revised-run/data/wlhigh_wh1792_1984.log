@@ -1,0 +1,13 @@
+WL flat round 1 step 430000 lnf 0.005 visited_bins 0..5
+WL flat round 2 step 520000 lnf 0.0025 visited_bins 0..5
+WL flat round 3 step 570000 lnf 0.00125 visited_bins 0..5
+WL flat round 4 step 630000 lnf 0.000625 visited_bins 0..5
+WL flat round 5 step 760000 lnf 0.0003125 visited_bins 0..5
+WL flat round 6 step 900000 lnf 0.00015625 visited_bins 0..5
+WL flat round 7 step 1700000 lnf 7.8125e-05 visited_bins 0..5
+WL flat round 8 step 1860000 lnf 3.90625e-05 visited_bins 0..5
+WL flat round 9 step 2890000 lnf 1.95313e-05 visited_bins 0..5
+WL flat round 10 step 3770000 lnf 9.76563e-06 visited_bins 0..5
+WL reached lnf target at step 3770000
+wl_round_trips=41728
+done N=64 beta=0 init=empty mode=2 wl=1 acc=1540029/3770000 finalS=1960 rel=852 wl_rounds=10 first_flat=430000 lnf=9.76563e-06

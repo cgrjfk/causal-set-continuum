@@ -2,7 +2,7 @@
 
 Date: 2026-12-22. Directory `fix-run/` (newly created; old data not overwritten).
 Code: `code/exact.py` (enumeration + sparse transition matrix), `code/fix.c` (C implementation, `--mode orig|reject|addable`, including `--wl`).
-Data: `data/exact.json`, `data/small_N7_*.csv`, `data/key_*.csv`, `data/key_summary.csv`, `data/wl_*.log`.
+Data in this repository: `data/exact.json`, `data/exact.log`, `data/key_summary.csv`, `data/key.log`, `data/wl_*.log`. (Large per-chain series CSVs, e.g. `small_N7_*.csv` and `key_*.csv`, are retained in the project archive, not this repository.)
 
 **One-sentence conclusion**: The original kernel (closure add + cover deletion, with Hastings count ratio A/L′) does not satisfy detailed balance, and its stationary distribution is strongly biased toward near-total orders; both corrected versions strictly satisfy detailed balance and are connected, and the single-relation addable version is recommended.
 The original qualitative dynamical conclusions (equilibrated near-total order for β≤0.1, transition front at 0.14–0.16, two-branch metastability for β≥0.3)
@@ -196,9 +196,11 @@ How to read this:
 
 **Unaffected**:
 - Sprinkling calibration (Myrheim–Meyer dimension recovery), layered negative controls, definitions of the observable panel and
-  relabeling invariance, the protocol/pre-registration framework itself, and thinning/blocking (D/E, not MCMC sampling).
-- The direction of the negative conclusion that "no continuum/RG candidate is retained": after correction the evidence can only become weaker,
-  and will not reverse into a positive claim.
+  relabeling invariance, the protocol/pre-registration framework itself, and thinning/blocking map *definitions* (protocol only).
+- The Experiments D/E displacements were measured on withdrawn-kernel snapshots, were not rerun, and are **withdrawn**
+  in full, as is the four-dimensional-action check; no RG-displacement or dimension-of-action claim stands.
+- "No candidate is retained" holds only by default: the candidate rule (defined at N=256) was not formally evaluated
+  and N=256 was not rerun, so this is not evidence for or against a continuum candidate.
 
 **Order-of-magnitude/numerical corrections (conclusion framework retainable, all numbers replaced)**:
 - All dynamical scan numbers (tables and figures of S/N, f, and d_MM versus β/N).
@@ -219,7 +221,7 @@ How to read this:
 
 1. **Proactively and early**, contact the editor to explain that a kernel implementation error has been found (do not wait for a referee to catch it):
    state the nature of the error in one sentence (closure adds are irreversible and the count-ratio Hastings factor does not hold),
-   its scope of impact (all dynamical numbers), and the unaffected parts (calibration/protocol/direction of the negative conclusion).
+   its scope of impact (all dynamical numbers, including D/E and the 4D check), and the unaffected parts (calibration/protocol definitions only).
 2. Attach the corrected kernel definition (addable single-relation + Hastings na/L′) and
    the small-N enumeration verification (at N≤7 the stationary distribution agrees digit by digit with exp(βS), plus connectivity).
 3. Request replacement with a revised manuscript: rerun the dynamical scan (longer chains + a convergence criterion for the two initializations),

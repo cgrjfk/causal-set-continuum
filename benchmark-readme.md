@@ -1,3 +1,7 @@
+> **WITHDRAWN (2026-12-22 kernel correction):** this draft predates the
+> corrected addable kernel; its dynamical/PT numbers are withdrawn.
+> Use `paper-ijmpa-revised-v2/`, `fix-run/`, and `revised-run/` instead.
+
 # Causal-set Appendix A benchmark (pilot)
 
 Reproducible pilot run of Appendix A (Experiments A-E) of

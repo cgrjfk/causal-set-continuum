@@ -1,14 +1,30 @@
 /* MCMC for naturally labeled posets, weight exp(+beta * S_BDG).
- * Moves: add a relation between a uniformly chosen incomparable pair (i<j)
- * with transitive closure, or remove a uniformly chosen cover relation.
- * Move type chosen with prob 1/2 each; Hastings q-ratio applied.
- * See ../protocol.md section 4.
+ * Kernel modes (--mode):
+ *   addable (CORRECTED, use this): add a single relation chosen uniformly
+ *     among addable pairs (incomparable i<j with past(i) subset of past(j)
+ *     and future(j) subset of future(i)), or remove a uniformly chosen
+ *     cover relation; Hastings ratios n_a/L' (add) and L/n_a' (remove).
+ *     Satisfies detailed balance (verified by exact enumeration,
+ *     N in {3,5,6,7}).
+ *   orig (WITHDRAWN, do not use for production): add an incomparable pair
+ *     with full transitive closure / remove one cover, count-ratio
+ *     Hastings. Irreversible; detailed balance fails. Kept only to
+ *     reproduce the withdrawn results.
+ *   reject: closure-add proposals that would add >=2 relations are
+ *     rejected; valid but mixes worse than addable at low beta.
+ * Move type chosen with prob 1/2 each. Default mode is orig for
+ * reproducibility of the withdrawn runs -- always pass --mode addable
+ * for corrected-kernel work.
  *
  * Usage:
- *   mcmc --n N --beta B --seed S --proposals P --burnin BURN
- *        --record-every R --init empty|chain --action 2|4
- *        --out series.csv [--snapshots snap.txt --snapshot-every SE]
- *   mcmc --selftest
+ *   fix --n N --beta B --mode addable --seed S --proposals P
+ *       --record-every R --init empty|chain --action 2|4
+ *       --out series.csv [--snapshots snap.txt --snapshot-every SE]
+ *   wl  --n 64 --beta 0 --mode addable --seed S --proposals P
+ *       --init empty --init-file init.txt --wl --wl-lo LO --wl-hi HI
+ *       --wl-width 32 --lnf0 0.01 --lnf-target 0.00001
+ *       --logg-out logg.csv --out series.csv
+ *   fix --selftest
  * Snapshot file: blocks "SNAP <proposal>" then N lines of hex future-bitsets
  * (word 0 first, bit j of word w = relation to element 64w+j).
  */

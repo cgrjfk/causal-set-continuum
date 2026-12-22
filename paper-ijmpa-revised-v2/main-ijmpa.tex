@@ -46,7 +46,7 @@ violate detailed balance; its results are withdrawn
 ordering fraction is $\approx0.32$--$0.39$ at $N=64$, not near-total order; the
 action density rises steeply through a transition region at
 $\beta\approx0.12$--$0.2$; and empty/chain initializations disagree there, so
-equilibration is not demonstrated and no candidate is retained. The pilot identifies measure definition, sampler correctness, and
+equilibration is not demonstrated; the candidate-retention rule (defined at $N=256$, which was not rerun) was not formally evaluated, so no candidate is retained by default. The pilot identifies measure definition, sampler correctness, and
 equilibration as the first obstructions, and gives no evidence for a continuum
 limit, RG fixed point, Lorentzian robustness, universality, or Einstein
 dynamics.
@@ -94,7 +94,7 @@ extrapolation from a Euclidean surrogate to the Lorentzian theory.
 
 This revision also reports a pilot execution of the benchmark (\ref{app:benchmark}).
 Calibration and negative controls pass, but the dynamical scan does not equilibrate where its
-observables change most rapidly, no candidate point survives the preregistered retention rule, and
+observables change most rapidly, the preregistered retention rule (defined at $N=256$) was not formally evaluated and no candidate is retained by default, and
 a corrected-kernel rerun (Sections~\ref{sec:kernel-correction} and~\ref{sec:pt}) shows that
 the earlier dynamical numbers were kernel artefacts and that equilibration remains undemonstrated
 in the transition region. The pilot thus tests the pipeline and sharpens requirements for a decisive production
@@ -357,9 +357,12 @@ projection---basis, normalization, matching algorithm, tolerance---is preregiste
 at every step; alternatives are robustness tests only. Near $g_*$,
 $\delta g_i'=\sum_j J_{ij}\delta g_j+O(\delta g^2)$, $J_{ij}=\partial g_i'/\partial g_j|_{g_*}$,
 whose eigenvalues classify relevant and irrelevant directions. Since coarse graining is not unique,
-at least two blocking prescriptions must be compared; the pilot implements thinning at $p=1/2$ and
-rank-stratified blocking (Section~\ref{sec:benchmark}), reporting their disagreement rather than
-selecting the favorable map.
+at least two blocking prescriptions must be compared; the protocol defines thinning at $p=1/2$ and
+rank-stratified blocking, whose disagreement must be reported rather than
+selecting the favorable map. The pilot's earlier one-step diagnostics
+(Experiments~D/E) were measured on snapshots from a withdrawn sampling kernel,
+were not rerun, and are withdrawn (Sections~\ref{sec:kernel-correction}
+and~\ref{sec:benchmark}); no coarse-graining displacement is reported here.
 
 Universality is tested under microscopic deformations
 $S^{(a)}=S_{\mathrm{BDG}}+g_2^{(a)}S_{R^2}+g_3^{(a)}S_{R^3}+g_{\mathrm{nl}}^{(a)}S_{\mathrm{nl}}$,
@@ -368,8 +371,10 @@ infrared distance
 $D_{\mathrm{IR}}^{(ab)}(L)=\sum_k w_k|O_k^{(a)}(L)-O_k^{(b)}(L)|/(\sigma_k^{(a)}(L)+\sigma_k^{(b)}(L)+\epsilon)$,
 weights fixed before comparison (default $w_k=1/K$). Universality requires systematic decrease of
 $D_{\mathrm{IR}}$ over the scaling window inside the candidate basin; a phase at one finely tuned
-action is not a universality class. The pilot does not test this: it compares two blocking maps on
-unequilibrated snapshots, with only a small four-dimensional-action sensitivity check.
+action is not a universality class. The pilot does not test this: its earlier
+blocking-map comparison and four-dimensional-action sensitivity check used the
+withdrawn kernel, were not rerun, and are withdrawn, so no universality or
+dimension-of-action statement is made.
 
 \section{Lorentzian continuation as an independent test}
 With dimensionless actions $\bar S_E\equiv S_E/\hbar$, $\bar S_L\equiv S_L/\hbar$, the Lorentzian
@@ -452,14 +457,17 @@ opposite sign would make the scan a study of layered-set dominance, which is
 already understood analytically and is not the question asked here. A production
 study must nevertheless derive or independently justify the Wick-rotation sign,
 report both-sign sensitivity at equilibrated sizes, and treat any sign-dependent
-conclusion as convention-dependent until that justification exists. A smaller
-sensitivity check used the four-dimensional form
+conclusion as convention-dependent until that justification exists. An earlier version reported a smaller
+sensitivity check using the four-dimensional form
 \begin{equation}
 S_{\mathrm{BDG}}^{(4)}=N-N_1+9N_2-16N_3+8N_4
 \label{eq:bdg4}
 \end{equation}
-with the same sign convention at $N=128$ only. Overall normalization factors of order unity are
-absorbed into $\beta$.
+with the same sign convention at $N=128$ only; that check used the withdrawn
+kernel (Section~\ref{sec:kernel-correction}), was not rerun, and is withdrawn,
+so Eq.~(\ref{eq:bdg4}) is retained only as a definition and no
+dimension-of-action robustness claim is made. Overall normalization factors of
+order unity are absorbed into $\beta$.
 
 \subsection{Measure and moves}
 The pilot state space is the set of naturally labeled posets on labels $0,\ldots,N-1$: relations are
@@ -510,12 +518,14 @@ Metropolis--Hastings form.\cite{metropolis,hastings} Every addition is reversed
 by deleting the same cover relation and every removal by re-adding it, so the
 kernel is reversible by construction; deleting covers one at a time reaches the
 antichain from any state, so it is connected on the natural-labeling state
-space, and rejection self-loops make it aperiodic. Detailed balance,
-connectivity, and the stationary distribution were verified by brute force for
+space, and it is aperiodic because the antichain has a self-loop with
+probability $1/2$ (the removal class is empty there), which in a connected
+chain excludes any period $>1$. Detailed balance
+and the stationary distribution were verified by brute force for
 the \emph{same} kernel used in production: over all naturally labeled posets at
-$N\le7$ (96,428 states at $N=7$) and $\beta=0$ and $0.3$, the maximum
-detailed-balance residual $\max_{ij}|\pi_iP_{ij}-\pi_jP_{ji}|$ is at most
-$4\times10^{-20}$, the stationary distribution agrees with
+$N\in\{3,5,6,7\}$ (96,428 states at $N=7$) and $\beta=0$ and $0.3$, the maximum
+detailed-balance residual, defined as $\max_{ij}|\pi_iP_{ij}-\pi_jP_{ji}|$ with $\pi$ normalized to unit total mass, is at most
+$4.1\times10^{-20}$, the stationary distribution agrees with
 $\pi\propto e^{\beta S}$ to $L_1$ distance at most $7\times10^{-11}$, and
 $\langle S\rangle$ and $\langle f_{\mathrm{ord}}\rangle$ match exact enumeration
 (e.g.\ $N=7$, $\beta=0$: $\langle S\rangle=-0.090$,
@@ -531,19 +541,22 @@ counts. That kernel does \emph{not} satisfy detailed balance: whenever the
 closure adds two or more relations, no single cover deletion reverses the move,
 so the reverse proposal probability is zero while the forward acceptance
 probability is positive. Its stationary distribution is therefore not
-$\propto e^{\beta S}$; exact enumeration at $N=7$, $\beta=0$ gives stationary
-$\langle f_{\mathrm{ord}}\rangle=0.752$ against the exact $0.423$, and the bias
+$\propto e^{\beta S}$; exact enumeration at $N=7$, $\beta=0$ gives a stationary
+$\langle f_{\mathrm{ord}}\rangle=0.752$ for the withdrawn kernel against the exact $0.423$ for $\pi\propto e^{\beta S}$, and the bias
 grows with $N$. The brute-force check reported in that version
-(``maximum detailed-balance error of order $10^{-16}$ at $N=4$'') had in fact
-been run on a reject-irreversible-additions variant---the same transition graph
-as the addable kernel above---not on the closure-add kernel used for the scan,
-so the check and the production kernel disagreed. All dynamical results
-obtained with the closure-add kernel (the original Experiment~C scan, the
-parallel-tempering follow-up, branch thermodynamic integration, and the
-four-dimensional-action check) are withdrawn and are not used anywhere in this
-version. Calibration (Experiment~A), layered negative controls (Experiment~B),
-the observable panel, and the protocol framework do not use the dynamical
-kernel and are unaffected. The dynamical scan reported below was rerun with the
+(``maximum detailed-balance error of order $10^{-16}$ at $N=4$'')
+does not apply to the closure-add kernel used for the scan: whatever kernel
+that check exercised, it was not the production kernel, so the stated
+verification cannot be relied on. All dynamical results
+obtained with the closure-add kernel are withdrawn, including: the original
+Experiment~C scan; Experiments~D/E coarse-graining displacements measured on
+its snapshots; the parallel-tempering follow-up together with its swap
+acceptances, walker round trips, and mixing diagnostics; branch thermodynamic
+integration; and the four-dimensional-action check. None of these is used anywhere in this
+version. Calibration (Experiment~A) and layered negative controls (Experiment~B) do
+not use the dynamical kernel; the observable panel definitions and protocol
+framework likewise do not depend on it, although any panel values measured on
+closure-add-kernel snapshots are withdrawn with those snapshots. The dynamical scan reported below was rerun with the
 addable kernel; parallel tempering was not rerun with the corrected kernel, and
 no parallel-tempering, barrier-height, or branch-weight claim is made.
 
@@ -595,8 +608,10 @@ after inspecting the corrected scan.
 \begin{table}[t]
 \centering\small
 \caption{Staged target-blind benchmark. The pilot reported here executes the calibration and
-negative-control parts of Stages I--II, a first Euclideanized scan relevant to Stage III, and
-diagnostic one-step coarse-graining relevant to Stage IV. It does not pass Stage III and therefore
+negative-control parts of Stages I--II and a first Euclideanized scan relevant to Stage III.
+The earlier diagnostic one-step coarse-graining relevant to Stage IV
+(Experiments~D/E) used the withdrawn kernel, was not rerun, and is withdrawn.
+It does not pass Stage III and therefore
 does not license Stages V--VIII claims.}
 \label{tab:stages}
 \begin{tabular}{@{}p{0.08\textwidth}p{0.30\textwidth}p{0.54\textwidth}@{}}
@@ -746,7 +761,7 @@ should be interpreted alone.}
 \label{fig:layered}
 \end{figure}
 
-\subsection{Experiment C: dynamical scan with the corrected kernel}
+\subsection{Experiment C: dynamical scan with the corrected kernel (unequilibrated, initialization-dependent)}
 The corrected-kernel scan changes the dynamical picture qualitatively. At
 $\beta=0$ the typical configurations are not near-total orders:
 at $N=64$, $\langle S\rangle/N=-14.65$ (empty) and $-14.76$ (chain),
@@ -805,7 +820,7 @@ withdrawn; no dimension-of-action robustness claim is made.
 
 \begin{table}[t]
 \centering\footnotesize
-\caption{Experiment C rerun with the corrected addable/remove-cover kernel.
+\caption{Experiment C rerun with the corrected addable/remove-cover kernel (unequilibrated, initialization-dependent; $\beta=0$ ordering fractions quoted in the text are at $N=64$).
 Second-half chain means ($3$M proposals/chain at $N=64$, $1.5$M at $N=128$,
 recorded every $2{,}000$ proposals); acceptance is over the second half and
 $\mathrm{ESS}(S/N)$ is computed on the recorded second-half series. Where
@@ -884,8 +899,8 @@ snapshots remains required before any RG statement.
 \label{sec:pt}
 The parallel-tempering follow-up in the earlier version used the withdrawn
 closure-add kernel. Its swap acceptances, walker round trips, branch values,
-thermodynamic-integration estimates $\Delta\log Z/N$, transition-front location
-$\beta\approx0.14$--$0.16$, and the conclusion that a crystallized branch
+thermodynamic-integration estimates $\Delta\log Z/N$, transition-front location,
+and the conclusion that a crystallized branch
 dominates the equilibrium weight are all withdrawn. Parallel tempering has not
 been rerun with the corrected kernel for this version, for a practical reason
 that is itself a result: the corrected single-relation kernel mixes slowly
@@ -898,10 +913,13 @@ uncalibrated replica exchange would repeat the original error of quoting a
 sampler diagnostic without validating the sampler.
 
 As a barrier-crossing attempt we ran windowed Wang--Landau sampling\cite{wanglandau}
-in $S$ at $N=64$ with the corrected kernel: bin width $32$, flatness criterion
-$\min H\ge0.8\,\mathrm{mean}\,H$ over visited bins checked every $10{,}000$
+in $S$ at $N=64$ with the corrected kernel ($\beta=0$ in the Wang--Landau
+acceptance, i.e.\ the density of states itself is sampled): bin width $32$, flatness criterion
+$\min H\ge0.8\,\mathrm{mean}\,H$ over all bins in the contiguous visited
+range (including any unvisited interior bins, whose $H=0$ would fail the
+criterion) checked every $10{,}000$
 proposals, $\ln f$ starting at $0.01$ and halving at each flat round to below
-$10^{-5}$, initialized from corrected-kernel snapshots inside each window.
+$10^{-5}$, initialized from corrected-kernel snapshots inside each window (per-window seeds $9200+(S_{\mathrm{lo}}+1152)/128$ for the main windows and $9300+(S_{\mathrm{lo}}+1152)/128$ for the high windows, $8$M proposals per window; window logs and stitched $\log g(S)$ table accompany the revision).
 Wide windows (width $960$) did not reach a first flat round in $4$M proposals;
 the production attempt therefore used $26$ overlapping narrow windows
 (width $256$, step $128$, covering $S\in[-1152,1920]$, plus three width-$192$
@@ -909,25 +927,46 @@ windows covering $[1792,2176]$), each reaching $9$--$10$ flat rounds.
 Windows above $S=2176$ did not converge at the proposal counts used and are
 excluded, so the stitched $\log g(S)$ is truncated at $S<2176$ and
 reweighted means at $\beta\gtrsim0.18$, where weight moves beyond the
-truncation, are not reported. Stitching by least-squares offsets on overlaps
-gives overlap residual RMS median $0.23$, maximum $0.72$, in $\log g$.
+truncation, are not reported. Stitching is sequential in window order: each
+window is anchored to the already-stitched profile by the mean offset over the
+overlap bins, and overlap bins are then replaced by the 50/50 average of the
+two estimates. This gives overlap residual RMS median $0.23$, maximum $0.72$,
+in $\log g$.
 
-The stitched density of states cross-checks the scan: reweighted
+The stitched density of states shows trend agreement with the scan (not an
+independent cross-check, since both use the same kernel and measure): reweighted
 $\langle S\rangle/N$ is $-14.70$, $-9.95$, $-3.35$, $+2.19$, and $+7.59$ at
 $\beta=0$, $0.06$, $0.09$, $0.12$, and $0.15$, against empty/chain scan means
 $-14.65$/$-14.76$, $-9.88$/$-10.64$, $-3.50$/$-3.93$, $+1.42$/$+2.04$, and
-$+6.97$/$+6.05$. The free-energy profile $F_\beta(S)=-\log g(S)-\beta S$ has a
-single minimum up to $\beta=0.15$ (at $S\approx464$), develops a shallow second
-minimum near $S\approx944$ at $\beta=0.16$, and the two minima
-($S\approx720$ and $\approx944$--$976$, saddle $S\approx848$) exchange dominance
-at $\beta_c\approx0.166$ by equal weight across the saddle, with a barrier
-below $\Delta F\approx0.9$ on either side. At $N=64$ this is a
-crossover-like shoulder with an $O(1)$ barrier, not evidence for a first-order
-transition; it is a single window set without an independent-seed repeat, the
-stitching residuals above set the scale of systematic uncertainty, and no
-finite-size scaling of $\beta_c$ or $\Delta F$ is claimed. A production barrier
+$+6.97$/$+6.05$. For the free-energy profile
+$F_\beta(S)=-\log g(S)-\beta S$ we disclose a smoothing step: the profile
+minima quoted in the earlier draft of this revision were read off a 3-bin
+moving average of $F_\beta$ over adjacent $S$ bins (bin width $32$, so the
+smoothing scale is $\Delta S=96$). At the equal-weight point the smoothed
+profile has minima at $S\approx720$ and $S\approx976$ with saddle
+$S\approx848$ and barriers $\Delta F\approx0.76$ and $0.63$ on the two sides,
+whereas the unsmoothed profile has minima at $S\approx752$ and
+$S\approx944$ with saddle $S\approx880$ and barriers $\Delta F\approx1.10$
+and $0.85$; smoothing thus lowers the apparent barrier by roughly $0.2$--$0.3$
+and shifts the minima by about one bin. The smoothed profile has a
+single minimum up to $\beta=0.15$ (at $S\approx464$) and develops a shallow
+second minimum near $S\approx944$ at $\beta=0.16$. The two minima exchange
+dominance at an indicative $\beta_c\approx0.166\pm0.004$ (the spread covers
+the saddle-placement and smoothing variations above, roughly
+$\pm0.003$--$0.005$; it is not a statistical error bar) by equal weight across
+the saddle, with an indicative barrier of order unity,
+$\Delta F\approx0.6$--$1.1$ depending on smoothing and side, i.e.\ an $O(1)$
+shoulder rather than a resolved barrier. These numbers are
+indicative only: they come from a single window set with no independent-seed
+repeat and no finite-size scaling; the stitching residuals (RMS median $0.23$,
+maximum $0.72$ in $\log g$) are comparable to the barrier itself; the density
+of states is truncated at $S<2176$, close to the $\beta_c$ region, and
+underestimating the high-$S$ tail would push the apparent $\beta_c$ upward.
+At $N=64$ this is at most a crossover-like shoulder, not evidence for a
+first-order transition, and no quantitative comparison with any earlier
+transition-location estimate is made. A production barrier
 measurement requires independent repeats, larger $N$, an untruncated high-$S$
-tail, and an independent-kernel cross-check.
+tail, and an independent-kernel check.
 
 \subsection{What the benchmark establishes and what it does not}
 The benchmark establishes four limited things. First, the panel can be implemented reproducibly and
@@ -940,8 +979,8 @@ passing self-consistency checks, and only exact-enumeration validation of the pr
 Euclideanized dynamics still does not demonstrably equilibrate in the transition region at the
 chain lengths used here (Section~\ref{sec:benchmark}), so enhanced sampling with demonstrated
 phase mixing remains a prerequisite; the windowed Wang--Landau estimate of
-Section~\ref{sec:pt} ($\beta_c\approx0.166$, $\Delta F\lesssim0.9$ at $N=64$)
-is indicative only, without independent repeats or finite-size scaling.
+Section~\ref{sec:pt} ($\beta_c\approx0.166\pm0.004$, $\Delta F\approx0.6$--$1.1$ depending on smoothing, at $N=64$)
+is indicative only: single window set, no independent-seed repeat, no finite-size scaling, stitching residuals comparable to the barrier, and a truncated high-$S$ tail near the $\beta_c$ region that can bias $\beta_c$ upward.
 
 The benchmark does not establish a continuum limit, dynamical-ensemble dimension, candidate
 locality, Lorentzian robustness, universality, or Einstein dynamics, nor does it falsify causal-set
@@ -997,12 +1036,16 @@ of natural labelings, so the $\beta=0$ baseline is multiplicity-weighted; a prod
 define $\mu(C)$ explicitly, motivate it physically, and test sensitivity to alternatives, without
 which even the explored theory space is ambiguous.
 \emph{Action convention.} Two-dimensional BDG with weight $\exp(+\beta S_{\mathrm{BDG}}^{(2)})$
-was chosen because the original benchmark omitted dimension and sign; the four-dimensional check
-is small and unequilibrated. Dimension, normalization, sign/Wick-rotation convention, and
-higher-operator deformations must be fixed before scanning.
-\emph{Coarse graining.} Thinning and rank-stratified blocking already disagree in sign at pilot
-scale; universality requires multiple RG steps under at least two blocking maps and microscopic
-deformations.
+was chosen because the original benchmark omitted dimension and sign; the earlier
+four-dimensional-action check used the withdrawn kernel, was not rerun, and is
+withdrawn, so no dimension-of-action robustness is claimed. Dimension,
+normalization, sign/Wick-rotation convention, and higher-operator deformations
+must be fixed before scanning.
+\emph{Coarse graining.} The earlier thinning/blocking comparison
+(Experiments~D/E) used withdrawn-kernel snapshots, was not rerun, and is
+withdrawn in full; universality requires multiple RG steps under at least two
+blocking maps and microscopic deformations on equilibrated corrected-kernel
+ensembles, none of which is reported here.
 \emph{Observables.} Mirsky rank width is not Dilworth width; rank-band heterogeneity is
 boundary-sensitive; $d_{\mathrm{int}}$ is correlated with $d_{\mathrm{MM}}$; balanced layered
 controls have deterministic occupancy and zero variance; complete multipartite orders do not
@@ -1041,7 +1084,7 @@ ensemble with uniform natural-labeling measure and the corrected addable/remove-
 $\beta=0$ baseline has $f_{\mathrm{ord}}\approx0.32$--$0.39$ at $N=64$ rather than near-total
 order, the action density rises steeply through a transition region around
 $\beta\approx0.12$--$0.2$, equilibration there is not demonstrated at the chain lengths used, no
-$\beta$ point is retained as a candidate, and coarse-graining, parallel-tempering, and barrier
+$\beta$ point is retained as a candidate (the $N=256$ retention rule was not formally evaluated), and coarse-graining, parallel-tempering, and barrier
 claims from the earlier withdrawn-kernel version are not carried over. The principal claim is
 methodological, strengthened by a negative pilot: emergence can be formulated as a falsifiable
 sequence of logically separated hypotheses, and the first serious obstacle is not dimension
@@ -1052,8 +1095,9 @@ advance that the answer is four-dimensional general relativity.
 \section*{Declaration of AI Use}
 During the preparation of this work, the author used ChatGPT (OpenAI) to assist
 with drafting the initial manuscript, and Muse (Meta AI) to assist with
-numerical benchmark implementation, data analysis, figure preparation, and
-manuscript revision. The author reviewed, verified, and edited all output and
+numerical benchmark implementation, data analysis, figure preparation, the
+corrected-kernel rerun and Wang--Landau analysis, and manuscript revision
+including this corrected version. The author reviewed, verified, and edited all output and
 takes full responsibility for the content of the publication.
 
 \section*{Acknowledgments}
@@ -1062,8 +1106,11 @@ and snapshots, summary tables, candidate-retention record, test output, and figu
 the public repository \texttt{https://github.com/cgrjfk/causal-set-continuum} and in the
 accompanying benchmark records listed in \ref{app:benchmark}. Master seeds $20261212$ (calibration/controls) and $2026122200$ (corrected-kernel
 scan seed base) and per-job/per-chain seeds are recorded with the data. The corrected-kernel
-code, exact-enumeration validation, and rerun series accompany this revision; the public
-repository record will be updated to the corrected kernel before any production claim.
+code, exact-enumeration validation, and rerun series accompany this revision. The public
+repository has been updated to the corrected kernel (commit \texttt{46f63d1}): it contains
+the revised manuscript source, corrected code and validation, and rerun summary data, with
+the withdrawn closure-add-kernel dynamical results explicitly marked as withdrawn; earlier
+versions remain in the repository history for provenance and must not be used.
 
 
 
@@ -1100,7 +1147,7 @@ empty/chain agreement and quarter drift. The earlier closure-add-kernel scan
 ($N\in\{64,96,128,192,256\}$, $\beta\in\{0,0.1,\ldots,0.8\}$), its
 four-dimensional-action check, and its parallel-tempering follow-up are withdrawn
 (Section~\ref{sec:kernel-correction}) and no values from them are used. Exact-enumeration
-validation of the corrected kernel at $N\le7$ is described in
+validation of the corrected kernel at $N\in\{3,5,6,7\}$ is described in
 Section~\ref{sec:kernel-correction}.
 
 \textbf{Coarse graining (Experiments D/E).} Withdrawn for this version: the earlier
@@ -1113,13 +1160,16 @@ corrected kernel; the earlier parallel-tempering results used the withdrawn kern
 not reported. The windowed Wang--Landau attempt with the corrected kernel is described in
 Section~\ref{sec:pt} with its convergence status; $26$ overlapping narrow windows at $N=64$ (width $256$/step $128$ to
 $S=1920$, width $192$ to $S=2176$), bin width $32$, $\ln f$ from $0.01$ to below
-$10^{-5}$, snapshot initialization inside each window, least-squares stitching
-on overlaps (residual RMS median $0.23$, maximum $0.72$); windows above
+$10^{-5}$, snapshot initialization inside each window, sequential
+mean-offset anchoring on overlaps with 50/50 averaging of overlap bins
+(residual RMS median $0.23$, maximum $0.72$); free-energy minima are quoted
+both for the raw profile and for a 3-bin ($\Delta S=96$) moving-average
+smoothing of $F_\beta(S)$ (Section~\ref{sec:pt}); windows above
 $S=2176$ did not converge and are excluded.
 
 \textbf{Machine-readable records.} Preserved record classes: (i) Experiment A calibration
 tables; (ii) Experiment B negative-control distributions; (iii) corrected-kernel
-exact-enumeration validation ($N\le7$); (iv) corrected Experiment C per-chain scalar series
+exact-enumeration validation ($N\in\{3,5,6,7\}$); (iv) corrected Experiment C per-chain scalar series
 and summary table; (v) Wang--Landau window logs and $\log g(S)$ tables where produced.
 Withdrawn-kernel records are retained in the project archive for provenance and are labelled
 withdrawn; they support no claim in this version. Production thresholds, transition
