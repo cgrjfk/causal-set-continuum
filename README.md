@@ -6,6 +6,16 @@ Phase, Crossover, and Renormalization-Group Program* (Guorui Chen).
 
 因果集量子引力中“目标盲”连续统涌现：论文、可复现数值 benchmark 与平行回火补跑。
 
+## ⚠️ Kernel correction (2026-12-22) / 核修正
+
+The original MCMC kernel is irreversible (closure-add / cover-remove with
+count-ratio Hastings); detailed balance does not hold and **all dynamical
+numbers from the old kernel are withdrawn**, including the parallel-tempering
+conclusions below. The corrected addable kernel, exact-enumeration
+verification, re-measurement, and revised manuscript are in `fix-run/`,
+`revised-run/`, and `paper-ijmpa-revised-v2/`. Calibration/protocol results
+are unaffected. 原动力学数字作废，以修正版为准。
+
 ## Contents / 内容
 
 - `paper-revised/` — revised manuscript LaTeX sources (`main.tex`,
@@ -27,7 +37,13 @@ Phase, Crossover, and Renormalization-Group Program* (Guorui Chen).
 - `data/` — machine-readable benchmark outputs (calibration, layered
   negative controls, β-scan cube, raw series/snapshots, RG diagnostics).
 - `pt-run/` — parallel-tempering (replica-exchange) follow-up: code, data,
-  and `pt-report.md`. 平行回火补跑。
+  and `pt-report.md`. 平行回火补跑。(Old kernel; conclusions withdrawn.)
+- `fix-run/` — kernel correction: irreversibility proof, corrected
+  addable kernel, exact-enumeration verification.
+- `revised-run/` — corrected-kernel re-measurement (beta scan + windowed
+  Wang–Landau summary data).
+- `paper-ijmpa-revised-v2/` — revised manuscript with corrected kernel
+  and replaced dynamical numbers.
 
 ## Main findings / 核心结论
 
