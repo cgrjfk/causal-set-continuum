@@ -6,9 +6,11 @@ template, `sn-mathphys-num` bibliography style).
 - `main-lean.tex` — manuscript source. Compile with `pdflatex`
   (three passes) in this directory.
 - `sn-jnl.cls`, `sn-mathphys-num.bst` — Springer template files.
-- `fig1_kernel_verification.png` — kernel verification schematic.
-- `figC_beta_scan.png` — beta-scan figure (reused from the companion
-  manuscript, attributed in the caption).
+- `fig1_kernel_verification.png` — kernel verification schematic
+  (95 theorems; C-vs-exact transition-matrix check).
+- `figC_beta_scan.png` — beta-scan figure (redrawn from the companion
+  manuscript's scan data, attributed in the caption).
+  Both figures are set at full text width.
 
 The core result is the Lean 4 formalisation in
 [`../lean-kernel/`](../lean-kernel/) (1736 lines, 95 theorems, no
@@ -31,3 +33,6 @@ mixing are not formalised.
 - Related work section covers formal Metropolis--Hastings correctness,
   proof-assistant sampler/Markov-chain verification, and poset /
   causal-set sampling literature.
+- Layer 3 validation is an entry-by-entry C-vs-exact transition-matrix
+  comparison (`../fix-run/code/check_c_matrix_vs_exact.py`;
+  max |P_C - P_exact| = 2.2e-16 at N<=7, negative control 0.275).

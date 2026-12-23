@@ -1,6 +1,6 @@
 % Springer Nature LaTeX template (sn-jnl, sn-mathphys-num).
 % Companion methodology manuscript: Lean formalisation of the causal-set
-% MCMC kernel. Prepared as a draft; not submitted.
+% MCMC kernel.
 \documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
 \usepackage{graphicx}
 \usepackage{multirow}
@@ -14,7 +14,12 @@
 \usepackage{listings}
 \usepackage{tabularx}
 \usepackage{array}
+\usepackage{microtype}
 \raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+\setlength{\emergencystretch}{3em}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
@@ -36,29 +41,29 @@
 \abstract{Monte Carlo studies of causal sets stand or fall with sampler
 correctness, yet correctness is usually supported by tests rather than proof
 --- and tests can pass for the wrong kernel. We report a Lean~4 formalisation
-(1736 lines, 95 theorems, no \lean{sorry}; pinned Lean~4.15.0/Mathlib~v4.15.0)
-of the \emph{complete} transition matrix of an addable/remove-cover
-Metropolis--Hastings kernel for finite causal sets, with target
-$\pi(R)\propto\exp(\beta S(R))$ for arbitrary action $S$ and $\beta$, in both
-the ordered-pair convention and the naturally labelled $\mathrm{Fin}\,N$
-convention used in production ($i<j$ only).
-Including rejection self-loop mass and empty-branch boundaries, we prove
-structural reversibility, connectivity, row-stochasticity with Hastings
-counts bound to the actual addable/cover cardinalities, full-matrix detailed
-balance, stationarity of the normalised target, irreducibility, and
-aperiodicity witnesses (cover-free self-loop probability $\ge1/2$). The work
-was motivated by a disclosed failure: an earlier closure-add kernel violated
-detailed balance, biasing the stationary ordering fraction at $N=7$,
-$\beta=0$ from $0.423$ to $0.752$; all dynamical results obtained with it were
-withdrawn. Exact enumeration ($N\in\{3,5,6,7\}$; 96\,428 states at $N=7$)
-cross-checks the corrected kernel to a maximum detailed-balance residual of
-$4.1\times10^{-20}$, while a condensed scan with an indicative Wang--Landau
-estimate ($\beta_c\approx0.166\pm0.004$, $N=64$) shows that a provably correct
-kernel can still fail to equilibrate: correctness and mixing are separate
-obligations. Production C code, convergence rates, and measure/action choice
-lie explicitly outside the formalised statement. As a reusable protocol --- prove the kernel, enumerate the formulas, compare
-the code, diagnose the mixing --- it transfers to other discrete-ensemble
-samplers.}
+(1736 lines, 95 theorems, no \lean{sorry}) of the \emph{complete} transition
+matrix of an addable/remove-cover Metropolis--Hastings kernel for finite
+causal sets, with target $\pi(R)\propto\exp(\beta S(R))$ for arbitrary $S$
+and $\beta$, in both the ordered-pair convention and the naturally labelled
+$\mathrm{Fin}\,N$ convention used in production ($i<j$ only). Including
+rejection self-loop mass and empty-branch boundaries, we prove structural
+reversibility, connectivity, row-stochasticity, full-matrix detailed
+balance, stationarity, irreducibility, and aperiodicity witnesses
+(cover-free self-loop probability $\ge1/2$). The work was motivated by a
+disclosed failure: an earlier closure-add kernel violated detailed balance,
+biasing the stationary ordering fraction at $N=7$, $\beta=0$ from $0.423$ to
+$0.752$; all dynamical results obtained with it were withdrawn. Exact
+enumeration ($N\in\{3,5,6,7\}$) cross-checks the corrected kernel to a
+detailed-balance residual of $4.1\times10^{-20}$, and the production C
+code's full transition matrix agrees with exact enumeration entry by entry
+at $N\le7$ to $2.2\times10^{-16}$. A condensed scan (indicative
+Wang--Landau $\beta_c\approx0.166\pm0.004$, $N=64$) shows that a provably
+correct kernel can still fail to equilibrate: correctness and mixing are
+separate obligations. Production behaviour beyond enumerated sizes,
+convergence rates, and measure/action choice lie outside the formalised
+statement. As a reusable protocol --- prove the kernel, enumerate the
+formulas, compare the code, diagnose the mixing --- it transfers to other
+discrete-ensemble samplers.}
 \keywords{causal set theory, Markov chain Monte Carlo, detailed balance, formal verification, Lean 4, Metropolis--Hastings, exact enumeration}
 \pacs[Physics Subject Classification]{04.60.-m, 02.70.Uu, 05.10.Ln}
 \maketitle
@@ -78,10 +83,10 @@ Chains can agree with each other, acceptance rates can look healthy, and
 self-consistency checks can pass, while all of them describe the stationary
 distribution of a different kernel than the one intended.
 
-This paper closes that specific gap with a machine-checked proof --- a
-methodological contribution in the spirit of this journal's remit for
-computational methods, protocols, and reproducible validation ---
-after experiencing the failure mode directly. An earlier draft of the
+This paper closes that specific gap with a machine-checked proof: a
+methodological contribution aligned with this journal's emphasis on
+computational methods, protocols, and reproducible validation, motivated
+by a failure of exactly this kind in the author's own programme. An earlier draft of the
 author's causal-set programme, retained in a public repository, sampled with
 a \emph{closure-add} kernel: pick an incomparable pair uniformly, add its full
 transitive closure, and accept with a Hastings ratio built from
@@ -115,9 +120,9 @@ Third, proof, exact enumeration, production-code check, and scan diagnostics
 are four explicitly separated layers (Fig.~\ref{fig:kernel}b), because each
 catches a different error class and none substitutes for the others.
 
-\begin{figure}[t]
+\begin{figure}[tb]
 \centering
-\includegraphics[width=0.74\textwidth]{fig1_kernel_verification.png}
+\includegraphics[width=\textwidth]{fig1_kernel_verification.png}
 \caption{(a) One reversible move: if $(x,y)$ is addable
 ($\mathrm{past}(x)\subseteq\mathrm{past}(y)$,
 $\mathrm{future}(y)\subseteq\mathrm{future}(x)$), inserting the single
@@ -125,7 +130,7 @@ relation $x\prec y$ preserves transitivity and $x\lessdot y$ is then a cover,
 so the remove branch returns exactly---the reversibility the withdrawn
 closure-add kernel lacked. (b) Four verification layers: Lean proof
 (abstract design), enumeration (formulas/counts at small $N$), C-versus-exact
-check (code drift), scan diagnostics (mixing). Neither panel reports a
+transition-matrix comparison (code drift), scan diagnostics (mixing). Neither panel reports a
 measured quantity.}
 \label{fig:kernel}
 \end{figure}
@@ -147,8 +152,9 @@ Appendix~\ref{app:inventory}.
 \item A precise account of the motivating kernel error: mechanism, enumerated
 magnitude, withdrawn results, and why the original checks could not catch it
 (Section~\ref{sec:error}).
-\item A layered validation methodology---proof, enumeration, production-code
-comparison, mixing diagnostics---with each layer's detectable error classes
+\item A layered validation methodology---proof, enumeration, entry-by-entry
+production-code transition-matrix comparison, mixing diagnostics---with
+  each layer's detectable error classes
 (Section~\ref{sec:validation}), illustrated by a condensed scan in which
 equilibration is \emph{not} demonstrated despite the provably correct kernel
 (Section~\ref{sec:illustration}).
@@ -173,8 +179,8 @@ kernel-error disclosure (mechanism and withdrawn results), the exact-enumeration
 numbers (stationary ordering fractions $0.752$ versus $0.423$ at $N=7$,
 $\beta=0$, and the detailed-balance residual $4.1\times10^{-20}$), the
 corrected-kernel scan and Wang--Landau estimate
-($\beta_c\approx0.166\pm0.004$), and Fig.~\ref{fig:scan} (figC), reused in
-condensed form. New in this manuscript is the Lean formalisation itself,
+($\beta_c\approx0.166\pm0.004$), and the scan data plotted in Fig.~\ref{fig:scan}
+(figC of the companion, redrawn here in condensed form). New in this manuscript is the Lean formalisation itself,
 including the naturally labelled $\mathrm{Fin}\,N$ version and the
 aperiodicity witnesses, the theorem inventory, and the layered-validation
 analysis. The companion manuscript is under review at EPJ Plus;
@@ -189,12 +195,12 @@ never counted among the 95 theorems. Numerical values quoted from the
 companion study \cite{companion} retain that study's conventions
 (second-half chain means unless stated) and are not re-derived here.
 
-\begin{table}[t]
+\begin{table}[tb]
 \centering\footnotesize
 \caption{Notation. Lean names are given where a symbol is a defined object in
 the formalisation; purely mathematical symbols have no direct Lean counterpart.}
 \label{tab:notation}
-\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\begin{tabularx}{\textwidth}{@{}lLl@{}}
 \toprule
 Symbol & Meaning & Lean counterpart\\
 \midrule
@@ -269,11 +275,11 @@ MCMC study formalises its kernel in a proof assistant; we claim this only
 for that literature, the works above being prior art for MCMC formalisation
 generally.
 
-\begin{table}[t]
+\begin{table}[tb]
 \centering\footnotesize
 \caption{Positioning against closest prior work (summaries, not quality evaluations).}
 \label{tab:related}
-\begin{tabularx}{\textwidth}{@{}lXXX@{}}
+\begin{tabularx}{\textwidth}{@{}lLLL@{}}
 \toprule
 Work & Setting & Object certified & Gap relative to this paper\\
 \midrule
@@ -366,9 +372,9 @@ rejection self-loop), while any particular implementation of it---including
 the production C code---remains subject to layers 2--3 of
 Section~\ref{sec:validation}.
 
-\begin{figure}[t]
+\begin{figure}[tb]
 \centering
-\begin{minipage}{0.92\textwidth}
+\begin{minipage}{\textwidth}
 \begin{lstlisting}[caption={One step of the addable/remove-cover kernel (specification of $P$, Eq.~(\ref{eq:kernelP})).},label={alg:kernel}]
 Input: state x, action S, parameter beta
 compute addable pairs A(x), covers C(x); na=|A(x)|, L=|C(x)|
@@ -532,13 +538,13 @@ has an empty remove branch, hence self-loop probability at least $1/2$
 \lean{kernelNatP\_aperiodic\_witness}); with irreducibility this excludes
 period $>1$. No convergence rate is claimed.
 
-\begin{table}[t]
+\begin{table}[tb]
 \centering\footnotesize
 \caption{Principal definitions of the formalisation and their mathematical
 content. All are in \lean{CausalSet/Kernel.lean}; the theorem inventory is
 Appendix~\ref{app:inventory}.}
 \label{tab:defs}
-\begin{tabular}{@{}ll@{}}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
 \toprule
 Lean name & Content\\
 \midrule
@@ -558,7 +564,7 @@ Lean name & Content\\
 \lean{kernelP\_aperiodic\_witness} & cover-free self-loop $\ge1/2$ (general convention)\\
 \lean{kernelNatP\_aperiodic\_witness} & cover-free self-loop $\ge1/2$ (labelled convention)\\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \section{Main theorems}
@@ -703,14 +709,14 @@ because errors can live in the gap between the proved object and the executed
 one. We therefore keep four layers separate (Fig.~\ref{fig:kernel}b,
 Table~\ref{tab:layers}) and state what each can detect.
 
-\begin{table}[t]
+\begin{table}[tb]
 \centering\footnotesize
 \caption{Verification layers for poset MCMC and the error classes they
 detect. No layer substitutes for another; the withdrawn-kernel episode
 (Section~\ref{sec:error}) is what happens when self-consistency (layer 4
 behaviour) is mistaken for correctness (layers 1--3).}
 \label{tab:layers}
-\begin{tabular}{@{}llll@{}}
+\begin{tabularx}{\textwidth}{@{}lLLL@{}}
 \toprule
 Layer & Object checked & Detects & Cannot detect\\
 \midrule
@@ -724,7 +730,7 @@ Layer & Object checked & Detects & Cannot detect\\
 4. Scan diagnostics & production chains & non-equilibration, & wrong stationary\\
 & & metastability, drift & distribution\\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \paragraph{Exact enumeration.}
@@ -750,8 +756,8 @@ enumeration builds the same matrix from the mathematical definition, and
 every entry is compared: identical state set, identical support in every
 row, and $\max|P_{\mathrm C}-P_{\mathrm{exact}}|\le2.2\times10^{-16}$
 over all entries at $\beta\in\{0,0.3,0.8\}$---at $N=7$, $96\,428$ states
-and $1\,348\,908$ nonzero entries ($1\,252\,482$ off-diagonal) per
-$\beta$, row sums $1$ to $3.4\times10^{-16}$. There is no statistical
+and up to $1\,348\,908$ nonzero entries ($1\,252\,482$ off-diagonal),
+row sums $1$ to $3.4\times10^{-16}$. There is no statistical
 tolerance: agreement is at floating-point rounding level. As a negative
 control, the withdrawn closure-add matrix differs from the C matrix by
 $\max|\Delta P|=0.275$ already at $N=5$, $\beta=0$, so this comparison
@@ -762,14 +768,14 @@ guard. What layer 3 still cannot see: the RNG and accept/reject draw
 appearing only at production $N$---the checked/run gap is narrowed to
 those, not closed.
 
-\begin{table}[t]
+\begin{table}[tb]
 \centering\footnotesize
 \caption{Reproducibility record for the numerical material quoted in this
 paper. Full grids, seeds, and command lines are in the public repository
 \cite{companion}; withdrawn closure-add material is marked withdrawn there
 and is quoted here only as disclosure (Section~\ref{sec:error}).}
 \label{tab:repro}
-\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\begin{tabularx}{\textwidth}{@{}lLL@{}}
 \toprule
 Item & Setting & Record / caveat\\
 \midrule
@@ -811,14 +817,20 @@ $\beta_c\approx0.166\pm0.004$ (smoothing/saddle spread, 3-bin,
 $\Delta S=96$; shoulder $\Delta F\approx0.6$--$1.1$; truncated $S<2176$; no
 seed repeat or finite-size scaling): at most a crossover-like shoulder.
 
-\begin{figure}[t]
+\begin{figure}[tb]
 \centering
-\includegraphics[width=0.58\textwidth]{figC_beta_scan.png}
-\caption{Condensed from \cite{companion}: corrected-kernel scan (second-half
-means vs.\ $\beta$; $N=64$, $3$M proposals/chain; $N=128$, $1.5$M), empty-
-vs.\ chain-initialised. Empty/chain disagreement shows correctness does not
-imply equilibration; disagreeing curves are chain descriptions, not
-equilibrium structure. ESS/drift tabulated in \cite{companion}.}
+\includegraphics[width=\textwidth]{figC_beta_scan.png}
+\caption{Corrected-kernel scan, redrawn from the companion study's data
+\cite{companion}: second-half chain means versus $\beta$ for
+(a) $\langle S\rangle/N$, (b) ordering fraction $f_{\mathrm{ord}}$, and
+(c) height $h$, from empty- and chain-initialised chains ($N=64$,
+$3\times10^6$ proposals/chain; $N=128$, $1.5\times10^6$). Points are the
+measured means and lines are guides to the eye only. No error bars are
+shown: the dominant uncertainty is initialisation dependence and drift,
+not within-chain noise (effective sample sizes and drift are tabulated in
+\cite{companion}). The empty/chain disagreement in the transition region
+shows that a provably correct kernel does not imply equilibrated chains;
+disagreeing curves describe the chains, not equilibrium structure.}
 \label{fig:scan}
 \end{figure}
 
@@ -881,7 +893,9 @@ arbitrary $S$, stationarity, irreducibility, and aperiodicity witnesses
 (cover-free self-loop $\ge1/2$). The motivating disclosed error biased
 $\langle f_{\mathrm{ord}}\rangle$ by $0.329$ at $N=7$ and invalidated a full
 dynamical programme; enumeration cross-checks the corrected kernel to
-$4.1\times10^{-20}$, while the condensed scan shows equilibration still
+$4.1\times10^{-20}$ and the production C transition matrix matches exact
+enumeration entry by entry at $N\le7$ to $2.2\times10^{-16}$, while the
+condensed scan shows equilibration still
 undemonstrated, with only an indicative Wang--Landau shoulder
 $\beta_c\approx0.166\pm0.004$ ($N=64$). Remaining gaps---production C code,
 convergence rates/mixing, measure and BDG-action choice---are open work, not
@@ -907,18 +921,19 @@ in Section~\ref{sec:illustration} are reported in a companion manuscript
 \emph{The European Physical Journal Plus} at the time of writing).
 Overlap is explicit: the kernel-error disclosure, enumeration numbers
 ($0.752$ versus $0.423$; residual $4.1\times10^{-20}$), corrected-kernel
-scan/Wang--Landau $\beta_c$, and Fig.~\ref{fig:scan} (figC, reused condensed)
+scan/Wang--Landau $\beta_c$, and the scan data in Fig.~\ref{fig:scan}
+(figC of the companion, redrawn condensed)
 also appear in the companion. New here: the Lean formalisation including the
 naturally labelled version and aperiodicity witnesses, theorem inventory,
-and layered-validation methodology. This draft has not been submitted
-anywhere.
+and layered-validation methodology.
 
 \textbf{Data availability.} The Lean formalisation, corrected-kernel code,
 exact-enumeration validation, corrected scan series, and Wang--Landau records
 accompanying this work are available in the public repository
-\url{https://github.com/cgrjfk/causal-set-continuum} at commit
-\lean{9ad0004623327a563072cb6f81ffe1d62f9c8d30} (the version described
-here); the formalisation is in \lean{lean-kernel/}. Withdrawn closure-add-kernel
+\url{https://github.com/cgrjfk/causal-set-continuum} (formalisation and
+figures as described here at commit
+\lean{eb0263efadc711f2734d8a27bcd1d09c3583bb1c}); the formalisation is in
+\lean{lean-kernel/} and this manuscript in \lean{paper-lean-kernel/}. Withdrawn closure-add-kernel
 results are explicitly marked as withdrawn in the repository and must not be
 used.
 
@@ -1093,9 +1108,17 @@ cd lean-kernel && lake exe cache get && lake build
 \end{lstlisting}
 A successful build, no errors and no \lean{sorry} warnings, verifies every
 theorem in Section~\ref{sec:theorems} (1736 lines, 95 theorems, both counting
-conventions and aperiodicity witnesses). Enumeration
-($N\in\{3,5,6,7\}$), corrected scan, and Wang--Landau records are in the same
-repository, withdrawn closure-add material marked withdrawn.
+conventions and aperiodicity witnesses). The entry-by-entry C-versus-exact transition-matrix comparison of
+Section~\ref{sec:validation} is reproduced from the repository root by
+\begin{lstlisting}
+python3 fix-run/code/check_c_matrix_vs_exact.py
+\end{lstlisting}
+which compiles the production C code, dumps its full transition matrix at
+$N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$, compares every entry
+against independent enumeration, and runs the withdrawn-kernel negative
+control. Enumeration ($N\in\{3,5,6,7\}$), corrected scan, and Wang--Landau
+records are in the same repository, withdrawn closure-add material marked
+withdrawn.
 
 \begin{thebibliography}{0}
 \bibitem{companion} G. Chen, ``Target-Blind Continuum Emergence in Causal Set
