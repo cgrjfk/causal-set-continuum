@@ -57,6 +57,10 @@ Main results:
    executable kernel (`execKernelQ_detailed_balance`).  The only
    non-executable ingredient isolated by the refinement is the real
    exponential inside the Hastings acceptance.
+   Approximate oracles are also covered: oracle errors within `ε`
+   perturb off-diagonal entries by at most `ε / 2` and every entry by
+   at most `ε` (`execKernelQ_approx_offdiag`, `execKernelQ_approx`;
+   the diagonal, fed by both branches, is the worst case).
 -/
 
 open Finset
@@ -2070,6 +2074,409 @@ theorem execKernelQ_detailed_balance {e f : ExecState N}
     execKernelQ_cast_eq_kernelNatP S β hf accAddF accRemF hAddF hRemF
       (execAbsState e he) rfl]
   exact kernelNatP_detailed_balance S β _ _
+
+
+/-- Branch-weight bound: a fair-coin branch proposing uniformly from a
+finset `A` transmits at most half of a uniform per-move error `ε` into
+any single matrix entry (or into the branch's accepted mass). -/
+theorem abs_branch_weighted_sum_le {ι : Type*} (A : Finset ι)
+    (δ ind : ι → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
+    (hδ : ∀ p ∈ A, |δ p| ≤ ε) (hind : ∀ p ∈ A, |ind p| ≤ 1) :
+    |∑ p ∈ A, (1 / 2) / (A.card : ℝ) * δ p * ind p| ≤ ε / 2 := by
+  have hw : 0 ≤ (1 / 2) / (A.card : ℝ) := by positivity
+  calc |∑ p ∈ A, (1 / 2) / (A.card : ℝ) * δ p * ind p|
+      ≤ ∑ p ∈ A, |(1 / 2) / (A.card : ℝ) * δ p * ind p| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _p ∈ A, (1 / 2) / (A.card : ℝ) * ε := by
+        apply Finset.sum_le_sum
+        intro p hp
+        calc |(1 / 2) / (A.card : ℝ) * δ p * ind p|
+            = (1 / 2) / (A.card : ℝ) * |δ p| * |ind p| := by
+              rw [abs_mul, abs_mul, abs_of_nonneg hw]
+          _ ≤ (1 / 2) / (A.card : ℝ) * ε * 1 :=
+              mul_le_mul (mul_le_mul_of_nonneg_left (hδ p hp) hw)
+                (hind p hp) (abs_nonneg _) (mul_nonneg hw hε)
+          _ = (1 / 2) / (A.card : ℝ) * ε := by ring
+    _ ≤ ε / 2 := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+        by_cases hc : A.card = 0
+        · simp only [hc, Nat.cast_zero, zero_mul]
+          linarith
+        · have hc' : (A.card : ℝ) ≠ 0 := by exact_mod_cast hc
+          have h : (A.card : ℝ) * ((1 / 2) / (A.card : ℝ) * ε) = ε / 2 := by
+            field_simp
+            ring
+          rw [h]
+
+/-- Oracle approximation, accepted mass: if every acceptance oracle
+value is within `ε` of the exact Hastings acceptance, the executable
+accepted mass is within `ε` of the abstract one (`ε / 2` from each of
+the two branches). -/
+theorem execAcceptedMassQ_approx {e : ExecState N}
+    (he : execValidB e = true)
+    (accAdd accRem : Fin N × Fin N → ℚ) {ε : ℝ} (hε : 0 ≤ ε)
+    (hAdd : ∀ p ∈ execAddablePairs e,
+      |(accAdd p : ℝ) - acceptAddNat S β (execRel e) p.1 p.2| ≤ ε)
+    (hRem : ∀ p ∈ execCoverPairs e,
+      |(accRem p : ℝ) - acceptRemoveNat S β (execRel e) p.1 p.2| ≤ ε) :
+    |((execAcceptedMassQ e accAdd accRem : ℚ) : ℝ) -
+      acceptedMassNat S β (execAbsState e he)| ≤ ε := by
+  have hA : |(∑ p ∈ natAddablePairs (execRel e),
+        (1 / 2) / (naCountNat (execRel e) : ℝ) * (accAdd p : ℝ)) -
+      ∑ p ∈ natAddablePairs (execRel e),
+        (1 / 2) / (naCountNat (execRel e) : ℝ) *
+          acceptAddNat S β (execRel e) p.1 p.2| ≤ ε / 2 := by
+    have h := abs_branch_weighted_sum_le (natAddablePairs (execRel e))
+      (fun p => (accAdd p : ℝ) - acceptAddNat S β (execRel e) p.1 p.2)
+      (fun _ => 1) hε
+      (fun p hp => hAdd p (by rw [execAddablePairs_eq]; exact hp))
+      (fun p _ => by simp)
+    refine h.trans_eq' ?_
+    congr 1
+    rw [← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro p _
+    unfold naCountNat
+    ring
+  have hR : |(∑ p ∈ natCoverPairs (execRel e),
+        (1 / 2) / (coverCountNat (execRel e) : ℝ) * (accRem p : ℝ)) -
+      ∑ p ∈ natCoverPairs (execRel e),
+        (1 / 2) / (coverCountNat (execRel e) : ℝ) *
+          acceptRemoveNat S β (execRel e) p.1 p.2| ≤ ε / 2 := by
+    have h := abs_branch_weighted_sum_le (natCoverPairs (execRel e))
+      (fun p => (accRem p : ℝ) - acceptRemoveNat S β (execRel e) p.1 p.2)
+      (fun _ => 1) hε
+      (fun p hp => hRem p (by rw [execCoverPairs_eq]; exact hp))
+      (fun p _ => by simp)
+    refine h.trans_eq' ?_
+    congr 1
+    rw [← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro p _
+    unfold coverCountNat
+    ring
+  unfold execAcceptedMassQ acceptedMassNat
+  simp only [execAbsState]
+  rw [execAddablePairs_eq, execCoverPairs_eq]
+  push_cast
+  simp only [naExec_eq, coverExec_eq]
+  calc |(∑ p ∈ natAddablePairs (execRel e),
+          (1 / 2) / (naCountNat (execRel e) : ℝ) * (accAdd p : ℝ) +
+        ∑ p ∈ natCoverPairs (execRel e),
+          (1 / 2) / (coverCountNat (execRel e) : ℝ) * (accRem p : ℝ)) -
+      ((∑ p ∈ natAddablePairs (execRel e),
+          (1 / 2) / (naCountNat (execRel e) : ℝ) *
+            acceptAddNat S β (execRel e) p.1 p.2) +
+        ∑ p ∈ natCoverPairs (execRel e),
+          (1 / 2) / (coverCountNat (execRel e) : ℝ) *
+            acceptRemoveNat S β (execRel e) p.1 p.2)|
+      ≤ |(∑ p ∈ natAddablePairs (execRel e),
+            (1 / 2) / (naCountNat (execRel e) : ℝ) * (accAdd p : ℝ)) -
+          ∑ p ∈ natAddablePairs (execRel e),
+            (1 / 2) / (naCountNat (execRel e) : ℝ) *
+              acceptAddNat S β (execRel e) p.1 p.2| +
+        |(∑ p ∈ natCoverPairs (execRel e),
+            (1 / 2) / (coverCountNat (execRel e) : ℝ) * (accRem p : ℝ)) -
+          ∑ p ∈ natCoverPairs (execRel e),
+            (1 / 2) / (coverCountNat (execRel e) : ℝ) *
+              acceptRemoveNat S β (execRel e) p.1 p.2| := by
+        have h := abs_add_le
+          ((∑ p ∈ natAddablePairs (execRel e),
+              (1 / 2) / (naCountNat (execRel e) : ℝ) * (accAdd p : ℝ)) -
+            ∑ p ∈ natAddablePairs (execRel e),
+              (1 / 2) / (naCountNat (execRel e) : ℝ) *
+                acceptAddNat S β (execRel e) p.1 p.2)
+          ((∑ p ∈ natCoverPairs (execRel e),
+              (1 / 2) / (coverCountNat (execRel e) : ℝ) * (accRem p : ℝ)) -
+            ∑ p ∈ natCoverPairs (execRel e),
+              (1 / 2) / (coverCountNat (execRel e) : ℝ) *
+                acceptRemoveNat S β (execRel e) p.1 p.2)
+        refine h.trans_eq' ?_
+        congr 1
+        ring
+    _ ≤ ε / 2 + ε / 2 := add_le_add hA hR
+    _ = ε := by ring
+
+/-- Oracle approximation, add flow: within `ε / 2` entry by entry. -/
+theorem execAddFlow_approx {e f : ExecState N}
+    (he : execValidB e = true)
+    (accAdd : Fin N × Fin N → ℚ) {ε : ℝ} (hε : 0 ≤ ε)
+    (hAdd : ∀ p ∈ execAddablePairs e,
+      |(accAdd p : ℝ) - acceptAddNat S β (execRel e) p.1 p.2| ≤ ε)
+    (y : NatPosetState N) (hy : execRel f = y.1) :
+    |(∑ p ∈ execAddablePairs e, (1 / 2) / (naExec e : ℝ) *
+        (accAdd p : ℝ) * (if insert p e = f then 1 else 0)) -
+      addFlowNat S β (execAbsState e he) y| ≤ ε / 2 := by
+  have h := abs_branch_weighted_sum_le (natAddablePairs (execRel e))
+    (fun p => (accAdd p : ℝ) - acceptAddNat S β (execRel e) p.1 p.2)
+    (fun p => if insertRel (execRel e) p.1 p.2 = y.1 then 1 else 0) hε
+    (fun p hp => hAdd p (by rw [execAddablePairs_eq]; exact hp))
+    (fun p _ => by dsimp only; split_ifs <;> simp)
+  refine h.trans_eq' ?_
+  congr 1
+  unfold addFlowNat
+  simp only [execAbsState]
+  rw [execAddablePairs_eq]
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro p _
+  rw [naExec_eq]
+  unfold naCountNat
+  by_cases hins : insert p e = f
+  · have h2 : insertRel (execRel e) p.1 p.2 = y.1 := by
+      rw [← execRel_insert, hins, hy]
+    simp [hins, h2]
+    ring
+  · have h2 : insertRel (execRel e) p.1 p.2 ≠ y.1 := by
+      intro h2
+      apply hins
+      apply execState_ext_of_execRel_eq
+      rw [execRel_insert, h2, hy]
+    simp [hins, h2]
+
+/-- Oracle approximation, remove flow: within `ε / 2` entry by entry. -/
+theorem execRemoveFlow_approx {e f : ExecState N}
+    (he : execValidB e = true)
+    (accRem : Fin N × Fin N → ℚ) {ε : ℝ} (hε : 0 ≤ ε)
+    (hRem : ∀ p ∈ execCoverPairs e,
+      |(accRem p : ℝ) - acceptRemoveNat S β (execRel e) p.1 p.2| ≤ ε)
+    (y : NatPosetState N) (hy : execRel f = y.1) :
+    |(∑ p ∈ execCoverPairs e, (1 / 2) / (coverExec e : ℝ) *
+        (accRem p : ℝ) * (if e.erase p = f then 1 else 0)) -
+      removeFlowNat S β (execAbsState e he) y| ≤ ε / 2 := by
+  have h := abs_branch_weighted_sum_le (natCoverPairs (execRel e))
+    (fun p => (accRem p : ℝ) - acceptRemoveNat S β (execRel e) p.1 p.2)
+    (fun p => if removeRel (execRel e) p.1 p.2 = y.1 then 1 else 0) hε
+    (fun p hp => hRem p (by rw [execCoverPairs_eq]; exact hp))
+    (fun p _ => by dsimp only; split_ifs <;> simp)
+  refine h.trans_eq' ?_
+  congr 1
+  unfold removeFlowNat
+  simp only [execAbsState]
+  rw [execCoverPairs_eq]
+  rw [← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro p _
+  rw [coverExec_eq]
+  unfold coverCountNat
+  by_cases her : e.erase p = f
+  · have h2 : removeRel (execRel e) p.1 p.2 = y.1 := by
+      rw [← execRel_erase, her, hy]
+    simp [her, h2]
+    ring
+  · have h2 : removeRel (execRel e) p.1 p.2 ≠ y.1 := by
+      intro h2
+      apply her
+      apply execState_ext_of_execRel_eq
+      rw [execRel_erase, h2, hy]
+    simp [her, h2]
+
+
+/-- Cast decomposition of the executable kernel into add flow, remove
+flow and rejection diagonal, in `ℝ`. -/
+theorem execKernelQ_cast_decomp (e f : ExecState N)
+    (accAdd accRem : Fin N × Fin N → ℚ) :
+    ((execKernelQ e accAdd accRem f : ℚ) : ℝ) =
+      (∑ p ∈ execAddablePairs e, (1 / 2) / (naExec e : ℝ) *
+          (accAdd p : ℝ) * (if insert p e = f then 1 else 0)) +
+        (∑ p ∈ execCoverPairs e, (1 / 2) / (coverExec e : ℝ) *
+          (accRem p : ℝ) * (if e.erase p = f then 1 else 0)) +
+        (if f = e then
+          1 - ((execAcceptedMassQ e accAdd accRem : ℚ) : ℝ) else 0) := by
+  unfold execKernelQ
+  push_cast
+  refine congrArg₂ (· + ·) (congrArg₂ (· + ·) ?_ ?_) ?_
+  · apply Finset.sum_congr rfl
+    intro p _
+    split <;> simp
+  · apply Finset.sum_congr rfl
+    intro p _
+    split <;> simp
+  · split <;> simp
+
+
+/-- Oracle approximation, off-diagonal entries: if every acceptance
+oracle value is within `ε` of the exact Hastings acceptance, every
+off-diagonal entry of the executable kernel is within `ε / 2` of
+`kernelNatP`.  Only one branch can reach an off-diagonal state (an add
+successor has one more relation, a remove successor one fewer), and a
+branch transmits at most half the oracle error. -/
+theorem execKernelQ_approx_offdiag {e f : ExecState N}
+    (he : execValidB e = true)
+    (accAdd accRem : Fin N × Fin N → ℚ) {ε : ℝ} (hε : 0 ≤ ε)
+    (hAdd : ∀ p ∈ execAddablePairs e,
+      |(accAdd p : ℝ) - acceptAddNat S β (execRel e) p.1 p.2| ≤ ε)
+    (hRem : ∀ p ∈ execCoverPairs e,
+      |(accRem p : ℝ) - acceptRemoveNat S β (execRel e) p.1 p.2| ≤ ε)
+    (y : NatPosetState N) (hy : execRel f = y.1) (hf : f ≠ e) :
+    |((execKernelQ e accAdd accRem f : ℚ) : ℝ) -
+      kernelNatP S β (execAbsState e he) y| ≤ ε / 2 := by
+  have hyx : y ≠ execAbsState e he := by
+    intro h
+    apply hf
+    apply execState_ext_of_execRel_eq
+    rw [hy, h]
+    rfl
+  have hA := execAddFlow_approx S β he accAdd hε hAdd y hy
+  have hR := execRemoveFlow_approx S β he accRem hε hRem y hy
+  rw [execKernelQ_cast_decomp]
+  unfold kernelNatP
+  rw [if_neg hf, if_neg hyx]
+  by_cases hex : ∃ p ∈ execAddablePairs e, insert p e = f
+  · -- Add branch reaches `f`; remove branch cannot.
+    obtain ⟨p, hp, hpf⟩ := hex
+    have hpnot : p ∉ e := by
+      have hadd : Addable (execRel e) p.1 p.2 :=
+        (mem_natAddablePairs.mp (by rwa [execAddablePairs_eq] at hp)).1
+      exact fun h => hadd.2.1 (by simpa [execRel] using h)
+    have herase : ∀ q ∈ execCoverPairs e, e.erase q ≠ f := by
+      intro q hq h
+      have hqe : q ∈ e := by
+        have hcov : Cover (execRel e) q.1 q.2 :=
+          (mem_natCoverPairs.mp (by rwa [execCoverPairs_eq] at hq)).1
+        simpa [execRel] using hcov.1
+      have hcard : (e.erase q).card = f.card := by rw [h]
+      rw [Finset.card_erase_of_mem hqe, ← hpf,
+        Finset.card_insert_of_not_mem hpnot] at hcard
+      omega
+    have hR0 : (∑ q ∈ execCoverPairs e, (1 / 2) / (coverExec e : ℝ) *
+        (accRem q : ℝ) * (if e.erase q = f then 1 else 0)) = 0 := by
+      apply Finset.sum_eq_zero
+      intro q hq
+      rw [if_neg (herase q hq)]
+      ring
+    have hR0' : removeFlowNat S β (execAbsState e he) y = 0 := by
+      unfold removeFlowNat
+      apply Finset.sum_eq_zero
+      intro q hq
+      have hq' : q ∈ execCoverPairs e := by
+        rw [execCoverPairs_eq]; exact hq
+      have hne : removeRel (execAbsState e he).1 q.1 q.2 ≠ y.1 := by
+        intro h2
+        apply herase q hq'
+        apply execState_ext_of_execRel_eq
+        rw [execRel_erase]
+        exact h2.trans hy.symm
+      rw [if_neg hne]
+      ring
+    simp only [hR0, hR0', add_zero, zero_add]
+    exact hA
+  · -- Add branch cannot reach `f`; only the remove branch contributes.
+    have hA0 : (∑ p ∈ execAddablePairs e, (1 / 2) / (naExec e : ℝ) *
+        (accAdd p : ℝ) * (if insert p e = f then 1 else 0)) = 0 := by
+      apply Finset.sum_eq_zero
+      intro p hp
+      rw [if_neg (fun h => hex ⟨p, hp, h⟩)]
+      ring
+    have hA0' : addFlowNat S β (execAbsState e he) y = 0 := by
+      unfold addFlowNat
+      apply Finset.sum_eq_zero
+      intro p hp
+      have hp' : p ∈ execAddablePairs e := by
+        rw [execAddablePairs_eq]; exact hp
+      have hne : insertRel (execAbsState e he).1 p.1 p.2 ≠ y.1 := by
+        intro h2
+        apply hex
+        refine ⟨p, hp', ?_⟩
+        apply execState_ext_of_execRel_eq
+        rw [execRel_insert]
+        exact h2.trans hy.symm
+      rw [if_neg hne]
+      ring
+    simp only [hA0, hA0', zero_add, add_zero]
+    exact hR
+
+/-- Oracle approximation, all entries: if every acceptance oracle value
+is within `ε` of the exact Hastings acceptance, every entry of the
+executable kernel is within `ε` of `kernelNatP`.  The diagonal is the
+worst case: both branches feed the rejection mass, contributing
+`ε / 2` each; off-diagonal entries are within `ε / 2`
+(`execKernelQ_approx_offdiag`).  In particular floating-point
+acceptance errors of size `ε` perturb matrix entries by at most `ε`,
+with no amplification. -/
+theorem execKernelQ_approx {e f : ExecState N}
+    (he : execValidB e = true)
+    (accAdd accRem : Fin N × Fin N → ℚ) {ε : ℝ} (hε : 0 ≤ ε)
+    (hAdd : ∀ p ∈ execAddablePairs e,
+      |(accAdd p : ℝ) - acceptAddNat S β (execRel e) p.1 p.2| ≤ ε)
+    (hRem : ∀ p ∈ execCoverPairs e,
+      |(accRem p : ℝ) - acceptRemoveNat S β (execRel e) p.1 p.2| ≤ ε)
+    (y : NatPosetState N) (hy : execRel f = y.1) :
+    |((execKernelQ e accAdd accRem f : ℚ) : ℝ) -
+      kernelNatP S β (execAbsState e he) y| ≤ ε := by
+  by_cases hf : f = e
+  · have hf' : e = f := hf.symm
+    subst hf'
+    have hyx : y = execAbsState e he := by
+      apply Subtype.ext
+      show y.1 = execRel e
+      rw [← hy]
+    have hM := execAcceptedMassQ_approx S β he accAdd accRem hε hAdd hRem
+    have hA0 : (∑ p ∈ execAddablePairs e, (1 / 2) / (naExec e : ℝ) *
+        (accAdd p : ℝ) * (if insert p e = e then 1 else 0)) = 0 := by
+      apply Finset.sum_eq_zero
+      intro p hp
+      have hpnot : p ∉ e := by
+        have hadd : Addable (execRel e) p.1 p.2 :=
+          (mem_natAddablePairs.mp (by rwa [execAddablePairs_eq] at hp)).1
+        exact fun h => hadd.2.1 (by simpa [execRel] using h)
+      rw [if_neg (fun h => hpnot (by rw [← h]; exact Finset.mem_insert_self p e))]
+      ring
+    have hR0 : (∑ q ∈ execCoverPairs e, (1 / 2) / (coverExec e : ℝ) *
+        (accRem q : ℝ) * (if e.erase q = e then 1 else 0)) = 0 := by
+      apply Finset.sum_eq_zero
+      intro q hq
+      have hqe : q ∈ e := by
+        have hcov : Cover (execRel e) q.1 q.2 :=
+          (mem_natCoverPairs.mp (by rwa [execCoverPairs_eq] at hq)).1
+        simpa [execRel] using hcov.1
+      rw [if_neg (fun h => (Finset.not_mem_erase q e) (by rw [h]; exact hqe))]
+      ring
+    have hA0' : addFlowNat S β (execAbsState e he) y = 0 := by
+      unfold addFlowNat
+      apply Finset.sum_eq_zero
+      intro p hp
+      have hadd : Addable (execAbsState e he).1 p.1 p.2 :=
+        (mem_natAddablePairs.mp hp).1
+      have hne : insertRel (execAbsState e he).1 p.1 p.2 ≠ y.1 := by
+        intro h2
+        apply hadd.2.1
+        have h3 : insertRel (execAbsState e he).1 p.1 p.2 p.1 p.2 :=
+          Or.inr ⟨rfl, rfl⟩
+        rw [h2, hyx] at h3
+        exact h3
+      rw [if_neg hne]
+      ring
+    have hR0' : removeFlowNat S β (execAbsState e he) y = 0 := by
+      unfold removeFlowNat
+      apply Finset.sum_eq_zero
+      intro q hq
+      have hcov : Cover (execAbsState e he).1 q.1 q.2 :=
+        (mem_natCoverPairs.mp hq).1
+      have hne : removeRel (execAbsState e he).1 q.1 q.2 ≠ y.1 := by
+        intro h2
+        have h3 : (execAbsState e he).1 q.1 q.2 := hcov.1
+        rw [← hyx, ← h2] at h3
+        exact h3.2 ⟨rfl, rfl⟩
+      rw [if_neg hne]
+      ring
+    rw [execKernelQ_cast_decomp]
+    unfold kernelNatP
+    rw [if_pos rfl, if_pos hyx, hA0, hR0, hA0', hR0']
+    simp only [zero_add]
+    have h : |(1 - ((execAcceptedMassQ e accAdd accRem : ℚ) : ℝ)) -
+        (1 - acceptedMassNat S β (execAbsState e he))| =
+        |((execAcceptedMassQ e accAdd accRem : ℚ) : ℝ) -
+          acceptedMassNat S β (execAbsState e he)| := by
+      rw [show (1 - ((execAcceptedMassQ e accAdd accRem : ℚ) : ℝ)) -
+          (1 - acceptedMassNat S β (execAbsState e he)) =
+          -(((execAcceptedMassQ e accAdd accRem : ℚ) : ℝ) -
+            acceptedMassNat S β (execAbsState e he)) by ring, abs_neg]
+    rw [h]
+    exact hM
+  · have h := execKernelQ_approx_offdiag S β he accAdd accRem hε hAdd hRem
+      y hy hf
+    linarith
 
 /- Executable sanity checks, evaluated at build time. -/
 /-- info: 3 -/

@@ -107,4 +107,4 @@ Build-time `#eval` sanity checks are included (empty state at `N = 3`:
 `naExec = 3`; a 3-chain: `coverExec = 2`; unit-oracle kernel entry
 `1 / 6`).
 
-No `sorry` (2089 lines, 115 theorems in `CausalSet/Kernel.lean`). Not submitted anywhere; local verification artifact.
+No `sorry` (2496 lines, 122 theorems in `CausalSet/Kernel.lean`). Not submitted anywhere; local verification artifact.
