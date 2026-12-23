@@ -1,0 +1,92 @@
+name: Lean CI
+
+# Publicly verify that the Lean formalisation in lean-kernel/ compiles
+# from a clean checkout with the pinned toolchain (lean-toolchain:
+# leanprover/lean4:v4.15.0, Mathlib v4.15.0 via lake-manifest.json),
+# contains no sorry/admit, and that the main theorems depend only on
+# the standard axioms (propext, Classical.choice, Quot.sound).
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "lean-kernel/**"
+      - ".github/workflows/lean.yml"
+  pull_request:
+    paths:
+      - "lean-kernel/**"
+      - ".github/workflows/lean.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: lake build (lean-kernel)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for sorry / admit / custom axioms
+        run: |
+          if grep -rnE '\b(sorry|admit)\b' lean-kernel/CausalSet.lean lean-kernel/CausalSet/; then
+            echo "::error::sorry/admit found in Lean sources"
+            exit 1
+          fi
+          if grep -rnE '^axiom[[:space:]]' lean-kernel/CausalSet.lean lean-kernel/CausalSet/; then
+            echo "::error::custom axiom declaration found in Lean sources"
+            exit 1
+          fi
+          echo "No sorry/admit/custom axioms in Lean sources."
+
+      - name: Install elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache .lake (dependencies + Mathlib oleans)
+        uses: actions/cache@v4
+        with:
+          path: lean-kernel/.lake
+          key: ${{ runner.os }}-lean-${{ hashFiles('lean-kernel/lean-toolchain', 'lean-kernel/lake-manifest.json') }}
+          restore-keys: |
+            ${{ runner.os }}-lean-
+
+      - name: Install pinned toolchain and fetch Mathlib cache
+        working-directory: lean-kernel
+        run: |
+          elan toolchain install "$(cat lean-toolchain)"
+          lake --version
+          lean --version
+          lake exe cache get
+
+      - name: Build
+        working-directory: lean-kernel
+        run: lake build
+
+      - name: Check axioms of main theorems
+        working-directory: lean-kernel
+        run: |
+          cat > /tmp/AxiomCheck.lean <<'EOF'
+          import CausalSet
+          #print axioms kernelP_detailed_balance
+          #print axioms kernelNatP_detailed_balance
+          #print axioms connected
+          #print axioms connected_nat
+          #print axioms execKernelQ_cast_eq_kernelNatP
+          #print axioms execKernelQ_approx_offdiag
+          #print axioms execKernelQ_approx
+          EOF
+          lake env lean /tmp/AxiomCheck.lean | tee /tmp/axioms.txt
+          if grep -qE 'sorryAx|Lean\.ofReduceBool' /tmp/axioms.txt; then
+            echo "::error::main theorems depend on sorryAx or native_decide axioms"
+            exit 1
+          fi
+          echo "Main theorems depend only on standard axioms."
