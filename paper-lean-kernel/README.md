@@ -1,8 +1,6 @@
-# Machine-Checked Detailed Balance for a Causal-Set MCMC Kernel
+# Proving the Sampler Correct: Machine-Checked Detailed Balance for a Causal-Set MCMC Kernel
 
-Draft manuscript: *Machine-Checked Detailed Balance for a Causal-Set
-Markov Chain Monte Carlo Kernel: Lean 4 Formalisation of the Complete
-Addable/Remove-Cover Transition Matrix* (20 pages, Springer `sn-jnl`
+Draft manuscript: *Proving the Sampler Correct: Machine-Checked Detailed Balance for a Causal-Set Markov Chain Monte Carlo Kernel in Lean 4* (20 pages, Springer `sn-jnl`
 template, `sn-mathphys-num` bibliography style).
 
 - `main-lean.tex` — manuscript source. Compile with `pdflatex`

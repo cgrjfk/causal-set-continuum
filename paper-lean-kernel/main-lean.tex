@@ -29,40 +29,36 @@
   extendedchars=true,
   literate={α}{{$\alpha$}}1 {β}{{$\beta$}}1}
 \begin{document}
-\title[Machine-Checked Detailed Balance for a Causal-Set MCMC Kernel]{Machine-Checked Detailed Balance for a Causal-Set Markov Chain Monte Carlo Kernel: Lean~4 Formalisation of the Complete Addable/Remove-Cover Transition Matrix}
+\title[Machine-Checked Detailed Balance for a Causal-Set MCMC Kernel]{Proving the Sampler Correct: Machine-Checked Detailed Balance for a Causal-Set Markov Chain Monte Carlo Kernel in Lean~4}
 \author*[1]{\fnm{Guorui} \sur{Chen}}
 \email{hjk256379@gmail.com}
 \affil[1]{\orgname{Independent Researcher}, \orgaddress{\city{Shandong}, \country{China}}}
-\abstract{Monte Carlo studies of causal sets stand or fall with sampler correctness,
-yet correctness is usually supported by tests rather than proof. We report a
-Lean~4 formalisation (1736 lines, 95 theorems, no \lean{sorry}; Lean~4.15.0
-with Mathlib~v4.15.0) of the complete transition matrix of an
-addable/remove-cover Metropolis--Hastings kernel for finite causal sets with
-target weight $\pi(R)\propto\exp(\beta S(R))$ for arbitrary action $S$ and
-$\beta$, in two counting conventions: ordered pairs on a general finite type,
-and the naturally labelled convention on $\mathrm{Fin}\,N$ (addable pairs
-counted only for $i<j$; matrix \lean{kernelNatP}). For both full kernels,
-including rejection self-loop mass and empty-branch boundary cases, we prove
-structural reversibility, move-graph connectivity, entrywise nonnegativity and
-row-stochasticity with Hastings counts bound to the actual addable/cover
-finset cardinalities, full-matrix detailed balance, stationarity of the
-normalised target, and positivity on every move-graph edge, hence
-irreducibility. We also formalise aperiodicity witnesses
-(\lean{kernelP\_aperiodic\_witness},
-\lean{kernelNatP\_aperiodic\_witness}): every cover-free state has self-loop
-probability at least $1/2$. The work was motivated by a concrete failure: an
-earlier closure-add kernel violated detailed balance because multi-relation
-closure additions have no single-cover-deletion reverse, biasing the
-stationary ordering fraction at $N=7$, $\beta=0$ from $0.423$ to $0.752$; all
-dynamical results obtained with it were withdrawn and are disclosed here.
-Exact enumeration at $N\in\{3,5,6,7\}$ (96\,428 states at $N=7$) cross-checks
-the corrected kernel to a maximum detailed-balance residual of
-$4.1\times10^{-20}$, and a condensed corrected-kernel scan with a
-Wang--Landau estimate ($\beta_c\approx0.166\pm0.004$ at $N=64$, indicative
-only) shows a provably correct kernel can still fail to equilibrate:
-correctness and mixing are separate obligations. The production C code,
-convergence rates/mixing, and the choice of measure and BDG action lie
-explicitly outside the formalised statement.}
+\abstract{Monte Carlo studies of causal sets stand or fall with sampler
+correctness, yet correctness is usually supported by tests rather than proof
+--- and tests can pass for the wrong kernel. We report a Lean~4 formalisation
+(1736 lines, 95 theorems, no \lean{sorry}; pinned Lean~4.15.0/Mathlib~v4.15.0)
+of the \emph{complete} transition matrix of an addable/remove-cover
+Metropolis--Hastings kernel for finite causal sets, with target
+$\pi(R)\propto\exp(\beta S(R))$ for arbitrary action $S$ and $\beta$, in both
+the ordered-pair convention and the naturally labelled $\mathrm{Fin}\,N$
+convention used in production ($i<j$ only).
+Including rejection self-loop mass and empty-branch boundaries, we prove
+structural reversibility, connectivity, row-stochasticity with Hastings
+counts bound to the actual addable/cover cardinalities, full-matrix detailed
+balance, stationarity of the normalised target, irreducibility, and
+aperiodicity witnesses (cover-free self-loop probability $\ge1/2$). The work
+was motivated by a disclosed failure: an earlier closure-add kernel violated
+detailed balance, biasing the stationary ordering fraction at $N=7$,
+$\beta=0$ from $0.423$ to $0.752$; all dynamical results obtained with it were
+withdrawn. Exact enumeration ($N\in\{3,5,6,7\}$; 96\,428 states at $N=7$)
+cross-checks the corrected kernel to a maximum detailed-balance residual of
+$4.1\times10^{-20}$, while a condensed scan with an indicative Wang--Landau
+estimate ($\beta_c\approx0.166\pm0.004$, $N=64$) shows that a provably correct
+kernel can still fail to equilibrate: correctness and mixing are separate
+obligations. Production C code, convergence rates, and measure/action choice
+lie explicitly outside the formalised statement. As a reusable protocol --- prove the kernel, enumerate the formulas, compare
+the code, diagnose the mixing --- it transfers to other discrete-ensemble
+samplers.}
 \keywords{causal set theory, Markov chain Monte Carlo, detailed balance, formal verification, Lean 4, Metropolis--Hastings, exact enumeration}
 \pacs[Physics Subject Classification]{04.60.-m, 02.70.Uu, 05.10.Ln}
 \maketitle
@@ -82,7 +78,9 @@ Chains can agree with each other, acceptance rates can look healthy, and
 self-consistency checks can pass, while all of them describe the stationary
 distribution of a different kernel than the one intended.
 
-This paper is about closing that specific gap with a machine-checked proof,
+This paper closes that specific gap with a machine-checked proof --- a
+methodological contribution in the spirit of this journal's remit for
+computational methods, protocols, and reproducible validation ---
 after experiencing the failure mode directly. An earlier draft of the
 author's causal-set programme, retained in a public repository, sampled with
 a \emph{closure-add} kernel: pick an incomparable pair uniformly, add its full
@@ -101,7 +99,8 @@ question: \emph{can the corrected sampler itself be proved correct, as a
 complete transition matrix, in a proof assistant---and what exactly does such
 a proof not cover?}
 
-Our answer is a Lean~4 \cite{lean4} formalisation, using Mathlib
+Our answer, and the contribution of this paper, is a Lean~4 \cite{lean4}
+formalisation, using Mathlib
 \cite{mathlib}, of the corrected addable/remove-cover kernel, in both the
 general ordered-pair convention and the naturally labelled
 $\mathrm{Fin}\,N$, $i<j$ counting convention used in production, together
@@ -159,7 +158,10 @@ measure/BDG-action choice are not (Section~\ref{sec:gaps}).
 \end{enumerate}
 
 \subsection{Scope}
-This is a methodology paper about sampler correctness. It makes no claim
+This is a methodology paper about sampler correctness, addressed to readers
+who run or referee discrete-ensemble Monte Carlo: its claim is not a new
+physical result but a stronger, checkable standard for one component every
+such study depends on. It makes no claim
 about continuum emergence, phase structure, transition order, or Einstein
 dynamics; Section~\ref{sec:illustration} is a condensed illustration from the
 companion study \cite{companion}. Conversely, no companion physics conclusion
@@ -864,8 +866,10 @@ $4.1\times10^{-20}$, while the condensed scan shows equilibration still
 undemonstrated, with only an indicative Wang--Landau shoulder
 $\beta_c\approx0.166\pm0.004$ ($N=64$). Remaining gaps---production C code,
 convergence rates/mixing, measure and BDG-action choice---are open work, not
-absorbed into the claim. Prove the kernel, enumerate the formulas, compare
-the code, diagnose the mixing, and report each layer separately.
+absorbed into the claim. The transferable lesson is procedural: prove the
+kernel, enumerate the formulas, compare the code, diagnose the mixing, and
+report each layer separately. Self-consistency is not correctness; where a
+kernel can be proved, it should be.
 
 \section*{Statements and Declarations}
 \textbf{Funding.} No funding was received for conducting this study.
