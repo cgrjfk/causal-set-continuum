@@ -50,6 +50,13 @@ Main results:
    same full-matrix detailed balance, stationarity, connectivity,
    edge positivity and aperiodicity witness (`kernelNatP_*`,
    `connected_nat`).
+7. An executable kernel (`execKernelQ` on finite sets of related pairs,
+   rational transition probabilities given acceptance oracles) with a
+   proved refinement to `kernelNatP`
+   (`execKernelQ_cast_eq_kernelNatP`), hence detailed balance for the
+   executable kernel (`execKernelQ_detailed_balance`).  The only
+   non-executable ingredient isolated by the refinement is the real
+   exponential inside the Hastings acceptance.
 -/
 
 open Finset
@@ -1732,5 +1739,351 @@ theorem kernelNatP_aperiodic_witness :
 
 end NaturalLabelling
 
+/-! ## Executable kernel and refinement to `kernelNatP`
+
+The abstract naturally labelled kernel `kernelNatP` is noncomputable:
+relations are proposition-valued and its pair finsets are formed by
+classical filtering.  This section closes most of that gap with an
+executable kernel and a proved refinement (equivalence) to `kernelNatP`.
+
+* An executable state is the finite set of related pairs
+  (`ExecState N = Finset (Fin N × Fin N)`), with abstraction
+  `execRel e i j := (i, j) ∈ e`.
+* Addable/cover tests, move enumeration, counts, validity checking and
+  successor construction (`insert`/`erase`) are plain computable
+  definitions: no classical choice, no `noncomputable`.
+* Transition probabilities are rational (`execKernelQ`), parametrised by
+  acceptance oracles `accAdd accRem : Fin N × Fin N → ℚ`.  The only
+  non-executable ingredient of the abstract kernel is thereby isolated:
+  the real exponential inside the Hastings acceptance.  Everything else
+  -- branch coin weights, uniform-within-branch proposal weights
+  `(1/2)/na`, `(1/2)/L`, counts, successors, rejection self-loop and
+  empty-branch boundaries -- is computed exactly in `ℚ`.
+* `execKernelQ_cast_eq_kernelNatP`: whenever the oracles agree (after
+  coercion to `ℝ`) with the abstract Hastings acceptances, the rational
+  executable kernel, coerced to `ℝ`, *equals* `kernelNatP` entry by
+  entry.  Hence detailed balance transfers to the executable kernel
+  (`execKernelQ_detailed_balance`).
+
+What this does not do: it does not verify the production C code, its
+RNG, its floating-point `exp`, or the accept/reject draw.  It proves
+that a concrete executable transition-matrix computation refines the
+abstract kernel whose detailed balance is proved above, so the remaining
+implementation gap is exactly: acceptance-oracle values (floating-point
+`exp` in C), randomness, and C-vs-Lean code correspondence (the latter
+checked entry by entry at small `N` by enumeration, not proved). -/
+
+section Executable
+
+variable {N : ℕ}
+
+/-- Executable state: the finite set of related pairs. -/
+abbrev ExecState (N : ℕ) := Finset (Fin N × Fin N)
+
+/-- Abstraction of an executable state to a proposition-valued relation. -/
+def execRel (e : ExecState N) : Fin N → Fin N → Prop :=
+  fun i j => (i, j) ∈ e
+
+/-- Computable addable test. -/
+def execAddableB (e : ExecState N) (i j : Fin N) : Bool :=
+  decide (i ≠ j ∧ (i, j) ∉ e ∧ (j, i) ∉ e ∧
+    (∀ k, (k, i) ∈ e → (k, j) ∈ e) ∧ (∀ k, (j, k) ∈ e → (i, k) ∈ e))
+
+/-- Computable cover test. -/
+def execCoverB (e : ExecState N) (i j : Fin N) : Bool :=
+  decide ((i, j) ∈ e ∧ ∀ k, ¬ ((i, k) ∈ e ∧ (k, j) ∈ e))
+
+/-- Executable enumeration of addable pairs, `i < j` (production
+convention). -/
+def execAddablePairs (e : ExecState N) : Finset (Fin N × Fin N) :=
+  Finset.univ.filter (fun p => execAddableB e p.1 p.2 && decide (p.1 < p.2))
+
+/-- Executable enumeration of cover pairs, `i < j`. -/
+def execCoverPairs (e : ExecState N) : Finset (Fin N × Fin N) :=
+  Finset.univ.filter (fun p => execCoverB e p.1 p.2 && decide (p.1 < p.2))
+
+/-- Executable addable count `na`. -/
+def naExec (e : ExecState N) : ℕ := (execAddablePairs e).card
+
+/-- Executable cover count `L`. -/
+def coverExec (e : ExecState N) : ℕ := (execCoverPairs e).card
+
+/-- Computable validity check: natural labelling, irreflexivity,
+transitivity. -/
+def execValidB (e : ExecState N) : Bool :=
+  decide ((∀ p ∈ e, p.1 < p.2) ∧ (∀ a, (a, a) ∉ e) ∧
+    ∀ a b c, (a, b) ∈ e → (b, c) ∈ e → (a, c) ∈ e)
+
+theorem execAddableB_iff {e : ExecState N} {i j : Fin N} :
+    execAddableB e i j = true ↔ Addable (execRel e) i j := by
+  simp [execAddableB, Addable, execRel]
+
+theorem execCoverB_iff {e : ExecState N} {i j : Fin N} :
+    execCoverB e i j = true ↔ Cover (execRel e) i j := by
+  simp [execCoverB, Cover, execRel]
+
+theorem execAddablePairs_eq (e : ExecState N) :
+    execAddablePairs e = natAddablePairs (execRel e) := by
+  ext p
+  simp [execAddablePairs, mem_natAddablePairs, execAddableB_iff]
+
+theorem execCoverPairs_eq (e : ExecState N) :
+    execCoverPairs e = natCoverPairs (execRel e) := by
+  ext p
+  simp [execCoverPairs, mem_natCoverPairs, execCoverB_iff]
+
+theorem naExec_eq (e : ExecState N) :
+    naExec e = naCountNat (execRel e) := by
+  simp [naExec, naCountNat, execAddablePairs_eq]
+
+theorem coverExec_eq (e : ExecState N) :
+    coverExec e = coverCountNat (execRel e) := by
+  simp [coverExec, coverCountNat, execCoverPairs_eq]
+
+theorem execRel_insert (e : ExecState N) (p : Fin N × Fin N) :
+    execRel (insert p e) = insertRel (execRel e) p.1 p.2 := by
+  funext a b
+  apply propext
+  simp only [execRel, insertRel, Finset.mem_insert, Prod.ext_iff]
+  tauto
+
+theorem execRel_erase (e : ExecState N) (p : Fin N × Fin N) :
+    execRel (e.erase p) = removeRel (execRel e) p.1 p.2 := by
+  funext a b
+  apply propext
+  simp only [execRel, removeRel, Finset.mem_erase, ne_eq, Prod.ext_iff]
+  tauto
+
+theorem execState_ext_of_execRel_eq {e f : ExecState N}
+    (h : execRel e = execRel f) : e = f := by
+  ext p
+  have := congrFun (congrFun h p.1) p.2
+  simpa [execRel] using this
+
+theorem execValidB_iff {e : ExecState N} :
+    execValidB e = true ↔
+      IsPoset (execRel e) ∧ ∀ i j, execRel e i j → i < j := by
+  unfold execValidB IsPoset execRel
+  simp only [decide_eq_true_eq]
+  constructor
+  · rintro ⟨hnat, hirr, htrans⟩
+    exact ⟨⟨hirr, htrans⟩, fun i j hij => hnat (i, j) hij⟩
+  · rintro ⟨⟨hirr, htrans⟩, hnat⟩
+    exact ⟨fun p hp => hnat p.1 p.2 hp, hirr, htrans⟩
+
+/-- The abstract naturally labelled state of a valid executable state. -/
+def execAbsState (e : ExecState N) (h : execValidB e = true) :
+    NatPosetState N :=
+  ⟨execRel e, execValidB_iff.mp h⟩
+
+theorem execAbsState_rel (e : ExecState N) (h : execValidB e = true) :
+    (execAbsState e h).1 = execRel e := rfl
+
+/-- Every abstract naturally labelled state has an executable
+representation (constructed classically from the proposition-valued
+relation; the executable objects themselves are computable). -/
+theorem exec_repr_exists (x : NatPosetState N) :
+    ∃ e : ExecState N, execValidB e = true ∧ execRel e = x.1 := by
+  refine ⟨pairs x.1, ?_, ?_⟩
+  · rw [execValidB_iff]
+    constructor
+    · constructor
+      · intro a ha
+        exact x.2.1.1 a (by simpa [execRel, mem_pairs] using ha)
+      · intro a b c hab hbc
+        have hab' : x.1 a b := by simpa [execRel, mem_pairs] using hab
+        have hbc' : x.1 b c := by simpa [execRel, mem_pairs] using hbc
+        have := x.2.1.2 a b c hab' hbc'
+        simpa [execRel, mem_pairs] using this
+    · intro i j hij
+      exact x.2.2 i j (by simpa [execRel, mem_pairs] using hij)
+  · funext a b
+    simp [execRel, mem_pairs]
+
+/-- One executable step, given the branch coin, the proposed pair and
+the accept/reject outcome.  Randomness itself is an input, not proved. -/
+def execStep (e : ExecState N) (addBranch accept : Bool)
+    (p : Fin N × Fin N) : ExecState N :=
+  if accept then (if addBranch then insert p e else e.erase p) else e
+
+theorem execStep_reject (e : ExecState N) (addBranch : Bool)
+    (p : Fin N × Fin N) : execStep e addBranch false p = e := rfl
+
+theorem execStep_accept_add (e : ExecState N) (p : Fin N × Fin N) :
+    execStep e true true p = insert p e := rfl
+
+theorem execStep_accept_remove (e : ExecState N) (p : Fin N × Fin N) :
+    execStep e false true p = e.erase p := rfl
+
+theorem execValidB_insert_of_addable {e : ExecState N}
+    (he : execValidB e = true) {p : Fin N × Fin N}
+    (hp : p ∈ execAddablePairs e) :
+    execValidB (insert p e) = true := by
+  rw [execValidB_iff, execRel_insert]
+  have hp' : p ∈ natAddablePairs (execRel e) := by
+    rwa [execAddablePairs_eq] at hp
+  have hadd : Addable (execRel e) p.1 p.2 :=
+    (mem_natAddablePairs.mp hp').1
+  have hij : p.1 < p.2 := (mem_natAddablePairs.mp hp').2
+  have hval := execValidB_iff.mp he
+  exact insertRel_nat hval.1 hval.2 hadd hij
+
+theorem execValidB_erase_of_cover {e : ExecState N}
+    (he : execValidB e = true) {p : Fin N × Fin N}
+    (hp : p ∈ execCoverPairs e) :
+    execValidB (e.erase p) = true := by
+  rw [execValidB_iff, execRel_erase]
+  have hp' : p ∈ natCoverPairs (execRel e) := by
+    rwa [execCoverPairs_eq] at hp
+  have hcov : Cover (execRel e) p.1 p.2 :=
+    (mem_natCoverPairs.mp hp').1
+  have hval := execValidB_iff.mp he
+  exact removeRel_nat hval.1 hval.2 hcov
+
+/-- Executable accepted-move mass in `ℚ`, given acceptance oracles. -/
+def execAcceptedMassQ (e : ExecState N)
+    (accAdd accRem : Fin N × Fin N → ℚ) : ℚ :=
+  (∑ p ∈ execAddablePairs e, (1 / 2) / (naExec e : ℚ) * accAdd p) +
+    ∑ p ∈ execCoverPairs e, (1 / 2) / (coverExec e : ℚ) * accRem p
+
+/-- Executable transition kernel in `ℚ`: fair branch coin, uniform
+within-branch proposal, oracle acceptance, rejection self-loop,
+empty-branch boundaries (empty sums).  Computable given the oracles. -/
+def execKernelQ (e : ExecState N)
+    (accAdd accRem : Fin N × Fin N → ℚ) (f : ExecState N) : ℚ :=
+  (∑ p ∈ execAddablePairs e, (1 / 2) / (naExec e : ℚ) * accAdd p *
+      (if insert p e = f then 1 else 0)) +
+    (∑ p ∈ execCoverPairs e, (1 / 2) / (coverExec e : ℚ) * accRem p *
+      (if e.erase p = f then 1 else 0)) +
+    (if f = e then 1 - execAcceptedMassQ e accAdd accRem else 0)
+
+variable (S : (Fin N → Fin N → Prop) → ℝ) (β : ℝ)
+
+theorem execAcceptedMassQ_cast_eq {e : ExecState N}
+    (he : execValidB e = true)
+    (accAdd accRem : Fin N × Fin N → ℚ)
+    (hAdd : ∀ p ∈ execAddablePairs e,
+      (accAdd p : ℝ) = acceptAddNat S β (execRel e) p.1 p.2)
+    (hRem : ∀ p ∈ execCoverPairs e,
+      (accRem p : ℝ) = acceptRemoveNat S β (execRel e) p.1 p.2) :
+    ((execAcceptedMassQ e accAdd accRem : ℚ) : ℝ) =
+      acceptedMassNat S β (execAbsState e he) := by
+  unfold execAcceptedMassQ acceptedMassNat
+  simp only [execAbsState]
+  rw [execAddablePairs_eq, execCoverPairs_eq]
+  push_cast
+  refine congrArg₂ (· + ·) ?_ ?_
+  · apply Finset.sum_congr rfl
+    intro p hp
+    rw [hAdd p (by rw [execAddablePairs_eq]; exact hp), naExec_eq]
+  · apply Finset.sum_congr rfl
+    intro p hp
+    rw [hRem p (by rw [execCoverPairs_eq]; exact hp), coverExec_eq]
+
+/-- Refinement: the executable rational kernel, coerced to `ℝ`, equals
+the abstract naturally labelled kernel `kernelNatP` entry by entry,
+provided the acceptance oracles agree with the abstract Hastings
+acceptances. -/
+theorem execKernelQ_cast_eq_kernelNatP {e f : ExecState N}
+    (he : execValidB e = true)
+    (accAdd accRem : Fin N × Fin N → ℚ)
+    (hAdd : ∀ p ∈ execAddablePairs e,
+      (accAdd p : ℝ) = acceptAddNat S β (execRel e) p.1 p.2)
+    (hRem : ∀ p ∈ execCoverPairs e,
+      (accRem p : ℝ) = acceptRemoveNat S β (execRel e) p.1 p.2)
+    (y : NatPosetState N) (hy : execRel f = y.1) :
+    ((execKernelQ e accAdd accRem f : ℚ) : ℝ) =
+      kernelNatP S β (execAbsState e he) y := by
+  unfold execKernelQ kernelNatP addFlowNat removeFlowNat
+  simp only [execAbsState]
+  rw [execAddablePairs_eq, execCoverPairs_eq]
+  push_cast
+  have hdiag : (((if f = e then
+        1 - execAcceptedMassQ e accAdd accRem else 0 : ℚ)) : ℝ) =
+      (if y = execAbsState e he then
+        1 - acceptedMassNat S β (execAbsState e he) else 0) := by
+    by_cases hfe : f = e
+    · have hyx : y = execAbsState e he := by
+        apply Subtype.ext
+        show y.1 = execRel e
+        rw [← hy, hfe]
+      simp [hfe, hyx, execAcceptedMassQ_cast_eq S β he accAdd accRem hAdd hRem]
+    · have hyx : y ≠ execAbsState e he := by
+        intro h
+        apply hfe
+        apply execState_ext_of_execRel_eq
+        rw [hy, h]
+        rfl
+      simp [hfe, hyx]
+  rw [hdiag]
+  refine congrArg₂ (· + ·) ?_ rfl
+  refine congrArg₂ (· + ·) ?_ ?_
+  · apply Finset.sum_congr rfl
+    intro p hp
+    have hp' : p ∈ execAddablePairs e := by
+      rw [execAddablePairs_eq]; exact hp
+    rw [hAdd p hp', naExec_eq]
+    by_cases h : insert p e = f
+    · have h2 : insertRel (execRel e) p.1 p.2 = y.1 := by
+        rw [← execRel_insert, h, hy]
+      simp [h, h2]
+    · have h2 : insertRel (execRel e) p.1 p.2 ≠ y.1 := by
+        intro h2
+        apply h
+        apply execState_ext_of_execRel_eq
+        rw [execRel_insert, h2, hy]
+      simp [h, h2]
+  · apply Finset.sum_congr rfl
+    intro p hp
+    have hp' : p ∈ execCoverPairs e := by
+      rw [execCoverPairs_eq]; exact hp
+    rw [hRem p hp', coverExec_eq]
+    by_cases h : e.erase p = f
+    · have h2 : removeRel (execRel e) p.1 p.2 = y.1 := by
+        rw [← execRel_erase, h, hy]
+      simp [h, h2]
+    · have h2 : removeRel (execRel e) p.1 p.2 ≠ y.1 := by
+        intro h2
+        apply h
+        apply execState_ext_of_execRel_eq
+        rw [execRel_erase, h2, hy]
+      simp [h, h2]
+
+/-- Detailed balance transfers to the executable kernel. -/
+theorem execKernelQ_detailed_balance {e f : ExecState N}
+    (he : execValidB e = true) (hf : execValidB f = true)
+    (accAddE accRemE accAddF accRemF : Fin N × Fin N → ℚ)
+    (hAddE : ∀ p ∈ execAddablePairs e,
+      (accAddE p : ℝ) = acceptAddNat S β (execRel e) p.1 p.2)
+    (hRemE : ∀ p ∈ execCoverPairs e,
+      (accRemE p : ℝ) = acceptRemoveNat S β (execRel e) p.1 p.2)
+    (hAddF : ∀ p ∈ execAddablePairs f,
+      (accAddF p : ℝ) = acceptAddNat S β (execRel f) p.1 p.2)
+    (hRemF : ∀ p ∈ execCoverPairs f,
+      (accRemF p : ℝ) = acceptRemoveNat S β (execRel f) p.1 p.2) :
+    weightNat S β (execAbsState e he) *
+        ((execKernelQ e accAddE accRemE f : ℚ) : ℝ) =
+      weightNat S β (execAbsState f hf) *
+        ((execKernelQ f accAddF accRemF e : ℚ) : ℝ) := by
+  rw [execKernelQ_cast_eq_kernelNatP S β he accAddE accRemE hAddE hRemE
+      (execAbsState f hf) rfl,
+    execKernelQ_cast_eq_kernelNatP S β hf accAddF accRemF hAddF hRemF
+      (execAbsState e he) rfl]
+  exact kernelNatP_detailed_balance S β _ _
+
+/- Executable sanity checks, evaluated at build time. -/
+/-- info: 3 -/
+#guard_msgs in
+#eval naExec (∅ : ExecState 3)
+
+/-- info: 2 -/
+#guard_msgs in
+#eval coverExec ({(0, 1), (1, 2), (0, 2)} : ExecState 3)
+
+/-- info: (1 : Rat)/6 -/
+#guard_msgs in
+#eval execKernelQ (∅ : ExecState 3) (fun _ => 1) (fun _ => 1) {(0, 1)}
+
+end Executable
 
 end CausalSet

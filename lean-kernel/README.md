@@ -85,4 +85,26 @@ counting as in the C code): `insertRel_nat`, `removeRel_nat`,
 `targetDistNat_stationary`, `connected_nat`,
 `kernelNatP_pos_of_adjNat`, `kernelNatP_aperiodic_witness`.
 
-No `sorry`. Not submitted anywhere; local verification artifact.
+Executable kernel and refinement (`execKernelQ`): states are finite sets
+of related pairs (`ExecState N = Finset (Fin N × Fin N)`); addable/cover
+tests (`execAddableB`/`execCoverB`), move enumeration
+(`execAddablePairs`/`execCoverPairs`), counts (`naExec`/`coverExec`),
+validity checking (`execValidB`), successors (`insert`/`erase`,
+`execStep`) and rational transition probabilities (`execKernelQ`,
+`execAcceptedMassQ`) are computable definitions, parametrised by
+acceptance oracles `accAdd accRem : Fin N × Fin N → ℚ` -- the real
+exponential inside the Hastings acceptance is the only non-executable
+ingredient, isolated as an oracle.  Refinement theorems:
+`execAddablePairs_eq`/`execCoverPairs_eq`, `naExec_eq`/`coverExec_eq`,
+`execRel_insert`/`execRel_erase`, `execValidB_iff`, `exec_repr_exists`,
+validity preservation (`execValidB_insert_of_addable`,
+`execValidB_erase_of_cover`), and the main entry-by-entry equivalence
+`execKernelQ_cast_eq_kernelNatP`: when the oracles agree with the
+abstract Hastings acceptances, the executable kernel coerced to `ℝ`
+equals `kernelNatP`; hence `execKernelQ_detailed_balance`.  This does
+not verify the production C code, its RNG, or floating-point `exp`.
+Build-time `#eval` sanity checks are included (empty state at `N = 3`:
+`naExec = 3`; a 3-chain: `coverExec = 2`; unit-oracle kernel entry
+`1 / 6`).
+
+No `sorry` (2089 lines, 115 theorems in `CausalSet/Kernel.lean`). Not submitted anywhere; local verification artifact.
