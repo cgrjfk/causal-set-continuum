@@ -2,7 +2,7 @@
 
 Draft manuscript: *Machine-Checked Detailed Balance for a Causal-Set
 Markov Chain Monte Carlo Kernel: Lean 4 Formalisation of the Complete
-Addable/Remove-Cover Transition Matrix* (17 pages, Springer `sn-jnl`
+Addable/Remove-Cover Transition Matrix* (19 pages, Springer `sn-jnl`
 template, `sn-mathphys-num` bibliography style).
 
 - `main-lean.tex` — manuscript source. Compile with `pdflatex`
@@ -28,3 +28,6 @@ Known gaps stated in the manuscript: the production C code is not
 itself verified; the formalisation counts ordered pairs while the
 production code uses the naturally labelled i<j convention;
 aperiodicity and mixing rates are not formalised.
+- Related work section covers formal Metropolis--Hastings correctness,
+  proof-assistant sampler/Markov-chain verification, and poset /
+  causal-set sampling literature.

@@ -167,6 +167,111 @@ nothing in the companion study's physics conclusions is needed here: the
 formalisation is action-agnostic, and its value would survive any verdict on
 the underlying ensemble.
 
+\section{Related work}
+\label{sec:related}
+Three literatures meet in this paper---formal accounts of
+Metropolis--Hastings correctness, proof-assistant verification of samplers
+and Markov chains, and Markov chains on posets---but they usually optimise
+for different things. We position the present formalisation against each,
+because the gap it fills is precisely the intersection: a machine-checked
+statement about the \emph{complete} transition matrix of a concrete
+combinatorial sampler, including its proposal multiplicities and boundary
+cases, rather than about an abstract algorithm schema or an executable
+exact sampler.
+
+\paragraph{Formal correctness of Metropolis--Hastings inference.}
+That the Metropolis--Hastings acceptance rule
+\cite{metropolis,hastings} yields detailed balance is textbook material,
+but making ``correctness'' precise for samplers embedded in probabilistic
+programs turned out to be subtle. Hur, Nori, Rajamani and Samuel
+\cite{hur2015} gave a provably correct Metropolis--Hastings sampler for
+probabilistic programs, after showing that the treatment of repeatedly
+updated variables in existing tools could produce incorrect results; the
+moral---an implementation can run, mix, and still target the wrong
+distribution---is the same failure mode as the closure-add kernel of
+Section~\ref{sec:error}, there caused by an asymmetric proposal graph
+rather than by trace bookkeeping. At the semantic level, \v{S}\'cibior
+et al.\ \cite{scibior2018} developed a modular denotational account of
+Bayesian inference in quasi-Borel spaces and proved a quasi-Borel
+counterpart of the Metropolis--Hastings--Green theorem, validating
+inference algorithms as distribution-preserving transformations. Such
+results certify an algorithm \emph{schema}: they assume the proposal
+kernel and its density ratio are the ones written down. They do not, and
+are not meant to, check that a particular combinatorial proposal---here,
+uniform choice among addable pairs versus covers, with counts $n_a$ and
+$L$ that vary from state to state---actually has the reverse moves and
+multiplicities the Hastings ratio presupposes. That domain-specific
+obligation is where our kernel failed and where most of the present
+formalisation effort sits (Theorem~\ref{thm:reversibility} and the
+count-binding of Section~\ref{sec:architecture}).
+
+\paragraph{Proof-assistant verification of samplers and chains.}
+Interactive theorem proving has been applied to Markov chains since at
+least H\"olzl and Nipkow's Isabelle/HOL case studies
+\cite{holzlnipkow2012}, which verified protocol properties over an
+abstract Markov-chain formalisation with measure-theoretic probability.
+On the probabilistic-programming side, Affeldt, Cohen and Saito
+\cite{affeldt2023} formalised s-finite-kernel semantics for probabilistic
+programs in Coq (Rocq), building on the MathComp-Analysis measure and
+integration library: general infrastructure for stating what a sampler
+means. Closest in spirit to a ``verified sampler'' claim, Bagnall,
+Stewart and Banerjee's Zar \cite{bagnall2023} is a Coq-verified compiler
+from discrete probabilistic programs with loops and conditioning to
+proved-correct \emph{executable exact} samplers in the random-bit model,
+extracted to OCaml/Python. Zar is stronger than the present work along
+the implementation axis---its correctness reaches executable code,
+whereas our kernel is a noncomputable mathematical object and the
+production C code is explicitly unverified
+(Section~\ref{sec:gaps})---but it addresses exact sampling from a
+program-defined distribution, not the stationary distribution of an
+approximate MCMC kernel on a combinatorial state space, where
+irreducibility, rejection mass, and empty-branch boundaries are part of
+the correctness statement. Conversely, the present formalisation is
+deliberately elementary: the state space is finite, so detailed balance,
+row-stochasticity and stationarity are finite-sum identities and no
+measure theory, kernel composition, or Giry-monad infrastructure is
+needed. The cost of that simplicity is that nothing here transfers
+automatically to continuous-state or variable-dimension samplers; the
+benefit is that the entire statement can be audited in one file
+(982 lines, 50 theorems) against a pinned Lean/Mathlib toolchain
+\cite{lean4,mathlib}.
+
+\paragraph{Markov chains on posets: fixed order versus sampled order.}
+Combinatorial sampling theory has long studied chains \emph{on} posets,
+but with the poset fixed. Counting linear extensions of a given poset is
+\#P-complete \cite{brightwellwinkler1991}, and the classical remedy is
+an adjacent-transposition Markov chain on linear extensions, whose
+rapid mixing was established by Karzanov and Khachiyan and sharpened by
+Bubley and Dyer's path-coupling analysis to $O(n^3\log n)$ mixing
+\cite{bubleydyer1999}. There the state space is permutations respecting
+a fixed order, the target is (near-)uniform, and the hard part is a
+mixing-time bound; correctness of the stationary distribution is
+comparatively transparent because adjacent transpositions are visibly
+symmetric. Causal-set MCMC inverts the setup: the poset itself is the
+state, the target $\pi\propto\exp(\beta S)$ is action-weighted and
+far from uniform, and moves insert or delete relations. This is the
+setting of the two-dimensional-order simulations of Surya
+\cite{surya2d}, the finite-size scaling analysis of Glaser, O'Connor
+and Surya \cite{glaseretal}, the dimensionally restricted
+two- and three-dimensional dynamics of Cunningham and Surya
+\cite{cunningham2020}, and Glaser's review of causal-set computer
+simulations \cite{glaserreview2023}. In that literature the sampler is
+typically specified at the level of moves and acceptance rules, with
+correctness argued informally and equilibration assessed empirically;
+mixing bounds of linear-extension type are not available, and, as
+Section~\ref{sec:illustration} shows, equilibration can fail in
+practice even for a correct kernel. The present paper contributes the
+complementary half of the correctness story for this setting: not a
+mixing bound, and not a new move set, but a machine-checked proof that
+the specified move set with its Hastings counts has the claimed
+stationary distribution and is irreducible---the precondition for
+interpreting any of the above simulations, and the property whose
+absence silently invalidated the withdrawn results disclosed in
+Section~\ref{sec:error}. To our knowledge no previous causal-set MCMC
+study formalises its kernel in a proof assistant; we make that claim
+only for the causal-set sampling literature cited here, not for MCMC
+formalisation in general, where the works above are prior art.
+
 \section{The kernel, and the error it replaces}
 \label{sec:kernel}
 \subsection{State space and moves}
@@ -905,6 +1010,42 @@ Notes in Computer Science \textbf{12699} (Springer, 2021), pp. 625--635.
 \bibitem{mathlib} The Mathlib Community, ``The Lean Mathematical Library,''
 in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on
 Certified Programs and Proofs (CPP 2020)} (ACM, 2020), pp. 367--381.
+\bibitem{hur2015} C.-K. Hur, A. V. Nori, S. K. Rajamani and S. Samuel,
+``A Provably Correct Sampler for Probabilistic Programs,'' in
+\emph{35th IARCS Annual Conference on Foundations of Software Technology
+and Theoretical Computer Science (FSTTCS 2015)}, Leibniz International
+Proceedings in Informatics (Schloss Dagstuhl, 2015), pp. 475--488,
+doi:10.4230/LIPIcs.FSTTCS.2015.475.
+\bibitem{scibior2018} A. \v{S}\'cibior, O. Kammar, M. V\'ak\'ar,
+S. Staton, H. Yang, Y. Cai, K. Ostermann, S. K. Moss, C. Heunen and
+Z. Ghahramani, ``Denotational Validation of Higher-Order Bayesian
+Inference,'' \emph{Proc. ACM Program. Lang.} \textbf{2} (POPL) (2018)
+Article 60, doi:10.1145/3158148.
+\bibitem{holzlnipkow2012} J. H\"olzl and T. Nipkow, ``Interactive
+Verification of Markov Chains: Two Distributed Protocol Case Studies,''
+\emph{Electron. Proc. Theor. Comput. Sci.} \textbf{103} (2012) 17--31,
+doi:10.4204/EPTCS.103.2.
+\bibitem{affeldt2023} R. Affeldt, C. Cohen and A. Saito, ``Semantics of
+Probabilistic Programs Using s-Finite Kernels in Coq,'' in
+\emph{Proceedings of the 12th ACM SIGPLAN International Conference on
+Certified Programs and Proofs (CPP 2023)} (ACM, 2023).
+\bibitem{bagnall2023} A. Bagnall, G. Stewart and A. Banerjee, ``Formally
+Verified Samplers from Probabilistic Programs with Loops and
+Conditioning,'' \emph{Proc. ACM Program. Lang.} \textbf{7} (PLDI)
+(2023) 1--24, doi:10.1145/3591220, arXiv:2211.06747.
+\bibitem{brightwellwinkler1991} G. R. Brightwell and P. Winkler,
+``Counting Linear Extensions,'' \emph{Order} \textbf{8} (1991)
+225--242.
+\bibitem{bubleydyer1999} R. Bubley and M. Dyer, ``Faster Random
+Generation of Linear Extensions,'' \emph{Discrete Math.} \textbf{201}
+(1999) 81--88.
+\bibitem{cunningham2020} W. J. Cunningham and S. Surya,
+``Dimensionally Restricted Causal Set Quantum Gravity: Examples in Two
+and Three Dimensions,'' \emph{Class. Quantum Grav.} \textbf{37}
+(2020) 054002, arXiv:1908.11647.
+\bibitem{glaserreview2023} L. Glaser, ``Computer Simulations of Causal
+Sets,'' arXiv:2306.09904 (2023). Invited chapter for the Causal Sets
+section of the \emph{Handbook of Quantum Gravity} (Springer).
 \bibitem{rideoutsorkin} D. P. Rideout and R. D. Sorkin, \emph{Phys. Rev. D}
 \textbf{61} (2000) 024002, arXiv:gr-qc/9904062.
 \bibitem{ferguson} S. Ferguson, A. Nasiri and P. Wallden, ``Dynamics of
