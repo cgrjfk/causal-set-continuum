@@ -41,29 +41,28 @@
 \abstract{Monte Carlo studies of causal sets stand or fall with sampler
 correctness, yet correctness is usually supported by tests rather than proof
 --- and tests can pass for the wrong kernel. We report a Lean~4 formalisation
-(1736 lines, 95 theorems, no \lean{sorry}) of the \emph{complete} transition
+(2089 lines, 115 theorems, no \lean{sorry}) of the \emph{complete} transition
 matrix of an addable/remove-cover Metropolis--Hastings kernel for finite
-causal sets, with target $\pi(R)\propto\exp(\beta S(R))$ for arbitrary $S$
-and $\beta$, in both the ordered-pair convention and the naturally labelled
-$\mathrm{Fin}\,N$ convention used in production ($i<j$ only). Including
-rejection self-loop mass and empty-branch boundaries, we prove structural
-reversibility, connectivity, row-stochasticity, full-matrix detailed
-balance, stationarity, irreducibility, and aperiodicity witnesses
-(cover-free self-loop probability $\ge1/2$). The work was motivated by a
-disclosed failure: an earlier closure-add kernel violated detailed balance,
-biasing the stationary ordering fraction at $N=7$, $\beta=0$ from $0.423$ to
-$0.752$; all dynamical results obtained with it were withdrawn. Exact
-enumeration ($N\in\{3,5,6,7\}$) cross-checks the corrected kernel to a
-detailed-balance residual of $4.1\times10^{-20}$, and the production C
-code's full transition matrix agrees with exact enumeration entry by entry
-at $N\le7$ to $2.2\times10^{-16}$. A condensed scan (indicative
-Wang--Landau $\beta_c\approx0.166\pm0.004$, $N=64$) shows that a provably
-correct kernel can still fail to equilibrate: correctness and mixing are
-separate obligations. Production behaviour beyond enumerated sizes,
+causal sets, target $\pi(R)\propto\exp(\beta S(R))$ for arbitrary $S,\beta$,
+in both ordered-pair and naturally labelled $\mathrm{Fin}\,N$ production
+($i<j$) conventions. Including rejection self-loop and empty-branch
+boundaries, we prove reversibility, connectivity, row-stochasticity,
+full-matrix detailed balance, stationarity, irreducibility, aperiodicity
+witnesses (cover-free self-loop $\ge1/2$), and an executable rational kernel
+proved entry-by-entry equal to the abstract labelled kernel given acceptance
+oracles---isolating floating-point $\exp$, randomness, and C correspondence
+as remaining implementation gaps. Motivated by a disclosed failure: an
+earlier closure-add kernel violated detailed balance, biasing the stationary
+ordering fraction at $N=7$, $\beta=0$ from $0.423$ to $0.752$; all dynamical
+results obtained with it were withdrawn. Exact enumeration
+($N\in\{3,5,6,7\}$) cross-checks the corrected kernel to residual
+$4.1\times10^{-20}$; the production C matrix agrees with enumeration entry
+by entry at $N\le7$ to $2.2\times10^{-16}$. A condensed scan (indicative
+Wang--Landau $\beta_c\approx0.166\pm0.004$) shows a provably correct kernel
+can still fail to equilibrate. Production behaviour beyond enumerated sizes,
 convergence rates, and measure/action choice lie outside the formalised
-statement. As a reusable protocol --- prove the kernel, enumerate the
-formulas, compare the code, diagnose the mixing --- it transfers to other
-discrete-ensemble samplers.}
+statement. The protocol---prove, enumerate, compare, diagnose---transfers to
+other discrete-ensemble samplers.}
 \keywords{causal set theory, Markov chain Monte Carlo, detailed balance, formal verification, Lean 4, Metropolis--Hastings, exact enumeration}
 \pacs[Physics Subject Classification]{04.60.-m, 02.70.Uu, 05.10.Ln}
 \maketitle
@@ -116,9 +115,13 @@ a branch, Hastings acceptance with counts bound to the actual finset
 cardinalities, rejection self-loop mass, and empty-branch boundaries are all
 inside the definitions proved about. Second, $S$ and $\beta$ are universally
 quantified, so no property of the BDG action is smuggled into correctness.
-Third, proof, exact enumeration, production-code check, and scan diagnostics
-are four explicitly separated layers (Fig.~\ref{fig:kernel}b), because each
-catches a different error class and none substitutes for the others.
+Third, an executable rational kernel is proved to refine the abstract
+labelled kernel entry by entry (Section~\ref{sec:theorems}), so the
+specification/implementation gap is narrowed to acceptance-oracle values,
+randomness, and C-code correspondence. Fourth, proof, exact enumeration,
+production-code check, and scan diagnostics are four explicitly separated
+layers (Fig.~\ref{fig:kernel}b), because each catches a different error
+class and none substitutes for the others.
 
 \begin{figure}[tb]
 \centering
@@ -129,7 +132,8 @@ $\mathrm{future}(y)\subseteq\mathrm{future}(x)$), inserting the single
 relation $x\prec y$ preserves transitivity and $x\lessdot y$ is then a cover,
 so the remove branch returns exactly---the reversibility the withdrawn
 closure-add kernel lacked. (b) Four verification layers: Lean proof
-(abstract design), enumeration (formulas/counts at small $N$), C-versus-exact
+(abstract design plus executable refinement), enumeration
+(formulas/counts at small $N$), C-versus-exact
 transition-matrix comparison (code drift), scan diagnostics (mixing). Neither panel reports a
 measured quantity.}
 \label{fig:kernel}
@@ -138,7 +142,7 @@ measured quantity.}
 \subsection{Contributions}
 \begin{enumerate}
 \item A complete Lean~4 formalisation of the addable/remove-cover transition
-matrix (1736 lines, 95 theorems, no \lean{sorry}, pinned Lean~4.15.0 /
+matrix (2089 lines, 115 theorems, no \lean{sorry}, pinned Lean~4.15.0 /
 Mathlib~v4.15.0), in both the general ordered-pair convention and the
 naturally labelled $\mathrm{Fin}\,N$, $i<j$ convention (\lean{kernelNatP}),
 proving structural reversibility, connectivity (including
@@ -147,7 +151,11 @@ detailed balance for $\pi\propto\exp(\beta S)$ with arbitrary $S,\beta$,
 stationarity, positivity on every move-graph edge (irreducibility), and
 aperiodicity witnesses with cover-free self-loop $\ge1/2$
 (\lean{kernelP\_aperiodic\_witness},
-\lean{kernelNatP\_aperiodic\_witness}). Inventory:
+\lean{kernelNatP\_aperiodic\_witness}); plus an executable rational kernel
+(\lean{execKernelQ}) with proved entry-by-entry refinement to
+\lean{kernelNatP} given acceptance oracles
+(\lean{execKernelQ\_cast\_eq\_kernelNatP},
+\lean{execKernelQ\_detailed\_balance}). Inventory:
 Appendix~\ref{app:inventory}.
 \item A precise account of the motivating kernel error: mechanism, enumerated
 magnitude, withdrawn results, and why the original checks could not catch it
@@ -158,9 +166,11 @@ production-code transition-matrix comparison, mixing diagnostics---with
 (Section~\ref{sec:validation}), illustrated by a condensed scan in which
 equilibration is \emph{not} demonstrated despite the provably correct kernel
 (Section~\ref{sec:illustration}).
-\item An honest delimitation: counting convention and aperiodicity are now
-formalised; the production C implementation, convergence rates/mixing, and
-measure/BDG-action choice are not (Section~\ref{sec:gaps}).
+\item An honest delimitation: counting convention, aperiodicity, and
+executable refinement (modulo acceptance oracles) are now formalised; the
+production C implementation, its RNG and floating-point $\exp$,
+convergence rates/mixing, and measure/BDG-action choice are not
+(Section~\ref{sec:gaps}).
 \end{enumerate}
 
 \subsection{Scope}
@@ -181,8 +191,9 @@ $\beta=0$, and the detailed-balance residual $4.1\times10^{-20}$), the
 corrected-kernel scan and Wang--Landau estimate
 ($\beta_c\approx0.166\pm0.004$), and the scan data plotted in Fig.~\ref{fig:scan}
 (figC of the companion, redrawn here in condensed form). New in this manuscript is the Lean formalisation itself,
-including the naturally labelled $\mathrm{Fin}\,N$ version and the
-aperiodicity witnesses, the theorem inventory, and the layered-validation
+including the naturally labelled $\mathrm{Fin}\,N$ version, the
+aperiodicity witnesses, and the executable kernel with its refinement
+proof, the theorem inventory, and the layered-validation
 analysis. The companion manuscript is under review at EPJ Plus;
 see Declarations.
 
@@ -191,7 +202,7 @@ Table~\ref{tab:notation} fixes notation used throughout. Relations are
 strict ($i\prec i$ never holds); $N=|\alpha|$ when a cardinality is needed.
 ``Proof'' without qualification means a Lean-checked proof in
 \lean{CausalSet/Kernel.lean}; informal arguments are labelled as such and are
-never counted among the 95 theorems. Numerical values quoted from the
+never counted among the 115 theorems. Numerical values quoted from the
 companion study \cite{companion} retain that study's conventions
 (second-half chain means unless stated) and are not re-derived here.
 
@@ -249,13 +260,15 @@ properties in Isabelle/HOL; Affeldt, Cohen and Saito \cite{affeldt2023}
 formalised s-finite-kernel semantics for probabilistic programs in Coq.
 Closest to a ``verified sampler'' claim, Zar \cite{bagnall2023} compiles
 discrete probabilistic programs to proved-correct \emph{executable exact}
-samplers---stronger on implementation (our kernel is noncomputable and the
-C code unverified), but exact sampling is not MCMC stationarity/
+samplers---stronger on implementation (extraction to running code; our
+executable kernel is proved to refine the abstract matrix given acceptance
+oracles, but the production C code, its RNG and floating-point $\exp$
+remain unverified), but exact sampling is not MCMC stationarity/
 irreducibility/aperiodicity on a combinatorial state space. Our development
 is deliberately elementary: finite state space, so detailed balance,
 row-stochasticity and stationarity are finite-sum identities needing no
-measure theory; the whole statement is auditable in one file (1736 lines,
-95 theorems) against a pinned toolchain \cite{lean4,mathlib}. Nothing here
+measure theory; the whole statement is auditable in one file (2089 lines,
+115 theorems) against a pinned toolchain \cite{lean4,mathlib}. Nothing here
 transfers automatically to continuous-state or variable-dimension samplers.
 
 \paragraph{Chains on posets: fixed versus sampled order.}
@@ -290,7 +303,7 @@ Affeldt et al.~\cite{affeldt2023} & Coq s-finite kernels & semantics infrastruct
 Zar~\cite{bagnall2023} & verified exact samplers & executable exact sampling & not MCMC stationarity\\
 Bubley--Dyer~\cite{bubleydyer1999} & linear extensions & rapid mixing & poset fixed, near-uniform\\
 Causal-set MCMC~\cite{surya2d,glaseretal,cunningham2020} & sampled poset & empirical equilibration & correctness informal\\
-\textbf{This work} & sampled poset, arbitrary $S,\beta$, both counting conventions & complete matrix: detailed balance, row-stochasticity, stationarity, irreducibility, aperiodicity witness (Lean) & production code, mixing rates, measure/BDG choice\\
+\textbf{This work} & sampled poset, arbitrary $S,\beta$, both counting conventions & complete matrix: detailed balance, row-stochasticity, stationarity, irreducibility, aperiodicity witness, executable refinement (Lean) & C code/RNG/float $\exp$, mixing rates, measure/BDG choice\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -364,11 +377,11 @@ counts it claims to use.
 
 
 Listing~\ref{alg:kernel} states one step operationally, in the form an
-implementer would code it. It is a specification of the matrix
-$P$ in Eq.~(\ref{eq:kernelP}), not verified code: the correspondence between
-the algorithm's branches and the flow definitions is by construction of the
-formalisation (fair coin, uniform within-branch choice, Hastings acceptance,
-rejection self-loop), while any particular implementation of it---including
+implementer would code it. For the executable Lean kernel
+(\lean{execKernelQ}/\lean{execStep}, Section~\ref{sec:architecture}) the
+correspondence between these branches and the flow definitions is proved
+(\lean{execKernelQ\_cast\_eq\_kernelNatP}), modulo acceptance-oracle values
+and the random inputs themselves; any other implementation of it---including
 the production C code---remains subject to layers 2--3 of
 Section~\ref{sec:validation}.
 
@@ -466,11 +479,13 @@ about the gap that remains to the production code.
 \section{Formalisation architecture}
 \label{sec:architecture}
 The formalisation is a single Lean~4 file, \lean{CausalSet/Kernel.lean}
-(1736 lines, 95 theorems, no \lean{sorry}, no added axioms), built against
-pinned Lean~4.15.0 / Mathlib~v4.15.0 \cite{lean4,mathlib}
+(2089 lines, 115 theorems, no \lean{sorry}, no added axioms beyond Lean's
+standard \lean{propext}/\lean{Classical.choice}/\lean{Quot.sound}), built
+against pinned Lean~4.15.0 / Mathlib~v4.15.0 \cite{lean4,mathlib}
 (Appendices~\ref{app:inventory}, \ref{app:repro}). It comprises the
-ordered-pair development extended by the naturally labelled version and
-aperiodicity witnesses. Design choices
+ordered-pair development extended by the naturally labelled version,
+aperiodicity witnesses, and an executable kernel with proved refinement to
+the labelled matrix. Design choices
 determining what the proved statement means follow.
 
 \paragraph{Relations as propositions.}
@@ -482,10 +497,12 @@ and \lean{removeRel} $R\,i\,j$ iff $R\,a\,b$ and $(a,b)\neq(i,j)$. Working
 with proposition-valued relations rather than adjacency matrices keeps the
 structural lemmas (poset preservation, exact inversion) as short
 case analyses, and equality of relations is handled by functional and
-propositional extensionality. The price is noncomputability: finsets of
-addable and cover pairs are formed by classical filtering of the universal
-finset, so the formalised kernel is a mathematical object, not executable
-code. It certifies the design; it does not generate the sampler.
+propositional extensionality. The price is that the abstract kernels are
+noncomputable: their finsets of addable and cover pairs are formed by
+classical filtering of the universal finset. The executable development
+below therefore re-implements the labelled kernel over finite sets of
+related pairs and proves the two equal, rather than pretending the
+abstract object runs.
 
 \paragraph{State space as a subtype.}
 The full kernel lives on \lean{PosetState} $\alpha$, the subtype of relations
@@ -538,6 +555,39 @@ has an empty remove branch, hence self-loop probability at least $1/2$
 \lean{kernelNatP\_aperiodic\_witness}); with irreducibility this excludes
 period $>1$. No convergence rate is claimed.
 
+\paragraph{Executable kernel and refinement.}
+An executable state is the finite set of related pairs,
+\lean{ExecState} $N$ $=$ \lean{Finset} $(\mathrm{Fin}\,N\times\mathrm{Fin}\,N)$,
+abstracted by \lean{execRel} $e\,i\,j:= (i,j)\in e$. Addable/cover tests
+(\lean{execAddableB}/\lean{execCoverB}), move enumeration
+(\lean{execAddablePairs}/\lean{execCoverPairs}, $i<j$), counts
+(\lean{naExec}/\lean{coverExec}), validity checking (\lean{execValidB}:
+natural labelling, irreflexivity, transitivity), successors
+(\lean{insert}/\lean{erase}, and one step \lean{execStep} given branch
+coin, proposed pair and accept outcome), accepted mass and transition
+probabilities (\lean{execAcceptedMassQ}/\lean{execKernelQ}) are computable
+definitions---no classical choice in their bodies, and build-time
+\lean{\#eval} checks evaluate them (empty state at $N=3$:
+\lean{naExec}$=3$; a 3-chain: \lean{coverExec}$=2$; unit-oracle kernel
+entry $1/6$). Probabilities are rational, parametrised by acceptance
+oracles $\lean{accAdd},\lean{accRem}:\mathrm{Fin}\,N\times\mathrm{Fin}\,N\to\mathbb{Q}$:
+branch weights, uniform-within-branch proposal weights $(1/2)/n_a$,
+$(1/2)/L$, counts, successors, rejection self-loop and empty-branch
+boundaries are computed exactly in $\mathbb{Q}$, while the real
+exponential inside the Hastings acceptance---the one ingredient with no
+exact rational form---is isolated as an oracle input. The refinement
+theorems identify every executable component with its abstract
+counterpart (pair finsets, counts, inserted/erased relations, validity),
+every abstract labelled state has an executable representation
+(\lean{exec\_repr\_exists}), executable successors of valid states stay
+valid, and the main theorem
+(\lean{execKernelQ\_cast\_eq\_kernelNatP}, Theorem~\ref{thm:exec}) states
+entry-by-entry equality with \lean{kernelNatP} whenever the oracles agree
+with the abstract Hastings acceptances. Randomness is an input to
+\lean{execStep}, not a proved object; extraction/compiler correctness for
+running the Lean code, and any correspondence to the C implementation,
+are outside the statement (Section~\ref{sec:gaps}).
+
 \begin{table}[tb]
 \centering\footnotesize
 \caption{Principal definitions of the formalisation and their mathematical
@@ -563,6 +613,11 @@ Lean name & Content\\
 \lean{kernelNatP}, \lean{connected\_nat} & naturally labelled ($\mathrm{Fin}\,N$, $i<j$) matrix; its connectivity\\
 \lean{kernelP\_aperiodic\_witness} & cover-free self-loop $\ge1/2$ (general convention)\\
 \lean{kernelNatP\_aperiodic\_witness} & cover-free self-loop $\ge1/2$ (labelled convention)\\
+\lean{ExecState}, \lean{execRel} & executable state (finite set of related pairs); its abstraction\\
+\lean{execAddableB}, \lean{execCoverB}, \lean{execValidB} & computable addable/cover/validity tests\\
+\lean{execAddablePairs}, \lean{naExec}, \lean{coverExec} & executable move enumeration and counts\\
+\lean{execStep} & one executable step given coin, pair, accept outcome\\
+\lean{execKernelQ}, \lean{execAcceptedMassQ} & rational executable kernel / accepted mass, given acceptance oracles\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -652,6 +707,40 @@ with irreducibility, period $>1$ is excluded. Convergence rates and mixing
 times are not asserted.
 \end{theorem}
 
+\begin{theorem}[Executable refinement]
+\label{thm:exec}
+Let $e$ be a valid executable state (\lean{execValidB} $e$ $=$ \lean{true})
+with abstraction $x$ (\lean{execAbsState}), $f$ an executable state
+abstracting to $y$, and acceptance oracles
+$\lean{accAdd},\lean{accRem}$ whose values, coerced to $\mathbb{R}$, equal
+the abstract Hastings acceptances \lean{acceptAddNat}/\lean{acceptRemoveNat}
+at $x$ on every enumerated addable pair (resp.\ cover). Then the executable
+rational kernel equals the abstract labelled kernel entry by entry,
+$(\lean{execKernelQ}\ e\ \lean{accAdd}\ \lean{accRem}\ f:\mathbb{Q})$
+coerced to $\mathbb{R}$ being \lean{kernelNatP} $S\,\beta\,x\,y$
+(\lean{execKernelQ\_cast\_eq\_kernelNatP}), including branch weights,
+proposal weights, counts, successors, rejection self-loop and
+empty-branch boundaries; consequently detailed balance holds for the
+executable kernel (\lean{execKernelQ\_detailed\_balance}). The executable
+pair finsets and counts equal their abstract counterparts
+(\lean{execAddablePairs\_eq}, \lean{execCoverPairs\_eq}, \lean{naExec\_eq},
+\lean{coverExec\_eq}), executable insertion/erasure abstract to
+\lean{insertRel}/\lean{removeRel} (\lean{execRel\_insert},
+\lean{execRel\_erase}), validity checking decides exactly the naturally
+labelled posets (\lean{execValidB\_iff}), every abstract labelled state
+has an executable representation (\lean{exec\_repr\_exists}), and
+executable successors of valid states are valid
+(\lean{execValidB\_insert\_of\_addable},
+\lean{execValidB\_erase\_of\_cover}).
+\end{theorem}
+
+Theorem~\ref{thm:exec} is the precise sense in which the proved kernel now
+also runs: everything except the acceptance values (real $\exp$), the
+random inputs, and correspondence to any particular external
+implementation is computed by definitions proved equal to the abstract
+matrix. It does not verify the production C code
+(Section~\ref{sec:gaps}).
+
 For reference, the headline statement in Lean is:
 \begin{lstlisting}
 theorem kernelP_detailed_balance (x y : PosetState α) :
@@ -702,6 +791,22 @@ remainder; stationarity follows abstractly. Boundary bookkeeping
 ($M(x)\le1$, $P\ge0$ through $n_a=0$/$L=0$) is where much effort lives, in
 both conventions.
 
+\paragraph{Executable refinement.}
+The refinement proof is componentwise identification, not a new
+probabilistic argument: computable tests are proved equivalent to
+\lean{Addable}/\lean{Cover} of the abstracted relation, so the enumerated
+finsets and their cardinalities are literally the abstract ones;
+\lean{insert}/\lean{erase} abstract to \lean{insertRel}/\lean{removeRel},
+and an executable state is determined by its abstraction, so landing-state
+indicators match; the diagonal matches because $f=e$ iff their
+abstractions agree. Coercing the rational sums to $\mathbb{R}$ and
+substituting the oracle hypotheses then makes the executable sum
+syntactically the \lean{addFlowNat} $+$ \lean{removeFlowNat} $+$ diagonal
+assembly of \lean{kernelNatP}. Detailed balance for the executable kernel
+is inherited, not re-proved. The oracle hypotheses are exactly where
+floating-point $\exp$ would enter an implementation, which is why they
+are hypotheses rather than theorems.
+
 \section{Validation beyond the proof}
 \label{sec:validation}
 A proof of the abstract kernel does not by itself validate a numerical study,
@@ -720,8 +825,8 @@ behaviour) is mistaken for correctness (layers 1--3).}
 \toprule
 Layer & Object checked & Detects & Cannot detect\\
 \midrule
-1. Lean proof & abstract kernel design & irreversibility, wrong & implementation drift,\\
-& & Hastings ratio, boundary & mixing failure\\
+1. Lean proof & abstract + executable & irreversibility, wrong & C drift, RNG/float $\exp$,\\
+& kernel refinement & Hastings ratio, boundary & mixing failure\\
 & & cases, non-stochasticity &\\
 2. Exact enumeration & implemented formulas & count/formula errors at & errors appearing only\\
 & at small $N$ & small $N$, wrong target & at production $N$\\
@@ -783,16 +888,18 @@ Enumeration & $N\in\{3,5,6,7\}$, $\beta\in\{0,0.3\}$, all naturally labelled pos
 C-vs-exact matrix & $N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$, \lean{--dump-matrix} vs.\ independent enumeration & all entries: same support, $\max|\Delta P|\le2.2\times10^{-16}$; RNG/draw not exercised; means check at $N=7$ retained\\
 $\beta$ scan & $N=64$: $3\times10^6$ proposals/chain; $N=128$: $1.5\times10^6$; empty + chain initialisations & second-half means; ESS and drift in \cite{companion}; equilibration not demonstrated\\
 Wang--Landau & $N=64$, windowed in $S$, 26 windows, truncated $S<2176$ & $\beta_c\approx0.166\pm0.004$ indicative; smoothing $\Delta S=96$ disclosed; no seed repeat, no finite-size scaling\\
-Lean build & Lean 4.15.0, Mathlib v4.15.0 (pinned) & \lean{cd lean-kernel \&\& lake exe cache get \&\& lake build}; 1736 lines, 95 theorems, no \lean{sorry}\\
+Lean build & Lean 4.15.0, Mathlib v4.15.0 (pinned) & \lean{cd lean-kernel \&\& lake exe cache get \&\& lake build}; 2089 lines, 115 theorems, no \lean{sorry}; \lean{\#eval} executable checks\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{What the layers jointly establish.}
 Abstract kernels (both conventions, with aperiodicity witnesses): proved.
-Implemented labelled formulas at small $N$: verified to floating-point
-precision. Production code at production sizes: supported, not proved.
-Production chains: equilibration is separate and empirical.
+Executable rational kernel: proved equal to the abstract labelled kernel
+given acceptance oracles. Implemented labelled formulas at small $N$:
+verified to floating-point precision. Production code at production
+sizes: supported, not proved. Production chains: equilibration is
+separate and empirical.
 
 \section{Numerical illustration: correct kernel, unmixed chains}
 \label{sec:illustration}
@@ -841,23 +948,30 @@ visible instead of confounded with kernel bias.
 
 \section{What is not proved: gaps and how to close them}
 \label{sec:gaps}
-Counting convention and aperiodicity, previously gaps, are now formalised
-(Theorem~\ref{thm:nat}); the remaining boundaries are as follows.
-Overstating a verification result would recreate the original error at a
-higher level.
+Counting convention, aperiodicity, and executable refinement modulo
+acceptance oracles, previously gaps, are now formalised
+(Theorems~\ref{thm:nat}--\ref{thm:exec}); the remaining boundaries are as
+follows. Overstating a verification result would recreate the original
+error at a higher level.
 
 \paragraph{Production C code is not verified.}
-The Lean kernels are noncomputable and share no code with the C
-implementation; no refinement/extraction/compiler argument connects them,
-and floating point, RNG, and incremental updates are outside the proof.
-Closing this needs a verified executable kernel with proved refinement to
-\lean{kernelNatP} (plus trusted extraction) or a formal C model---larger
-projects than this formalisation. Meanwhile layers 2--3
-(Section~\ref{sec:validation}) carry the burden; layer 3 now compares the
-full transition matrix entry by entry at the largest enumerable $N=7$,
-which pins the executed proposal/count/action/acceptance arithmetic to
-the enumerated kernel there, but is not a refinement proof and does not
-exercise the RNG, the accept/reject draw, or production sizes.
+The abstract Lean kernels are noncomputable and share no code with the C
+implementation. The executable Lean kernel (\lean{execKernelQ}) is proved
+to refine \lean{kernelNatP} given acceptance oracles
+(Theorem~\ref{thm:exec}), which closes the specification-to-executable
+gap inside Lean; it does not close the Lean-to-C gap. No
+extraction/compiler argument connects either Lean kernel to running
+code, and the C implementation's floating-point $\exp$ (the oracle
+values), RNG and accept/reject draw, and incremental count updates
+remain outside the proof. Closing this needs a formal C model, or
+trusted extraction of the executable kernel with verified
+acceptance-oracle and randomness components---larger projects than this
+formalisation. Meanwhile layers 2--3 (Section~\ref{sec:validation})
+carry the burden for the C code; layer 3 compares the full transition
+matrix entry by entry at the largest enumerable $N=7$, which pins the
+executed proposal/count/action/acceptance arithmetic to the enumerated
+kernel there, but is not a C refinement proof and does not exercise the
+RNG, the accept/reject draw, or production sizes.
 
 \paragraph{Convergence rates and mixing are not formalised.}
 Irreducibility, stationarity, and the aperiodicity witnesses give the
@@ -884,22 +998,25 @@ Metropolis--Hastings/stationarity lemmas are reusable there; structural
 reversibility is specific to addable/remove-cover moves.
 
 \section{Conclusion}
-We formalised in Lean~4 (1736 lines, 95 theorems, no \lean{sorry}) the
+We formalised in Lean~4 (2089 lines, 115 theorems, no \lean{sorry}) the
 complete addable/remove-cover transition matrices in both the general
 ordered-pair and naturally labelled $\mathrm{Fin}\,N$, $i<j$ conventions,
 proving structural reversibility, connectivity, row-stochasticity with
 boundaries, full-matrix detailed balance for $\pi\propto\exp(\beta S)$ with
 arbitrary $S$, stationarity, irreducibility, and aperiodicity witnesses
-(cover-free self-loop $\ge1/2$). The motivating disclosed error biased
+(cover-free self-loop $\ge1/2$), and proved an executable rational kernel
+equal entry by entry to the abstract labelled kernel given acceptance
+oracles, isolating floating-point $\exp$, randomness, and C-code
+correspondence as the remaining implementation gaps. The motivating disclosed error biased
 $\langle f_{\mathrm{ord}}\rangle$ by $0.329$ at $N=7$ and invalidated a full
 dynamical programme; enumeration cross-checks the corrected kernel to
 $4.1\times10^{-20}$ and the production C transition matrix matches exact
 enumeration entry by entry at $N\le7$ to $2.2\times10^{-16}$, while the
 condensed scan shows equilibration still
 undemonstrated, with only an indicative Wang--Landau shoulder
-$\beta_c\approx0.166\pm0.004$ ($N=64$). Remaining gaps---production C code,
-convergence rates/mixing, measure and BDG-action choice---are open work, not
-absorbed into the claim. The transferable lesson is procedural: prove the
+$\beta_c\approx0.166\pm0.004$ ($N=64$). Remaining gaps---production C code with its RNG and
+floating-point $\exp$, convergence rates/mixing, measure and BDG-action
+choice---are open work, not absorbed into the claim. The transferable lesson is procedural: prove the
 kernel, enumerate the formulas, compare the code, diagnose the mixing, and
 report each layer separately. Self-consistency is not correctness; where a
 kernel can be proved, it should be.
@@ -924,7 +1041,8 @@ Overlap is explicit: the kernel-error disclosure, enumeration numbers
 scan/Wang--Landau $\beta_c$, and the scan data in Fig.~\ref{fig:scan}
 (figC of the companion, redrawn condensed)
 also appear in the companion. New here: the Lean formalisation including the
-naturally labelled version and aperiodicity witnesses, theorem inventory,
+naturally labelled version, aperiodicity witnesses, and executable kernel
+with refinement proof, theorem inventory,
 and layered-validation methodology.
 
 \textbf{Data availability.} The Lean formalisation, corrected-kernel code,
@@ -932,7 +1050,7 @@ exact-enumeration validation, corrected scan series, and Wang--Landau records
 accompanying this work are available in the public repository
 \url{https://github.com/cgrjfk/causal-set-continuum} (formalisation and
 figures as described here at commit
-\lean{eb0263efadc711f2734d8a27bcd1d09c3583bb1c}); the formalisation is in
+\lean{09c177cbacd7238f6f661eef69899ade91841dfb}); the formalisation is in
 \lean{lean-kernel/} and this manuscript in \lean{paper-lean-kernel/}. Withdrawn closure-add-kernel
 results are explicitly marked as withdrawn in the repository and must not be
 used.
@@ -959,11 +1077,13 @@ Section~\ref{sec:error}.
 \appendix
 \section{Complete theorem inventory}
 \label{app:inventory}
-The formalisation \lean{CausalSet/Kernel.lean} (1736 lines) contains 95
-theorems, no \lean{sorry}, no added axiom (definitions:
-Table~\ref{tab:defs}). The original ordered-pair development (50 theorems)
-and the 45-theorem extension are grouped below; every theorem
-is named.
+The formalisation \lean{CausalSet/Kernel.lean} (2089 lines) contains 115
+theorems, no \lean{sorry}, no added axiom beyond Lean's standard
+\lean{propext}/\lean{Classical.choice}/\lean{Quot.sound} (definitions:
+Table~\ref{tab:defs}). The original ordered-pair development (50 theorems),
+the 45-theorem naturally labelled/aperiodicity extension, and the
+20-theorem executable-refinement extension are grouped below; every
+theorem is named.
 
 \paragraph{Structural reversibility (6).}
 \lean{insertRel\_poset}, \lean{removeRel\_poset}, \lean{remove\_insert},
@@ -1043,8 +1163,23 @@ The original group tallies sum to $6+9+3+13+11+8=50$.
 \lean{kernelNatP\_self\_ge\_half\_of\_coverCountNat\_eq\_zero},
 \lean{kernelNatP\_aperiodic\_witness}.
 
-The extension tallies sum to $3+15+11+7+9=45$; together with the 50
-above this gives all 95 \lean{theorem} declarations in
+The extension tallies sum to $3+15+11+7+9=45$.
+
+\paragraph{Executable kernel and refinement (20).}
+\lean{execAddableB\_iff}, \lean{execCoverB\_iff},
+\lean{execAddablePairs\_eq}, \lean{execCoverPairs\_eq}, \lean{naExec\_eq},
+\lean{coverExec\_eq}, \lean{execRel\_insert}, \lean{execRel\_erase},
+\lean{execState\_ext\_of\_execRel\_eq}, \lean{execValidB\_iff},
+\lean{execAbsState\_rel}, \lean{exec\_repr\_exists},
+\lean{execStep\_reject}, \lean{execStep\_accept\_add},
+\lean{execStep\_accept\_remove},
+\lean{execValidB\_insert\_of\_addable},
+\lean{execValidB\_erase\_of\_cover},
+\lean{execAcceptedMassQ\_cast\_eq},
+\lean{execKernelQ\_cast\_eq\_kernelNatP},
+\lean{execKernelQ\_detailed\_balance}.
+
+Together $50+45+20$ gives all 115 \lean{theorem} declarations in
 \lean{CausalSet/Kernel.lean}, each named in this inventory and
 verifiable by inspection and building (Appendix~\ref{app:repro}).
 
@@ -1096,6 +1231,32 @@ balance over $x$, normalise. \emph{Positivity}
 acceptance ($\exp(\beta\Delta S)>0$). Mixing rates are not proved
 (Section~\ref{sec:gaps}).
 
+\subsection{Executable refinement}
+\emph{Tests and enumeration} (\lean{execAddableB\_iff},
+\lean{execCoverB\_iff}, \lean{execAddablePairs\_eq},
+\lean{execCoverPairs\_eq}, \lean{naExec\_eq}, \lean{coverExec\_eq}):
+the computable tests unfold to exactly \lean{Addable}/\lean{Cover} of the
+abstracted relation, so filtered finsets and cardinalities coincide.
+\emph{Successors} (\lean{execRel\_insert}, \lean{execRel\_erase},
+\lean{execState\_ext\_of\_execRel\_eq}): \lean{insert}/\lean{erase}
+abstract pointwise to \lean{insertRel}/\lean{removeRel}, and abstraction
+is injective on executable states. \emph{Validity}
+(\lean{execValidB\_iff}, \lean{exec\_repr\_exists},
+\lean{execValidB\_insert\_of\_addable},
+\lean{execValidB\_erase\_of\_cover}): the decidable check is natural
+labelling plus irreflexivity/transitivity; representation uses the
+abstract related-pair finset; successor validity reuses
+\lean{insertRel\_nat}/\lean{removeRel\_nat}. \emph{Matrix equality}
+(\lean{execAcceptedMassQ\_cast\_eq},
+\lean{execKernelQ\_cast\_eq\_kernelNatP},
+\lean{execKernelQ\_detailed\_balance}): coerce rational sums to
+$\mathbb{R}$, substitute pair-finset/count/oracle identifications and
+indicator matching; the result is the \lean{addFlowNat} $+$
+\lean{removeFlowNat} $+$ diagonal assembly, and detailed balance is
+inherited from \lean{kernelNatP\_detailed\_balance}. Acceptance oracles,
+random inputs, extraction/compiler, and C correspondence are not proved
+(Section~\ref{sec:gaps}).
+
 \section{Reproducing the formalisation}
 \label{app:repro}
 The formalisation is in \lean{lean-kernel/} in the public repository
@@ -1107,8 +1268,12 @@ From the repository root:
 cd lean-kernel && lake exe cache get && lake build
 \end{lstlisting}
 A successful build, no errors and no \lean{sorry} warnings, verifies every
-theorem in Section~\ref{sec:theorems} (1736 lines, 95 theorems, both counting
-conventions and aperiodicity witnesses). The entry-by-entry C-versus-exact transition-matrix comparison of
+theorem in Section~\ref{sec:theorems} (2089 lines, 115 theorems, both
+counting conventions, aperiodicity witnesses, and executable refinement),
+including the build-time \lean{\#eval} executable sanity checks
+(\lean{naExec} $=3$ and unit-oracle kernel entry $1/6$ on the empty state
+at $N=3$; \lean{coverExec} $=2$ on a 3-chain), whose expected outputs are
+pinned by \lean{\#guard\_msgs}. The entry-by-entry C-versus-exact transition-matrix comparison of
 Section~\ref{sec:validation} is reproduced from the repository root by
 \begin{lstlisting}
 python3 fix-run/code/check_c_matrix_vs_exact.py

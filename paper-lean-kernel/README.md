@@ -1,19 +1,19 @@
 # Proving the Sampler Correct: Machine-Checked Detailed Balance for a Causal-Set MCMC Kernel
 
-Draft manuscript: *Proving the Sampler Correct: Machine-Checked Detailed Balance for a Causal-Set Markov Chain Monte Carlo Kernel in Lean 4* (21 pages, Springer `sn-jnl`
+Draft manuscript: *Proving the Sampler Correct: Machine-Checked Detailed Balance for a Causal-Set Markov Chain Monte Carlo Kernel in Lean 4* (24 pages, Springer `sn-jnl`
 template, `sn-mathphys-num` bibliography style).
 
 - `main-lean.tex` — manuscript source. Compile with `pdflatex`
   (three passes) in this directory.
 - `sn-jnl.cls`, `sn-mathphys-num.bst` — Springer template files.
 - `fig1_kernel_verification.png` — kernel verification schematic
-  (95 theorems; C-vs-exact transition-matrix check).
+  (115 theorems; C-vs-exact transition-matrix check).
 - `figC_beta_scan.png` — beta-scan figure (redrawn from the companion
   manuscript's scan data, attributed in the caption).
   Both figures are set at full text width.
 
 The core result is the Lean 4 formalisation in
-[`../lean-kernel/`](../lean-kernel/) (1736 lines, 95 theorems, no
+[`../lean-kernel/`](../lean-kernel/) (2089 lines, 115 theorems, no
 `sorry`): structural reversibility of the addable/remove-cover moves,
 connectivity of the move graph, the complete transition matrix
 (including rejection self-loop and empty-branch boundaries),
@@ -27,9 +27,12 @@ obtained with it.
 Both counting conventions are formalised: the general ordered-pair
 kernel and the naturally labelled `Fin N`, `i<j` kernel matching the
 production C code, each with an aperiodicity witness (cover-free
-self-loop at least 1/2). Known gaps stated in the manuscript: the
-production C code is not itself verified; convergence rates and
-mixing are not formalised.
+self-loop at least 1/2). An executable rational kernel (`execKernelQ`)
+is proved entry-by-entry equal to the abstract labelled kernel given
+acceptance oracles (`execKernelQ_cast_eq_kernelNatP`). Known gaps
+stated in the manuscript: the production C code, its RNG and
+floating-point `exp` are not themselves verified; convergence rates
+and mixing are not formalised.
 - Related work section covers formal Metropolis--Hastings correctness,
   proof-assistant sampler/Markov-chain verification, and poset /
   causal-set sampling literature.
