@@ -917,6 +917,43 @@ Lean build & Lean 4.15.0, Mathlib v4.15.0 (pinned) & \lean{cd lean-kernel \&\& l
 \end{tabularx}
 \end{table}
 
+\paragraph{Object-by-object correspondence.}
+Table~\ref{tab:correspondence} maps each mathematical object of the
+kernel to its status in the Lean formalisation and in the production C
+implementation, so that a reader can see, for every component, whether
+agreement is proved, checked entry-by-entry, or still open. The point is
+not the number of theorems but that no component is silently substituted
+between the proved object and the code that produced the scan data.
+
+\begin{table}[tb]
+\centering\footnotesize
+\caption{Correspondence between the mathematical kernel, the Lean
+formalisation, and the production C implementation. ``Checked'' means
+the entry-by-entry transition-matrix comparison of layer 3
+($N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$,
+$\max|P_{\mathrm C}-P_{\mathrm{exact}}|\le2.2\times10^{-16}$), which
+exercises the production \lean{compute()} proposal lists, counts, action
+values, candidate construction, and Hastings log-acceptance formulas.}
+\label{tab:correspondence}
+\begin{tabularx}{\textwidth}{@{}lLL@{}}
+\toprule
+Mathematical object & Lean formalisation & Production C\\
+\midrule
+State space (naturally labelled posets, $i<j$) & Defined; bijection with abstract convention proved & Same convention; identical state set in layer-3 dump\\
+Addable set & Defined; add/remove reversibility proved & Proposal list from \lean{compute()}; checked (identical support, every row)\\
+Cover set & Defined; removal returns to predecessor, proved & Cover list from \lean{compute()}; checked (identical support, every row)\\
+Counts $n_a$, $L$ in proposal ratio & Bound to addable/cover cardinalities, proved & Counts from \lean{compute()}; checked via matrix entries\\
+Proposal probabilities & Full matrix \lean{kernelNatP}; row-stochasticity proved & Checked entry-by-entry, $\max|\Delta P|\le2.2\times10^{-16}$\\
+Acceptance probability & Oracle values; exact-oracle form vacuous when acceptance is irrational, approximate form proved with entrywise error $\le\varepsilon$ & Floating-point $\exp$ in Hastings log-acceptance; formula checked, rounding not proved\\
+Detailed balance / stationarity & Proved for $\pi\propto\exp(\beta S)$, arbitrary $S,\beta$ & Inherited only through matrix agreement at small $N$; not proved at production $N$\\
+Connectivity / aperiodicity & Proved; cover-free self-loop $\ge1/2$ witness & Not separately checked; follows from matrix support at small $N$\\
+State update & Executable kernel \lean{execKernelQ} refinement proved modulo oracles & Single-relation insert/delete in production path; checked via matrix support\\
+Random number generation & Not formalised & Production RNG and accept/reject draw not exercised by layer 3; open\\
+Mixing / equilibration & Not formalised (no rate theorem) & Empirical only; scan chains not demonstrated equilibrated\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \paragraph{What the layers jointly establish.}
 Abstract kernels (both conventions, with aperiodicity witnesses): proved.
 Executable rational kernel: proved equal to the abstract labelled kernel
