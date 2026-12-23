@@ -12,6 +12,8 @@
 \usepackage{manyfoot}
 \usepackage{booktabs}
 \usepackage{listings}
+\usepackage{tabularx}
+\usepackage{array}
 \raggedbottom
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
@@ -125,7 +127,7 @@ reversibility is what the withdrawn closure-add kernel lacked.
 \cite{companion}. The Lean proof certifies the abstract kernel design;
 enumeration cross-checks formulas and counts at small $N$; the C-versus-exact
 check guards against production-code drift; scan diagnostics address mixing,
-which no correctness proof can settle.}
+which no correctness proof can settle. Reading guide: panel (a) is a single-state schematic, not simulation data; panel (b) is a methodological summary. Neither panel reports a measured quantity.}
 \label{fig:kernel}
 \end{figure}
 
@@ -166,6 +168,41 @@ the physics protocol, calibration, and full scan are reported. Conversely,
 nothing in the companion study's physics conclusions is needed here: the
 formalisation is action-agnostic, and its value would survive any verdict on
 the underlying ensemble.
+
+
+\subsection{Notation and conventions}
+Table~\ref{tab:notation} fixes notation used throughout. Relations are
+strict ($i\prec i$ never holds); $N=|\alpha|$ when a cardinality is needed.
+``Proof'' without qualification means a Lean-checked proof in
+\lean{CausalSet/Kernel.lean}; informal arguments are labelled as such and are
+never counted among the 50 theorems. Numerical values quoted from the
+companion study \cite{companion} retain that study's conventions
+(second-half chain means unless stated) and are not re-derived here.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Notation. Lean names are given where a symbol is a defined object in
+the formalisation; purely mathematical symbols have no direct Lean counterpart.}
+\label{tab:notation}
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+Symbol & Meaning & Lean counterpart\\
+\midrule
+$\alpha$, $N$ & finite element type; $N=|\alpha|$ & \lean{$\alpha$}, \lean{Fintype.card}\\
+$R$, $x,y$ & strict partial order; states $x,y\in\mathcal{X}$ & \lean{IsPoset}, \lean{PosetState}\\
+$i\prec j$, $i\lessdot j$ & related pair; cover (link) relation & \lean{R i j}, \lean{Cover}\\
+$\mathrm{past}(i),\mathrm{future}(i)$ & $\{k:R\,k\,i\}$, $\{k:R\,i\,k\}$ & (in \lean{Addable})\\
+$n_a(x)$, $L(x)$ & numbers of addable pairs / covers of $x$ & \lean{naCount}, \lean{coverCount}\\
+$S$, $\beta$ & arbitrary action; inverse-temperature parameter & section variables \lean{S}, $\beta$\\
+$w(x),\pi(x)$ & $\exp(\beta S(x))$; normalised target & \lean{weight}, \lean{targetDist}\\
+$F_{\rm add},F_{\rm rem}$ & accepted-move flow per branch, Eq.~(\ref{eq:kernelP}) & \lean{addFlow}, \lean{removeFlow}\\
+$M(x)$, $P(x,y)$ & accepted mass; complete transition matrix & \lean{acceptedMass}, \lean{kernelP}\\
+$f_{\rm ord}$ & ordering fraction: related pairs $/\binom{N}{2}$ & (numerical sections)\\
+$N_k$, $S^{(2)}_{\rm BDG}$ & interval abundances; 2d BDG action (Sec.~\ref{sec:illustration}) & (instance of $S$)\\
+$\beta_c$, $\Delta F$ & Wang--Landau equal-weight point; free-energy shoulder & (numerical sections)\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Related work}
 \label{sec:related}
@@ -272,6 +309,35 @@ study formalises its kernel in a proof assistant; we make that claim
 only for the causal-set sampling literature cited here, not for MCMC
 formalisation in general, where the works above are prior art.
 
+
+Table~\ref{tab:related} summarises the positioning. The distinguishing
+feature of the present work is not the proof assistant, the move set, or the
+Metropolis--Hastings identity in isolation, but the conjunction: a concrete
+combinatorial proposal whose state-dependent multiplicities and empty-branch
+boundaries are inside the proved statement about the complete matrix.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Positioning against the closest prior work. ``Object certified''
+is the strongest correctness statement each line of work provides; entries are
+summaries of the cited work, not evaluations of its quality.}
+\label{tab:related}
+\begin{tabularx}{\textwidth}{@{}lXXX@{}}
+\toprule
+Work & Setting & Object certified & Gap relative to this paper\\
+\midrule
+Hur et al.~\cite{hur2015} & MH for probabilistic programs & sampler correctness incl.\ repeated updates & no combinatorial proposal multiplicities\\
+\v{S}\'cibior et al.~\cite{scibior2018} & quasi-Borel semantics & MH--Green schema theorem & proposal kernel assumed as written\\
+H\"olzl--Nipkow~\cite{holzlnipkow2012} & Isabelle Markov chains & protocol properties & abstract chain, not a sampler\\
+Affeldt et al.~\cite{affeldt2023} & Coq s-finite kernels & program semantics infrastructure & no concrete MCMC kernel\\
+Zar~\cite{bagnall2023} & verified exact samplers & executable exact sampling & not MCMC stationarity/irreducibility\\
+Bubley--Dyer~\cite{bubleydyer1999} & linear extensions, fixed poset & rapid mixing $O(n^3\log n)$ & poset fixed; target near-uniform\\
+Causal-set MCMC~\cite{surya2d,glaseretal,cunningham2020} & sampled poset, action-weighted & empirical equilibration & kernel correctness informal\\
+\textbf{This work} & sampled poset, arbitrary $S,\beta$ & complete matrix: detailed balance, row-stochasticity, stationarity, irreducibility (Lean) & production code, mixing, aperiodicity not covered\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \section{The kernel, and the error it replaces}
 \label{sec:kernel}
 \subsection{State space and moves}
@@ -338,6 +404,43 @@ The counts $n_a$ and $L$ in the acceptance probabilities are not free
 parameters: they are defined as the cardinalities of the actual addable-pair
 and cover-pair finsets, so the proved statement is about the kernel with the
 counts it claims to use.
+
+
+Listing~\ref{alg:kernel} states one step operationally, in the form an
+implementer would code it. It is a specification of the matrix
+$P$ in Eq.~(\ref{eq:kernelP}), not verified code: the correspondence between
+the algorithm's branches and the flow definitions is by construction of the
+formalisation (fair coin, uniform within-branch choice, Hastings acceptance,
+rejection self-loop), while any particular implementation of it---including
+the production C code---remains subject to layers 2--3 of
+Section~\ref{sec:validation}.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{0.92\textwidth}
+\begin{lstlisting}[caption={One step of the addable/remove-cover kernel (specification of $P$, Eq.~(\ref{eq:kernelP})).},label={alg:kernel}]
+Input: state x, action S, parameter beta
+compute addable pairs A(x), covers C(x); na=|A(x)|, L=|C(x)|
+with probability 1/2:            # add branch
+  if na = 0: return x
+  choose (i,j) uniformly from A(x); y = x + {i<j}
+  accept y w.p. min(1, exp(beta*(S(y)-S(x))) * na / L(y)), else return x
+otherwise:                       # remove branch, probability 1/2
+  if L = 0: return x
+  choose (i,j) uniformly from C(x); y = x - {i<j}
+  accept y w.p. min(1, exp(beta*(S(y)-S(x))) * L / na(y)), else return x
+\end{lstlisting}
+\end{minipage}
+\end{figure}
+
+Two implementation notes follow from the proof rather than from convention.
+First, the counts in the acceptance ratios must be recomputed (or correctly
+maintained) for the \emph{proposed} state $y$ ($L(y)$ resp.\ $n_a(y)$), not
+reused from $x$; the detailed-balance proof uses exactly those values, bound
+to the finset cardinalities. Second, the empty-branch cases must return $x$
+with the full branch probability $1/2$; resampling the coin until a nonempty
+branch is chosen would define a different kernel, to which
+Theorem~\ref{thm:matrix} does not apply.
 
 \begin{remark}[Counting convention]
 The formalisation counts addable pairs as ordered pairs $(i,j)$ satisfying
@@ -696,6 +799,27 @@ at $N=7$ while distorting other statistics or larger $N$ would pass it. We
 state this limitation explicitly because the original error survived exactly
 this kind of gap between the checked object and the run object.
 
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Reproducibility record for the numerical material quoted in this
+paper. Full grids, seeds, and command lines are in the public repository
+\cite{companion}; withdrawn closure-add material is marked withdrawn there
+and is quoted here only as disclosure (Section~\ref{sec:error}).}
+\label{tab:repro}
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+Item & Setting & Record / caveat\\
+\midrule
+Enumeration & $N\in\{3,5,6,7\}$, $\beta\in\{0,0.3\}$, all naturally labelled posets (96\,428 at $N=7$) & exact matrix; max.\ detailed-balance residual $4.1\times10^{-20}$\\
+C-vs-exact & $N=7$, $\beta\in\{0,0.3\}$, addable mode asserted & second-half means only; not a matrix comparison\\
+$\beta$ scan & $N=64$: $3\times10^6$ proposals/chain; $N=128$: $1.5\times10^6$; empty + chain initialisations & second-half means; ESS and drift in \cite{companion}; equilibration not demonstrated\\
+Wang--Landau & $N=64$, windowed in $S$, 26 windows, truncated $S<2176$ & $\beta_c\approx0.166\pm0.004$ indicative; smoothing $\Delta S=96$ disclosed; no seed repeat, no finite-size scaling\\
+Lean build & Lean 4.15.0, Mathlib v4.15.0 (pinned) & \lean{cd lean-kernel \&\& lake exe cache get \&\& lake build}; 982 lines, 50 theorems, no \lean{sorry}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \paragraph{What the layers jointly establish.}
 For the abstract kernel: correctness is proved. For the implemented formulas
 at small $N$ under the production counting convention: correctness is
@@ -755,7 +879,7 @@ Theorem~\ref{thm:matrix} (modulo the implementation gaps of
 Section~\ref{sec:gaps}); the empty/chain disagreement shows that correctness
 does not imply equilibration. Where initialisations disagree or drift, curves
 are initialisation-dependent chain descriptions, not equilibrium phase
-structure.}
+structure. Error bars are not shown because the dominant uncertainty is initialisation dependence and drift, not within-chain sampling error; effective sample sizes and quarter drift are tabulated in \cite{companion}.}
 \label{fig:scan}
 \end{figure}
 
@@ -953,6 +1077,103 @@ The group tallies sum to $6+9+3+13+11+8=50$, matching the 50
 \lean{theorem} declarations in \lean{CausalSet/Kernel.lean} at commit
 \lean{99cdf3b}, verifiable by inspection and by building
 (Appendix~\ref{app:repro}).
+
+
+\section{Proofs of the main theorems (expanded)}
+\label{app:proofs}
+This appendix expands Section~\ref{sec:proofs} into checkable steps. It is a
+human-readable account of the Lean proofs, not a substitute for them: where
+the two differ, the Lean statement governs. Theorem names refer to
+Appendix~\ref{app:inventory}.
+
+\subsection{Structural reversibility}
+\emph{Insertion} (\lean{insertRel\_poset}). Let $(i,j)$ be addable in $R$ and
+$R'=R\cup\{(i,j)\}$. Irreflexivity: the only new pair is $(i,j)$ with
+$i\neq j$. Transitivity: for $R'\,a\,b$ and $R'\,b\,c$ with at least one leg
+new, if $a\prec b$ is new then $(a,b)=(i,j)$, so $R\,j\,c$ (the second leg
+cannot also be new unless $j=i$) and $j\in\mathrm{past}(c)$-side inclusion
+$\mathrm{future}(j)\subseteq\mathrm{future}(i)$ gives $R\,i\,c$; the dual case
+uses $\mathrm{past}(i)\subseteq\mathrm{past}(j)$. If both legs are old,
+transitivity of $R$ applies.
+\emph{Deletion} (\lean{removeRel\_poset}). Let $(i,j)$ be a cover and
+$R'=R\setminus\{(i,j)\}$. Irreflexivity is inherited. If $R'\,a\,b$ and
+$R'\,b\,c$ then $R\,a\,c$; were $(a,c)=(i,j)$, $b$ would be an intermediate
+element contradicting cover-ness, so $R'\,a\,c$.
+\emph{Inversion} (\lean{remove\_insert}, \lean{insert\_remove}) is pointwise:
+inserting then deleting the same pair restores $R$ provided the pair was
+absent (resp.\ present), by case analysis on equality with $(i,j)$ and
+extensionality.
+\emph{Inserted pair is a cover} (\lean{addable\_insert\_cover}). Suppose
+$R'\,i\,k$ and $R'\,k\,j$ in the inserted poset. Each leg is old or the new
+pair. New--new forces $k=j=i$, excluded. New first leg gives $k=j$ and
+$R\,j\,j$, excluded. New second leg gives $k=i$ and $R\,i\,i$, excluded.
+Old--old gives $R\,i\,k$ and $R\,k\,j$, hence $i,j$ comparable, contradicting
+addability. So no intermediate $k$ exists and $i\lessdot j$ in $R'$.
+\emph{Deleted pair is addable} (\lean{cover\_remove\_addable}). After deleting
+cover $(i,j)$: $i\neq j$; $i,j$ are incomparable in $R'$ (the deleted pair is
+gone and $R\,j\,i$ with $R\,i\,j$ would violate irreflexivity via transitivity);
+$\mathrm{past}_{R'}(i)\subseteq\mathrm{past}_{R'}(j)$ because
+$R'\,k\,i$ implies $R\,k\,j$ by transitivity through $R\,i\,j$, and
+$(k,j)\neq(i,j)$ since $R\,i\,i$ is false; the future inclusion is dual.
+
+\subsection{Connectivity}
+\emph{Existence of a cover} (\lean{exists\_cover}). In a nonempty finite
+poset choose a related pair $(i,j)$ minimising the cardinality of the open
+interval $\{k:R\,i\,k\wedge R\,k\,j\}$. If some $k$ lay in the interval, both
+$(i,k)$ and $(k,j)$ would have strictly smaller intervals (each is contained
+in the original and excludes $k$ resp.\ the other endpoint argument), a
+contradiction; hence $(i,j)$ is a cover.
+\emph{Reachability of the empty poset} (\lean{reachable\_empty}) is strong
+induction on the number of related pairs: if none, $R$ is empty; otherwise
+delete a cover, which removes exactly that pair and no other
+(\lean{pairs\_removeRel}), and apply the induction hypothesis.
+\emph{Symmetry} (\lean{Adj.symm}, \lean{Reach.symm}) uses
+Theorem~\ref{thm:reversibility}: an add step is undone by the corresponding
+remove step and vice versa. \emph{Connectedness} (\lean{connected}) joins any
+two posets through the empty poset.
+
+\subsection{Detailed balance: abstract, single-move, full matrix}
+\emph{Abstract identity} (\lean{mh\_detailed\_balance}). For $u,v\ge0$,
+$u\min(1,v/u)=\min(u,v)$ (with $u=0$ giving $0$ on both sides under the
+formalised convention); applying this to $u=w_xq_{xy}$, $v=w_yq_{yx}$ makes
+both weighted flows equal to $\min(u,v)$.
+\emph{Single pair} (\lean{add\_remove\_detailed\_balance}). With proposal
+probabilities $(1/2)/n_a$ (add) and $(1/2)/L'$ (reverse remove) and Hastings
+ratios $\exp(\beta\Delta S)n_a/L'$ resp.\ its reciprocal form, the weighted
+proposal ratio equals the weight ratio, reducing to the abstract identity.
+\emph{Flows} (\lean{addFlow\_detailed\_balance},
+\lean{removeFlow\_detailed\_balance}). The contributing-pair finsets on the
+two sides are equal as sets: $(i,j)$ is addable in $x$ and lands on $y$ iff
+$(i,j)$ is a cover in $y$ and its deletion lands on $x$, by structural
+reversibility and inversion. Corresponding summands are equal by the
+single-pair identity, with $n_a,L$ the defined cardinalities on each side.
+\emph{Matrix} (\lean{kernelP\_detailed\_balance}). Add the two flow identities
+crosswise; the diagonal terms $w(x)P(x,x)$ are trivially symmetric. The
+boundary cases are included because empty-branch flows are empty sums
+(\lean{addFlow\_eq\_zero\_of\_naCount\_eq\_zero} and analogue), contributing
+$0$ to both sides.
+
+\subsection{Row-stochasticity, stationarity, positivity}
+\emph{Flow sums} (\lean{sum\_addFlow}, \lean{sum\_removeFlow}): summing a flow
+over all targets $y$ collects each contributing pair exactly once, since a
+move lands in exactly one subtype element (extensionality on relations).
+Each branch's accepted mass is at most $1/2$ because acceptance probabilities
+lie in $[0,1]$ (\lean{acceptAdd\_le\_one}, \lean{acceptRemove\_le\_one}) and
+the branch is chosen with probability $1/2$; hence $M(x)\le1$
+(\lean{acceptedMass\_le\_one}), the diagonal remainder $1-M(x)$ is
+nonnegative, and rows sum to $1$ (\lean{kernelP\_row}, \lean{kernelP\_self},
+\lean{kernelP\_nonneg}).
+\emph{Stationarity} (\lean{stationary\_of\_detailed\_balance},
+\lean{weight\_stationary}, \lean{targetDist\_stationary}): detailed balance
+plus row-stochasticity gives $\sum_x w(x)P(x,y)=w(y)\sum_xP(y,x)=w(y)$;
+normalising $w$ (positive by \lean{weight\_pos}, finite sum) gives $\pi$.
+\emph{Positivity} (\lean{kernelP\_pos\_of\_adj}): an adjacent pair is joined
+by an add or remove move whose proposal probability is positive (the relevant
+count is positive by \lean{naCount\_pos\_of\_addable} /
+\lean{coverCount\_pos\_of\_cover}) and whose Hastings acceptance is positive
+since $\exp(\beta\Delta S)>0$ and counts are finite and positive; hence
+$P(x,y)>0$. With connectedness this is irreducibility. Aperiodicity and
+mixing rates are not proved; see Section~\ref{sec:gaps}.
 
 \section{Reproducing the formalisation}
 \label{app:repro}

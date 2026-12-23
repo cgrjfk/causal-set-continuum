@@ -2,7 +2,7 @@
 
 Draft manuscript: *Machine-Checked Detailed Balance for a Causal-Set
 Markov Chain Monte Carlo Kernel: Lean 4 Formalisation of the Complete
-Addable/Remove-Cover Transition Matrix* (19 pages, Springer `sn-jnl`
+Addable/Remove-Cover Transition Matrix* (23 pages, Springer `sn-jnl`
 template, `sn-mathphys-num` bibliography style).
 
 - `main-lean.tex` — manuscript source. Compile with `pdflatex`
