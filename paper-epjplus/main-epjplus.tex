@@ -22,7 +22,7 @@
 \begin{document}
 \title[Target-Blind Continuum Emergence in Causal Sets]{Target-Blind Continuum Emergence in Causal Set Quantum Gravity: A Falsifiable Phase, Crossover, and Renormalization-Group Program}
 \author*[1]{\fnm{Guorui} \sur{Chen}}\email{hjk256379@gmail.com}
-\affil[1]{\orgname{Independent Researcher}, \orgaddress{\city{Shandong}, \country{China}}}
+\affil[1]{\orgname{Independent Researcher}, \orgaddress{\city{Jining, Shandong}, \country{China}}}
 \abstract{We formulate continuum emergence in causal set quantum gravity as a target-blind
 falsifiable problem: neither four-dimensionality, a second-order transition,
 Euclidean--Lorentzian continuity, nor Einstein dynamics is assumed. Intrinsic observables calibrated on faithful sprinklings discover
@@ -33,8 +33,7 @@ separately. In a reproducible pilot, calibration at $N=1024$ recovers
 Myrheim--Meyer estimates $2.004$, $2.993$, and $3.996$ for true $d=2,3,4$, and
 layered negative controls are cleanly separated. A two-dimensional Benincasa--Dowker--Glaser scan was rerun with a corrected
 addable/remove-cover kernel after the earlier closure-add kernel was found to
-violate detailed balance; its results are withdrawn
-(Section~\ref{sec:kernel-correction}). With the corrected kernel the $\beta=0$
+violate detailed balance; all dynamical results obtained with it are withdrawn in full, and none is used here. With the corrected kernel the $\beta=0$
 ordering fraction is $\approx0.32$--$0.39$ at $N=64$, not near-total order; the
 action density rises steeply through a transition region at
 $\beta\approx0.12$--$0.2$; and empty/chain initializations disagree there, so
@@ -449,7 +448,7 @@ opposite sign would make the scan a study of layered-set dominance, which is
 already understood analytically and is not the question asked here. A production
 study must nevertheless derive or independently justify the Wick-rotation sign,
 report both-sign sensitivity at equilibrated sizes, and treat any sign-dependent
-conclusion as convention-dependent until that justification exists. An earlier version reported a smaller
+conclusion as convention-dependent until that justification exists. The earlier public-repository draft reported a smaller
 sensitivity check using the four-dimensional form
 \begin{equation}
 S_{\mathrm{BDG}}^{(4)}=N-N_1+9N_2-16N_3+8N_4
@@ -529,9 +528,9 @@ $\langle S\rangle$ and $\langle f_{\mathrm{ord}}\rangle$ match exact enumeration
 $\langle f_{\mathrm{ord}}\rangle=0.423$). Action and interval counts were tested
 on chains, antichains, layered posets, and sprinklings.
 
-\subsection{Kernel correction relative to the earlier version}
+\subsection{Kernel correction relative to the earlier public-repository draft}
 \label{sec:kernel-correction}
-An earlier version of this manuscript used a different addition move---choose an
+An earlier draft of this work, retained in the public repository history, used a different addition move---choose an
 incomparable pair uniformly and add its full transitive closure---with
 acceptance ratios $A/L'$ and $L/A'$ built from incomparable-pair and link
 counts. That kernel does \emph{not} satisfy detailed balance: whenever the
@@ -544,7 +543,7 @@ stationary $\langle f_{\mathrm{ord}}\rangle=0.752$ for the withdrawn kernel
 the target mean), against the exact $0.423$ for $\pi\propto e^{\beta S}$;
 over the enumerated range $N\in\{3,5,6,7\}$ at $\beta=0$ this bias grows
 with $N$ ($\Delta\langle f_{\mathrm{ord}}\rangle=0.094$, $0.235$, $0.287$,
-$0.329$), a statement we do not extrapolate beyond the enumerated sizes. The brute-force check reported in that version
+$0.329$), a statement we do not extrapolate beyond the enumerated sizes. The brute-force check reported in that draft
 (``maximum detailed-balance error of order $10^{-16}$ at $N=4$'')
 does not apply to the closure-add kernel used for the scan: whatever kernel
 that check exercised, it was not the production kernel, so the stated
@@ -665,7 +664,7 @@ chain descriptions, not equilibrium estimates. The original $N\in\{96,192,256\}$
 scan, the four-dimensional-action check, and the parallel-tempering follow-up
 used the withdrawn kernel and were not rerun; no results from them are reported.
 
-Experiments D/E (one-step coarse-graining diagnostics) in the earlier version
+Experiments D/E (one-step coarse-graining diagnostics) in the earlier public-repository draft
 used snapshots from the withdrawn kernel; they were not rerun on corrected-kernel
 snapshots and their numerical displacements are withdrawn. The coarse-graining
 maps themselves (independent thinning at $p=1/2$ and rank-stratified blocking)
@@ -816,7 +815,7 @@ these chains do not determine equilibrium means in the transition region, a
 transition location, a transition order, or finite-size scaling. Pooled
 bimodality of unequilibrated chains is not evidence for a first-order
 transition and is not reported. The four-dimensional-action sensitivity check
-from the earlier version used the withdrawn kernel, was not rerun, and is
+from the earlier public-repository draft used the withdrawn kernel, was not rerun, and is
 withdrawn; no dimension-of-action robustness claim is made.
 
 \begin{table}[t]
@@ -885,7 +884,7 @@ initialization-dependent chain descriptions, not equilibrium phase structure.}
 
 \subsection{Experiments D/E: coarse-graining diagnostics (withdrawn)}
 The one-step thinning and rank-stratified-blocking displacements reported in the
-earlier version were measured on snapshots generated by the withdrawn
+earlier public-repository draft were measured on snapshots generated by the withdrawn
 closure-add kernel. They are not corrected-kernel results, were not rerun for
 this version, and are withdrawn in full, including the associated table, figure,
 and $\beta_{\mathrm{eff}}$ projection. Two qualitative protocol lessons are
@@ -898,7 +897,7 @@ snapshots remains required before any RG statement.
 
 \subsection{Barrier quantification: status}
 \label{sec:pt}
-The parallel-tempering follow-up in the earlier version used the withdrawn
+The parallel-tempering follow-up in the earlier public-repository draft used the withdrawn
 closure-add kernel. Its swap acceptances, walker round trips, branch values,
 thermodynamic-integration estimates $\Delta\log Z/N$, transition-front location,
 and the conclusion that a crystallized branch
@@ -1133,7 +1132,7 @@ advance that the answer is four-dimensional general relativity.
 
 \textbf{Author contributions.} Guorui Chen is the sole author and was responsible for the conception, analysis, and writing of the manuscript.
 
-\textbf{Data availability.} The corrected-kernel code, exact-enumeration validation, corrected Experiment~C per-chain series and summary, and Wang--Landau window logs, selected initial snapshots, job lists, and stitched $\log g(S)$ table accompanying this work are available in the public repository \url{https://github.com/cgrjfk/causal-set-continuum}; the record classes are listed in Appendix~\ref{app:benchmark}. Master seeds $20261212$ (calibration/controls) and $2026122200$ (corrected-kernel scan seed base) and per-job/per-chain seeds are recorded with the data. Withdrawn closure-add-kernel dynamical results are explicitly marked as withdrawn in the repository; earlier versions remain in the repository history for provenance and must not be used. No availability claim is made here for records beyond those listed in Appendix~\ref{app:benchmark}.
+\textbf{Data availability.} The corrected-kernel code, exact-enumeration validation, corrected Experiment~C per-chain series and summary, and Wang--Landau window logs, selected initial snapshots, job lists, and stitched $\log g(S)$ table accompanying this work are available in the public repository \url{https://github.com/cgrjfk/causal-set-continuum}; the record classes are listed in Appendix~\ref{app:benchmark}. Master seeds $20261212$ (calibration/controls) and $2026122200$ (corrected-kernel scan seed base) and per-job/per-chain seeds are recorded with the data. Withdrawn closure-add-kernel dynamical results are explicitly marked as withdrawn in the repository; earlier drafts remain in the repository history for provenance and must not be used. No availability claim is made here for records beyond those listed in Appendix~\ref{app:benchmark}.
 
 \textbf{Code availability.} Code is available in the same public repository as above.
 
