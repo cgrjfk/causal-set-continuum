@@ -3,23 +3,26 @@
 Formal verification (Lean 4.15.0 + Mathlib v4.15.0) of the corrected
 addable/remove-cover MCMC kernel for sampling finite causal sets with target
 weight `π(R) ∝ exp (β * S R)`, as implemented in
-`causal-set-continuum/fix-run/code/fix.c` (`--mode addable`) and validated by
+`fix-run/code/fix.c` (`--mode addable`) and validated by
 exact enumeration in `fix-run/code/exact.py`.
 
 ## Build
 
-Toolchain: Lean 4.15.0 (installed via elan to `~/.elan`), Mathlib v4.15.0
-(shallow clone in `.lake/packages/mathlib`, oleans fetched with
-`lake exe cache get` inside that directory).  Verified compile:
+Toolchain: Lean 4.15.0 + Mathlib v4.15.0 (pinned in `lean-toolchain` /
+`lakefile.lean`).  From the repository root:
 
 ```sh
-cd .lake/packages/mathlib
-export LEAN_PATH=$(lake env printenv LEAN_PATH)
-lean ~/workspace/causal-set-lean/CausalSet/Kernel.lean   # exit 0, no warnings
+cd lean-kernel && lake exe cache get && lake build
 ```
 
-`lakefile.lean`/`lean-toolchain` are present for a standard `lake build`
-in a fresh checkout with network access to fetch dependencies.
+## Counting convention
+
+The Lean formalisation counts addable pairs as ordered pairs `(i, j)`
+satisfying `Addable` with no label-order restriction (the "no-direction"
+version: direction is fixed by the addable condition itself, not by labels).
+The C implementation (`fix-run/code/fix.c`) instead works under a natural
+labelling and counts addable pairs with `i < j`.  Keep this convention
+difference in mind when comparing the Hastings count `na` between the two.
 
 ## Contents (`CausalSet/Kernel.lean`)
 
