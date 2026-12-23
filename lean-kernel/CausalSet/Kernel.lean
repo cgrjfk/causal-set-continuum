@@ -34,6 +34,14 @@ Main results:
    Hastings count ratio above (`add_remove_detailed_balance`), and the
    consequence that a detailed-balance kernel leaves `π` stationary
    (`stationary_of_detailed_balance`).
+4. The full transition kernel `kernelP` on the finite state space of
+   posets, with rejection self-loop, the `na = 0` / `L = 0` boundary cases,
+   and Hastings counts bound to the actual addable/cover finset
+   cardinalities: entrywise nonnegative and row-stochastic
+   (`kernelP_nonneg`, `kernelP_row`), full-matrix detailed balance
+   (`kernelP_detailed_balance`), stationarity of the normalised target
+   (`targetDist_stationary`), and positivity on every move-graph edge
+   (`kernelP_pos_of_adj`, hence irreducibility with `connected`).
 -/
 
 open Finset
@@ -377,5 +385,598 @@ theorem stationary_of_detailed_balance {ι : Type*} [Fintype ι]
         Finset.sum_congr rfl fun x _ => hdb x y
     _ = π y * ∑ x, P y x := by rw [Finset.mul_sum]
     _ = π y := by rw [hrow y, mul_one]
+
+/-! ## The full transition kernel
+
+We now assemble the single-move results above into the complete transition
+matrix `P` on the finite state space of posets, exactly as implemented:
+at each step, flip a fair coin between the add branch and the remove branch;
+within a branch choose uniformly among the addable pairs (resp. covers) and
+accept with the Hastings probability; if a branch has no moves
+(`na = 0` or `L = 0`), or the proposal is rejected, stay put.  The
+rejection/self-loop mass is defined as the remainder `1 - acceptedMass`,
+so row-stochasticity is a theorem, not an assumption. -/
+
+/-- The state space: finite posets on `α`. -/
+abbrev PosetState (α : Type*) := {R : α → α → Prop // IsPoset R}
+
+noncomputable instance [Fintype α] : Fintype (PosetState α) := by
+  classical
+  exact Subtype.fintype _
+
+noncomputable instance : DecidableEq (PosetState α) := Classical.decEq _
+
+section FullKernel
+variable [Fintype α] (S : (α → α → Prop) → ℝ) (β : ℝ)
+
+open Classical in
+/-- All addable pairs of `R`, as a finset. -/
+noncomputable def addablePairs (R : α → α → Prop) : Finset (α × α) :=
+  Finset.univ.filter (fun p => Addable R p.1 p.2)
+
+open Classical in
+/-- All cover pairs of `R`, as a finset. -/
+noncomputable def coverPairs (R : α → α → Prop) : Finset (α × α) :=
+  Finset.univ.filter (fun p => Cover R p.1 p.2)
+
+theorem mem_addablePairs {R : α → α → Prop} {p : α × α} :
+    p ∈ addablePairs R ↔ Addable R p.1 p.2 := by
+  simp [addablePairs]
+
+theorem mem_coverPairs {R : α → α → Prop} {p : α × α} :
+    p ∈ coverPairs R ↔ Cover R p.1 p.2 := by
+  simp [coverPairs]
+
+/-- `na R`: the number of addable pairs of `R` (the Hastings count). -/
+noncomputable def naCount (R : α → α → Prop) : ℕ := (addablePairs R).card
+
+/-- `L R`: the number of cover relations of `R` (the Hastings count). -/
+noncomputable def coverCount (R : α → α → Prop) : ℕ := (coverPairs R).card
+
+theorem naCount_pos_of_addable {R : α → α → Prop} {i j : α}
+    (h : Addable R i j) : 0 < naCount R :=
+  Finset.card_pos.mpr ⟨(i, j), mem_addablePairs.mpr h⟩
+
+theorem coverCount_pos_of_cover {R : α → α → Prop} {i j : α}
+    (h : Cover R i j) : 0 < coverCount R :=
+  Finset.card_pos.mpr ⟨(i, j), mem_coverPairs.mpr h⟩
+
+theorem naCount_eq_zero_iff {R : α → α → Prop} :
+    naCount R = 0 ↔ ∀ i j, ¬ Addable R i j := by
+  constructor
+  · intro h i j hadd
+    exact absurd h (ne_of_gt (naCount_pos_of_addable hadd))
+  · intro h
+    unfold naCount
+    rw [Finset.card_eq_zero]
+    ext p
+    simp [mem_addablePairs, h p.1 p.2]
+
+theorem coverCount_eq_zero_iff {R : α → α → Prop} :
+    coverCount R = 0 ↔ ∀ i j, ¬ Cover R i j := by
+  constructor
+  · intro h i j hcov
+    exact absurd h (ne_of_gt (coverCount_pos_of_cover hcov))
+  · intro h
+    unfold coverCount
+    rw [Finset.card_eq_zero]
+    ext p
+    simp [mem_coverPairs, h p.1 p.2]
+
+/-- Hastings acceptance probability for adding the pair `(i, j)` to `R`,
+with the counts bound to the actual addable/cover counts. -/
+noncomputable def acceptAdd (R : α → α → Prop) (i j : α) : ℝ :=
+  min 1 (Real.exp (β * (S (insertRel R i j) - S R)) *
+    ((naCount R : ℝ) / (coverCount (insertRel R i j) : ℝ)))
+
+/-- Hastings acceptance probability for removing the cover `(i, j)` from
+`R`, with the counts bound to the actual cover/addable counts. -/
+noncomputable def acceptRemove (R : α → α → Prop) (i j : α) : ℝ :=
+  min 1 (Real.exp (β * (S (removeRel R i j) - S R)) *
+    ((coverCount R : ℝ) / (naCount (removeRel R i j) : ℝ)))
+
+theorem acceptAdd_nonneg (R : α → α → Prop) (i j : α) :
+    0 ≤ acceptAdd S β R i j := by
+  unfold acceptAdd
+  positivity
+
+theorem acceptRemove_nonneg (R : α → α → Prop) (i j : α) :
+    0 ≤ acceptRemove S β R i j := by
+  unfold acceptRemove
+  positivity
+
+theorem acceptAdd_le_one (R : α → α → Prop) (i j : α) :
+    acceptAdd S β R i j ≤ 1 := min_le_left _ _
+
+theorem acceptRemove_le_one (R : α → α → Prop) (i j : α) :
+    acceptRemove S β R i j ≤ 1 := min_le_left _ _
+
+/-- Total probability of moving from `x` to `y` by an accepted add move.
+Zero when `naCount x = 0` (empty sum): the add branch then stays put. -/
+noncomputable def addFlow (x y : PosetState α) : ℝ :=
+  ∑ p ∈ addablePairs x.1, (1 / 2) / (naCount x.1 : ℝ) *
+    acceptAdd S β x.1 p.1 p.2 *
+    (if insertRel x.1 p.1 p.2 = y.1 then 1 else 0)
+
+/-- Total probability of moving from `x` to `y` by an accepted remove move.
+Zero when `coverCount x = 0` (empty sum): the remove branch then stays
+put. -/
+noncomputable def removeFlow (x y : PosetState α) : ℝ :=
+  ∑ p ∈ coverPairs x.1, (1 / 2) / (coverCount x.1 : ℝ) *
+    acceptRemove S β x.1 p.1 p.2 *
+    (if removeRel x.1 p.1 p.2 = y.1 then 1 else 0)
+
+/-- Total accepted-move mass out of `x` (both branches). -/
+noncomputable def acceptedMass (x : PosetState α) : ℝ :=
+  (∑ p ∈ addablePairs x.1, (1 / 2) / (naCount x.1 : ℝ) *
+      acceptAdd S β x.1 p.1 p.2) +
+    ∑ p ∈ coverPairs x.1, (1 / 2) / (coverCount x.1 : ℝ) *
+      acceptRemove S β x.1 p.1 p.2
+
+/-- The full transition kernel: accepted add flow + accepted remove flow +
+rejection self-loop mass `1 - acceptedMass` on the diagonal.  The boundary
+cases `na = 0` / `L = 0` are included: that branch contributes no flow and
+its mass lands in the self-loop. -/
+noncomputable def kernelP (x y : PosetState α) : ℝ :=
+  addFlow S β x y + removeFlow S β x y +
+    (if y = x then 1 - acceptedMass S β x else 0)
+
+/-- The (unnormalised) target weight `π(R) = exp (β * S R)`. -/
+noncomputable def weight (x : PosetState α) : ℝ := Real.exp (β * S x.1)
+
+omit [Fintype α] in
+theorem weight_pos (x : PosetState α) : 0 < weight S β x :=
+  Real.exp_pos _
+
+theorem addFlow_eq_zero_of_naCount_eq_zero {x y : PosetState α}
+    (h : naCount x.1 = 0) : addFlow S β x y = 0 := by
+  have : addablePairs x.1 = ∅ := by
+    rw [← Finset.card_eq_zero]; exact h
+  simp [addFlow, this]
+
+theorem removeFlow_eq_zero_of_coverCount_eq_zero {x y : PosetState α}
+    (h : coverCount x.1 = 0) : removeFlow S β x y = 0 := by
+  have : coverPairs x.1 = ∅ := by
+    rw [← Finset.card_eq_zero]; exact h
+  simp [removeFlow, this]
+
+theorem addFlow_nonneg (x y : PosetState α) : 0 ≤ addFlow S β x y := by
+  apply Finset.sum_nonneg
+  intro p _
+  apply mul_nonneg (mul_nonneg (by positivity) (acceptAdd_nonneg S β _ _ _))
+  split_ifs <;> norm_num
+
+theorem removeFlow_nonneg (x y : PosetState α) :
+    0 ≤ removeFlow S β x y := by
+  apply Finset.sum_nonneg
+  intro p _
+  apply mul_nonneg (mul_nonneg (by positivity) (acceptRemove_nonneg S β _ _ _))
+  split_ifs <;> norm_num
+
+/-- Summing the add flow over all targets recovers the add-branch accepted
+mass: each addable pair lands in exactly one target state. -/
+theorem sum_addFlow (x : PosetState α) :
+    ∑ y, addFlow S β x y =
+      ∑ p ∈ addablePairs x.1, (1 / 2) / (naCount x.1 : ℝ) *
+        acceptAdd S β x.1 p.1 p.2 := by
+  unfold addFlow
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [mem_addablePairs] at hp
+  rw [← Finset.mul_sum]
+  have h1 : ∑ y : PosetState α,
+      (if insertRel x.1 p.1 p.2 = y.1 then (1 : ℝ) else 0) = 1 := by
+    have hcong : ∀ y : PosetState α,
+        (if insertRel x.1 p.1 p.2 = y.1 then (1 : ℝ) else 0) =
+          if y = ⟨insertRel x.1 p.1 p.2, insertRel_poset x.2 hp⟩
+            then 1 else 0 := by
+      intro y
+      by_cases h : y = ⟨insertRel x.1 p.1 p.2, insertRel_poset x.2 hp⟩
+      · subst h; simp
+      · have hne : insertRel x.1 p.1 p.2 ≠ y.1 :=
+          fun he => h (Subtype.ext he.symm)
+        simp [h, hne]
+    rw [Finset.sum_congr rfl (fun y _ => hcong y)]
+    simp
+  rw [h1, mul_one]
+
+/-- Summing the remove flow over all targets recovers the remove-branch
+accepted mass. -/
+theorem sum_removeFlow (x : PosetState α) :
+    ∑ y, removeFlow S β x y =
+      ∑ p ∈ coverPairs x.1, (1 / 2) / (coverCount x.1 : ℝ) *
+        acceptRemove S β x.1 p.1 p.2 := by
+  unfold removeFlow
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [mem_coverPairs] at hp
+  rw [← Finset.mul_sum]
+  have h1 : ∑ y : PosetState α,
+      (if removeRel x.1 p.1 p.2 = y.1 then (1 : ℝ) else 0) = 1 := by
+    have hcong : ∀ y : PosetState α,
+        (if removeRel x.1 p.1 p.2 = y.1 then (1 : ℝ) else 0) =
+          if y = ⟨removeRel x.1 p.1 p.2, removeRel_poset x.2 hp⟩
+            then 1 else 0 := by
+      intro y
+      by_cases h : y = ⟨removeRel x.1 p.1 p.2, removeRel_poset x.2 hp⟩
+      · subst h; simp
+      · have hne : removeRel x.1 p.1 p.2 ≠ y.1 :=
+          fun he => h (Subtype.ext he.symm)
+        simp [h, hne]
+    rw [Finset.sum_congr rfl (fun y _ => hcong y)]
+    simp
+  rw [h1, mul_one]
+
+/-- Each branch contributes at most `1 / 2` accepted mass, including the
+empty-branch boundary case. -/
+theorem acceptedMass_le_one (x : PosetState α) :
+    acceptedMass S β x ≤ 1 := by
+  have hadd : (∑ p ∈ addablePairs x.1, (1 / 2) / (naCount x.1 : ℝ) *
+      acceptAdd S β x.1 p.1 p.2) ≤ 1 / 2 := by
+    by_cases h : naCount x.1 = 0
+    · have hempty : addablePairs x.1 = ∅ := by
+        rw [← Finset.card_eq_zero]; exact h
+      simp [hempty]
+    · calc (∑ p ∈ addablePairs x.1, (1 / 2) / (naCount x.1 : ℝ) *
+            acceptAdd S β x.1 p.1 p.2)
+          ≤ ∑ _p ∈ addablePairs x.1, (1 / 2) / (naCount x.1 : ℝ) := by
+            apply Finset.sum_le_sum
+            intro p _
+            exact mul_le_of_le_one_right (by positivity)
+              (acceptAdd_le_one S β _ _ _)
+        _ = 1 / 2 := by
+            rw [Finset.sum_const, nsmul_eq_mul]
+            have hc : ((addablePairs x.1).card : ℝ) ≠ 0 := by
+              exact_mod_cast h
+            unfold naCount
+            field_simp [hc]
+            ring
+  have hrem : (∑ p ∈ coverPairs x.1, (1 / 2) / (coverCount x.1 : ℝ) *
+      acceptRemove S β x.1 p.1 p.2) ≤ 1 / 2 := by
+    by_cases h : coverCount x.1 = 0
+    · have hempty : coverPairs x.1 = ∅ := by
+        rw [← Finset.card_eq_zero]; exact h
+      simp [hempty]
+    · calc (∑ p ∈ coverPairs x.1, (1 / 2) / (coverCount x.1 : ℝ) *
+            acceptRemove S β x.1 p.1 p.2)
+          ≤ ∑ _p ∈ coverPairs x.1, (1 / 2) / (coverCount x.1 : ℝ) := by
+            apply Finset.sum_le_sum
+            intro p _
+            exact mul_le_of_le_one_right (by positivity)
+              (acceptRemove_le_one S β _ _ _)
+        _ = 1 / 2 := by
+            rw [Finset.sum_const, nsmul_eq_mul]
+            have hc : ((coverPairs x.1).card : ℝ) ≠ 0 := by
+              exact_mod_cast h
+            unfold coverCount
+            field_simp [hc]
+            ring
+  unfold acceptedMass
+  linarith
+
+theorem acceptedMass_nonneg (x : PosetState α) :
+    0 ≤ acceptedMass S β x := by
+  unfold acceptedMass
+  apply add_nonneg <;> apply Finset.sum_nonneg <;> intro p _
+  · exact mul_nonneg (by positivity) (acceptAdd_nonneg S β _ _ _)
+  · exact mul_nonneg (by positivity) (acceptRemove_nonneg S β _ _ _)
+
+/-- The kernel is entrywise nonnegative. -/
+theorem kernelP_nonneg (x y : PosetState α) : 0 ≤ kernelP S β x y := by
+  unfold kernelP
+  apply add_nonneg (add_nonneg (addFlow_nonneg S β x y)
+    (removeFlow_nonneg S β x y))
+  split_ifs with h
+  · have := acceptedMass_le_one S β x
+    linarith
+  · exact le_rfl
+
+/-- The kernel is row-stochastic: every row sums to `1`, boundary cases
+included. -/
+theorem kernelP_row (x : PosetState α) : ∑ y, kernelP S β x y = 1 := by
+  have hdiag : ∑ y : PosetState α,
+      (if y = x then 1 - acceptedMass S β x else 0) =
+      1 - acceptedMass S β x := by
+    simp
+  calc ∑ y, kernelP S β x y
+      = (∑ y, addFlow S β x y) + (∑ y, removeFlow S β x y) +
+          ∑ y, (if y = x then 1 - acceptedMass S β x else 0) := by
+        simp only [kernelP, Finset.sum_add_distrib]
+    _ = acceptedMass S β x + (1 - acceptedMass S β x) := by
+        rw [sum_addFlow, sum_removeFlow, hdiag]
+        unfold acceptedMass
+        ring
+    _ = 1 := by ring
+
+/-- No add move stays in place, so the diagonal is exactly the rejection
+mass. -/
+theorem addFlow_self (x : PosetState α) : addFlow S β x x = 0 := by
+  apply Finset.sum_eq_zero
+  intro p hp
+  rw [mem_addablePairs] at hp
+  have hne : insertRel x.1 p.1 p.2 ≠ x.1 := by
+    intro he
+    apply hp.2.1
+    rw [← he]
+    exact Or.inr ⟨rfl, rfl⟩
+  simp [hne]
+
+theorem removeFlow_self (x : PosetState α) : removeFlow S β x x = 0 := by
+  apply Finset.sum_eq_zero
+  intro p hp
+  rw [mem_coverPairs] at hp
+  have hne : removeRel x.1 p.1 p.2 ≠ x.1 := by
+    intro he
+    have : removeRel x.1 p.1 p.2 p.1 p.2 := by rw [he]; exact hp.1
+    exact this.2 ⟨rfl, rfl⟩
+  simp [hne]
+
+theorem kernelP_self (x : PosetState α) :
+    kernelP S β x x = 1 - acceptedMass S β x := by
+  unfold kernelP
+  rw [addFlow_self, removeFlow_self]
+  simp
+
+/-- Detailed balance, add/remove cross terms: the `π`-weighted add flow
+from `x` to `y` equals the `π`-weighted remove flow from `y` back to `x`.
+The contributing pairs are literally the same finset, by structural
+reversibility, and each term is `add_remove_detailed_balance` with the
+counts bound to `naCount`/`coverCount`. -/
+theorem addFlow_detailed_balance (x y : PosetState α) :
+    weight S β x * addFlow S β x y =
+      weight S β y * removeFlow S β y x := by
+  classical
+  have hset : (addablePairs x.1).filter
+        (fun p => insertRel x.1 p.1 p.2 = y.1) =
+      (coverPairs y.1).filter
+        (fun p => removeRel y.1 p.1 p.2 = x.1) := by
+    ext p
+    simp only [Finset.mem_filter, mem_addablePairs, mem_coverPairs]
+    constructor
+    · rintro ⟨hadd, hins⟩
+      refine ⟨?_, ?_⟩
+      · rw [← hins]; exact addable_insert_cover x.2 hadd
+      · rw [← hins]; exact remove_insert hadd.2.1
+    · rintro ⟨hcov, hrem⟩
+      refine ⟨?_, ?_⟩
+      · rw [← hrem]; exact cover_remove_addable y.2 hcov
+      · rw [← hrem]; exact insert_remove hcov.1
+  have hterm : ∀ p ∈ (addablePairs x.1).filter
+        (fun p => insertRel x.1 p.1 p.2 = y.1),
+      weight S β x * ((1 / 2) / (naCount x.1 : ℝ) *
+          acceptAdd S β x.1 p.1 p.2) =
+        weight S β y * ((1 / 2) / (coverCount y.1 : ℝ) *
+          acceptRemove S β y.1 p.1 p.2) := by
+    intro p hp
+    rw [Finset.mem_filter, mem_addablePairs] at hp
+    obtain ⟨hadd, hins⟩ := hp
+    have hcov : Cover y.1 p.1 p.2 := by
+      rw [← hins]; exact addable_insert_cover x.2 hadd
+    have hrem : removeRel y.1 p.1 p.2 = x.1 := by
+      rw [← hins]; exact remove_insert hadd.2.1
+    have h := add_remove_detailed_balance S β hadd (naCount x.1)
+      (coverCount (insertRel x.1 p.1 p.2))
+      (naCount_pos_of_addable hadd)
+      (coverCount_pos_of_cover (addable_insert_cover x.2 hadd))
+    unfold weight acceptAdd acceptRemove
+    rw [hins] at h
+    rw [hrem, hins]
+    exact h
+  unfold addFlow removeFlow
+  rw [Finset.mul_sum, Finset.mul_sum]
+  simp_rw [mul_ite, mul_one, mul_zero]
+  rw [← Finset.sum_filter, ← Finset.sum_filter, hset]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [← hset] at hp
+  have := hterm p hp
+  by_cases h1 : insertRel x.1 p.1 p.2 = y.1 <;>
+    by_cases h2 : removeRel y.1 p.1 p.2 = x.1 <;> simp [h1, h2] at this ⊢
+  · -- both indicators are 1; `this` is the goal up to association
+    linear_combination this
+  · exfalso
+    apply h2
+    rw [← h1]
+    exact remove_insert (mem_addablePairs.mp (Finset.mem_filter.mp hp).1).2.1
+  · exfalso
+    apply h1
+    rw [← h2]
+    exact insert_remove (mem_coverPairs.mp (Finset.mem_filter.mp (hset ▸ hp)).1).1
+  · exact this
+
+/-- Detailed balance, remove/add cross terms (the symmetric counterpart). -/
+theorem removeFlow_detailed_balance (x y : PosetState α) :
+    weight S β x * removeFlow S β x y =
+      weight S β y * addFlow S β y x := by
+  classical
+  have hset : (coverPairs x.1).filter
+        (fun p => removeRel x.1 p.1 p.2 = y.1) =
+      (addablePairs y.1).filter
+        (fun p => insertRel y.1 p.1 p.2 = x.1) := by
+    ext p
+    simp only [Finset.mem_filter, mem_addablePairs, mem_coverPairs]
+    constructor
+    · rintro ⟨hcov, hrem⟩
+      refine ⟨?_, ?_⟩
+      · rw [← hrem]; exact cover_remove_addable x.2 hcov
+      · rw [← hrem]; exact insert_remove hcov.1
+    · rintro ⟨hadd, hins⟩
+      refine ⟨?_, ?_⟩
+      · rw [← hins]; exact addable_insert_cover y.2 hadd
+      · rw [← hins]; exact remove_insert hadd.2.1
+  have hterm : ∀ p ∈ (coverPairs x.1).filter
+        (fun p => removeRel x.1 p.1 p.2 = y.1),
+      weight S β x * ((1 / 2) / (coverCount x.1 : ℝ) *
+          acceptRemove S β x.1 p.1 p.2) =
+        weight S β y * ((1 / 2) / (naCount y.1 : ℝ) *
+          acceptAdd S β y.1 p.1 p.2) := by
+    intro p hp
+    rw [Finset.mem_filter, mem_coverPairs] at hp
+    obtain ⟨hcov, hrem⟩ := hp
+    have hadd : Addable y.1 p.1 p.2 := by
+      rw [← hrem]; exact cover_remove_addable x.2 hcov
+    have hins : insertRel y.1 p.1 p.2 = x.1 := by
+      rw [← hrem]; exact insert_remove hcov.1
+    have h2 := add_remove_detailed_balance S β hadd (naCount y.1)
+      (coverCount (insertRel y.1 p.1 p.2))
+      (naCount_pos_of_addable hadd)
+      (coverCount_pos_of_cover (addable_insert_cover y.2 hadd))
+    unfold weight acceptAdd acceptRemove
+    rw [hins] at h2
+    rw [hrem, hins]
+    exact h2.symm
+  unfold addFlow removeFlow
+  rw [Finset.mul_sum, Finset.mul_sum]
+  simp_rw [mul_ite, mul_one, mul_zero]
+  rw [← Finset.sum_filter, ← Finset.sum_filter, hset]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [← hset] at hp
+  have hthis := hterm p hp
+  by_cases h1 : removeRel x.1 p.1 p.2 = y.1 <;>
+    by_cases h2 : insertRel y.1 p.1 p.2 = x.1 <;> simp [h1, h2] at hthis ⊢
+  · linear_combination hthis
+  · exfalso
+    apply h2
+    rw [← h1]
+    exact insert_remove (mem_coverPairs.mp (Finset.mem_filter.mp hp).1).1
+  · exfalso
+    apply h1
+    rw [← h2]
+    exact remove_insert (mem_addablePairs.mp (Finset.mem_filter.mp (hset ▸ hp)).1).2.1
+  · exact hthis
+
+/-- **Full-matrix detailed balance** for the implemented kernel:
+`π x * P x y = π y * P y x` for all states `x y`, with `π ∝ exp (β S)`,
+counts bound to the actual addable/cover counts, rejection self-loop and
+the `na = 0` / `L = 0` boundary cases included. -/
+theorem kernelP_detailed_balance (x y : PosetState α) :
+    weight S β x * kernelP S β x y =
+      weight S β y * kernelP S β y x := by
+  by_cases hxy : y = x
+  · subst hxy; rfl
+  · have h1 := addFlow_detailed_balance S β x y
+    have h2 := removeFlow_detailed_balance S β x y
+    unfold kernelP
+    simp [hxy, Ne.symm hxy]
+    linear_combination h1 + h2
+
+/-- **Stationarity, instantiated**: the unnormalised weight `exp (β S)` is
+stationary for the implemented kernel. -/
+theorem weight_stationary (y : PosetState α) :
+    ∑ x, weight S β x * kernelP S β x y = weight S β y :=
+  stationary_of_detailed_balance (weight S β) (kernelP S β)
+    (kernelP_detailed_balance S β) (kernelP_row S β) y
+
+/-- The normalised target distribution. -/
+noncomputable def targetDist (x : PosetState α) : ℝ :=
+  weight S β x / ∑ z, weight S β z
+
+theorem targetDist_nonneg (x : PosetState α) :
+    0 ≤ targetDist S β x := by
+  unfold targetDist
+  apply div_nonneg (weight_pos S β x).le
+  exact Finset.sum_nonneg (fun z _ => (weight_pos S β z).le)
+
+theorem sum_targetDist : ∑ x, targetDist S β x = 1 := by
+  unfold targetDist
+  rw [← Finset.sum_div]
+  apply div_self
+  apply ne_of_gt
+  apply Finset.sum_pos (fun z _ => weight_pos S β z)
+  exact ⟨⟨fun _ _ => False, by constructor <;> simp⟩, Finset.mem_univ _⟩
+
+/-- **Stationarity of the normalised target distribution** for the
+implemented kernel. -/
+theorem targetDist_stationary (y : PosetState α) :
+    ∑ x, targetDist S β x * kernelP S β x y = targetDist S β y := by
+  calc ∑ x, targetDist S β x * kernelP S β x y
+      = (∑ x, weight S β x * kernelP S β x y) /
+          ∑ z, weight S β z := by
+        rw [Finset.sum_div]
+        apply Finset.sum_congr rfl
+        intro x _
+        unfold targetDist
+        ring
+    _ = weight S β y / ∑ z, weight S β z := by
+        rw [weight_stationary]
+    _ = targetDist S β y := rfl
+
+/-- Every move-graph edge has strictly positive transition probability:
+combined with `connected`, the kernel is irreducible on finite posets. -/
+theorem kernelP_pos_of_adj {x y : PosetState α} (h : Adj x.1 y.1) :
+    0 < kernelP S β x y := by
+  obtain ⟨i, j, (⟨hadd, hins⟩ | ⟨hcov, hrem⟩)⟩ := h
+  · have hne : y ≠ x := by
+      intro he
+      apply hadd.2.1
+      have : y.1 = x.1 := by rw [he]
+      rw [hins] at this
+      rw [← this]
+      exact Or.inr ⟨rfl, rfl⟩
+    have hflow : 0 < addFlow S β x y := by
+      unfold addFlow
+      apply Finset.sum_pos'
+      · intro p _
+        apply mul_nonneg (mul_nonneg (by positivity)
+          (acceptAdd_nonneg S β _ _ _))
+        split_ifs <;> norm_num
+      · refine ⟨(i, j), mem_addablePairs.mpr hadd, ?_⟩
+        have hpos1 : (0 : ℝ) < (1 / 2) / (naCount x.1 : ℝ) := by
+          apply div_pos (by norm_num)
+          exact_mod_cast naCount_pos_of_addable hadd
+        have hpos2 : 0 < acceptAdd S β x.1 i j := by
+          unfold acceptAdd
+          apply lt_min (by norm_num)
+          apply mul_pos (Real.exp_pos _)
+          apply div_pos
+          · exact_mod_cast naCount_pos_of_addable hadd
+          · exact_mod_cast coverCount_pos_of_cover
+              (addable_insert_cover x.2 hadd)
+        have hind : (if insertRel x.1 i j = y.1 then (1 : ℝ) else 0) = 1 := by
+          simp [hins]
+        rw [hind]
+        positivity
+    unfold kernelP
+    simp [hne]
+    have := removeFlow_nonneg S β x y
+    linarith
+  · have hne : y ≠ x := by
+      intro he
+      have h1 : y.1 = x.1 := by rw [he]
+      rw [hrem] at h1
+      have h2 : removeRel x.1 i j i j := by rw [h1]; exact hcov.1
+      exact h2.2 ⟨rfl, rfl⟩
+    have hflow : 0 < removeFlow S β x y := by
+      unfold removeFlow
+      apply Finset.sum_pos'
+      · intro p _
+        apply mul_nonneg (mul_nonneg (by positivity)
+          (acceptRemove_nonneg S β _ _ _))
+        split_ifs <;> norm_num
+      · refine ⟨(i, j), mem_coverPairs.mpr hcov, ?_⟩
+        have hpos1 : (0 : ℝ) < (1 / 2) / (coverCount x.1 : ℝ) := by
+          apply div_pos (by norm_num)
+          exact_mod_cast coverCount_pos_of_cover hcov
+        have hpos2 : 0 < acceptRemove S β x.1 i j := by
+          unfold acceptRemove
+          apply lt_min (by norm_num)
+          apply mul_pos (Real.exp_pos _)
+          apply div_pos
+          · exact_mod_cast coverCount_pos_of_cover hcov
+          · exact_mod_cast naCount_pos_of_addable
+              (cover_remove_addable x.2 hcov)
+        have hind : (if removeRel x.1 i j = y.1 then (1 : ℝ) else 0) = 1 := by
+          simp [hrem]
+        rw [hind]
+        positivity
+    unfold kernelP
+    simp [hne]
+    have := addFlow_nonneg S β x y
+    linarith
+
+end FullKernel
 
 end CausalSet

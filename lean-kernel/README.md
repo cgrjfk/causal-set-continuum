@@ -48,4 +48,26 @@ Theorems:
 - `stationary_of_detailed_balance` — detailed balance + row-stochastic
   implies `π` stationary.
 
+Full transition kernel (`kernelP` on `PosetState α`, the finite posets):
+fair coin between add/remove branches, uniform choice within a branch,
+Hastings acceptance with counts bound to the actual finset cardinalities
+`naCount`/`coverCount`, rejection self-loop mass `1 - acceptedMass` on the
+diagonal, and the boundary cases `na = 0` / `L = 0` included (that branch
+contributes no flow; its mass lands in the self-loop).
+
+- `naCount_pos_of_addable`, `coverCount_pos_of_cover`,
+  `naCount_eq_zero_iff`, `coverCount_eq_zero_iff` — count binding.
+- `addFlow_eq_zero_of_naCount_eq_zero`,
+  `removeFlow_eq_zero_of_coverCount_eq_zero` — empty-branch boundaries.
+- `kernelP_nonneg`, `kernelP_row` — entrywise nonnegative, row-stochastic.
+- `kernelP_self` — diagonal is exactly the rejection mass.
+- `addFlow_detailed_balance`, `removeFlow_detailed_balance` — cross terms;
+  contributing pairs are the same finset by structural reversibility.
+- `kernelP_detailed_balance` — full-matrix detailed balance
+  `π x * P x y = π y * P y x` for `π ∝ exp (β * S)`, arbitrary action `S`.
+- `weight_stationary`, `targetDist_stationary`, `sum_targetDist` —
+  stationarity instantiated, unnormalised and normalised.
+- `kernelP_pos_of_adj` — every move-graph edge has positive probability;
+  with `connected`, the kernel is irreducible on finite posets.
+
 No `sorry`. Not submitted anywhere; local verification artifact.
