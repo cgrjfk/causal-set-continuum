@@ -9,7 +9,6 @@
 \usepackage[title]{appendix}
 \usepackage{xcolor}
 \usepackage{textcomp}
-\usepackage{manyfoot}
 \usepackage{booktabs}
 \usepackage{listings}
 \usepackage{tabularx}
@@ -37,7 +36,7 @@
 \title[Machine-Checked Detailed Balance for a Causal-Set MCMC Kernel]{Proving the Sampler Correct: Machine-Checked Detailed Balance for a Causal-Set Markov Chain Monte Carlo Kernel in Lean~4}
 \author*[1]{\fnm{Guorui} \sur{Chen}}
 \email{hjk256379@gmail.com}
-\affil[1]{\orgname{Independent Researcher}, \orgaddress{\city{Shandong}, \country{China}}}
+\affil[1]{\orgname{Independent Researcher}, \orgaddress{\country{China}}}
 \abstract{Monte Carlo studies of causal sets stand or fall with sampler
 correctness, yet correctness is usually supported by tests rather than proof
 --- and tests can pass for the wrong kernel. We report a Lean~4 formalisation
@@ -50,14 +49,15 @@ boundaries, we prove reversibility, connectivity, row-stochasticity,
 full-matrix detailed balance, stationarity, irreducibility, aperiodicity
 witnesses (cover-free self-loop $\ge1/2$), and an executable rational kernel
 proved entry-by-entry equal to the abstract labelled kernel given acceptance
-oracles---isolating floating-point $\exp$, randomness, and C correspondence
+oracles, with a proved approximate form (entrywise error at most the oracle
+error $\varepsilon$) for the floating-point case---isolating floating-point $\exp$, randomness, and C correspondence
 as remaining implementation gaps. Motivated by a disclosed failure: an
 earlier closure-add kernel violated detailed balance, biasing the stationary
 ordering fraction at $N=7$, $\beta=0$ from $0.423$ to $0.752$; all dynamical
 results obtained with it were withdrawn. Exact enumeration
 ($N\in\{3,5,6,7\}$) cross-checks the corrected kernel to residual
 $4.1\times10^{-20}$; the production C matrix agrees with enumeration entry
-by entry at $N\le7$ to $2.2\times10^{-16}$. A condensed scan (indicative
+by entry at $N\in\{3,\dots,7\}$ to $2.2\times10^{-16}$. A condensed scan (indicative
 Wang--Landau $\beta_c\approx0.166\pm0.004$) shows a provably correct kernel
 can still fail to equilibrate. Production behaviour beyond enumerated sizes,
 convergence rates, and measure/action choice lie outside the formalised
@@ -108,7 +108,7 @@ formalisation, using Mathlib
 \cite{mathlib}, of the corrected addable/remove-cover kernel, in both the
 general ordered-pair convention and the naturally labelled
 $\mathrm{Fin}\,N$, $i<j$ counting convention used in production, together
-with formalised aperiodicity witnesses. Three design decisions shape it.
+with formalised aperiodicity witnesses. Four design decisions shape it.
 First, we formalise the \emph{complete} transition matrices, not only a
 single-move identity: the fair coin between branches, uniform choice within
 a branch, Hastings acceptance with counts bound to the actual finset
@@ -194,7 +194,8 @@ corrected-kernel scan and Wang--Landau estimate
 including the naturally labelled $\mathrm{Fin}\,N$ version, the
 aperiodicity witnesses, and the executable kernel with its refinement
 proof, the theorem inventory, and the layered-validation
-analysis. The companion manuscript is under review at EPJ Plus;
+analysis. The companion manuscript is under review at EPJ Plus
+(manuscript EPJP-D-26-09505);
 see Declarations.
 
 \subsection{Notation and conventions}
@@ -741,8 +742,13 @@ implementation is computed by definitions proved equal to the abstract
 matrix. It does not verify the production C code
 (Section~\ref{sec:gaps}).
 
-The oracle hypothesis also has a proved approximate form, which is the
-form floating-point acceptance actually supplies. If every oracle value
+The exact oracle hypothesis of Theorem~\ref{thm:exec} should be read
+with care: it asks rational oracle values to equal real Hastings
+acceptances exactly, which is generally unattainable when an acceptance
+is irrational, so in that case the exact-equality statement is vacuous
+as a description of any runnable implementation. The approximate form
+below is therefore the form that actually does the work, and it is also
+the form floating-point acceptance supplies. If every oracle value
 is within $\varepsilon\ge0$ of the exact Hastings acceptance, then every
 off-diagonal entry of the executable kernel is within $\varepsilon/2$ of
 \lean{kernelNatP} (\lean{execKernelQ\_approx\_offdiag}): only one branch
@@ -755,7 +761,7 @@ mass, contributing $\varepsilon/2$ each
 (\lean{execAcceptedMassQ\_approx}), so the uniform entrywise bound is
 $\varepsilon$ (\lean{execKernelQ\_approx}). Either way there is no error
 amplification: acceptance errors of size $\varepsilon$---for
-floating-point $\exp$, $\varepsilon$ at rounding scale---perturb matrix
+floating-point $\exp$, $\varepsilon$ expected at rounding scale---perturb matrix
 entries by at most $\varepsilon$, and off-diagonal entries by at most
 $\varepsilon/2$.
 
@@ -1034,7 +1040,7 @@ correspondence as the remaining implementation gaps. The motivating disclosed er
 $\langle f_{\mathrm{ord}}\rangle$ by $0.329$ at $N=7$ and invalidated a full
 dynamical programme; enumeration cross-checks the corrected kernel to
 $4.1\times10^{-20}$ and the production C transition matrix matches exact
-enumeration entry by entry at $N\le7$ to $2.2\times10^{-16}$, while the
+enumeration entry by entry at $N\in\{3,\dots,7\}$ to $2.2\times10^{-16}$, while the
 condensed scan shows equilibration still
 undemonstrated, with only an indicative Wang--Landau shoulder
 $\beta_c\approx0.166\pm0.004$ ($N=64$). Remaining gaps---production C code with its RNG and
@@ -1058,7 +1064,8 @@ manuscript.
 calibration, full corrected-kernel scan, and Wang--Landau analysis condensed
 in Section~\ref{sec:illustration} are reported in a companion manuscript
 \cite{companion} (companion manuscript, under review at
-\emph{The European Physical Journal Plus} at the time of writing).
+\emph{The European Physical Journal Plus}, manuscript
+EPJP-D-26-09505, at the time of writing).
 Overlap is explicit: the kernel-error disclosure, enumeration numbers
 ($0.752$ versus $0.423$; residual $4.1\times10^{-20}$), corrected-kernel
 scan/Wang--Landau $\beta_c$, and the scan data in Fig.~\ref{fig:scan}
@@ -1316,7 +1323,8 @@ withdrawn.
 \bibitem{companion} G. Chen, ``Target-Blind Continuum Emergence in Causal Set
 Quantum Gravity: A Falsifiable Phase, Crossover, and Renormalization-Group
 Program,'' companion manuscript, under review at
-\emph{The European Physical Journal Plus} (2026). Companion manuscript;
+\emph{The European Physical Journal Plus}, manuscript EPJP-D-26-09505
+(2026). Companion manuscript;
 physics protocol, calibration, corrected-kernel scan, and Wang--Landau
 analysis condensed in Section~\ref{sec:illustration}.
 \bibitem{bombelli} L. Bombelli, J. Lee, D. Meyer and R. D. Sorkin,
