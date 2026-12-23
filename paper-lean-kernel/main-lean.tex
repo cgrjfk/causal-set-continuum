@@ -56,7 +56,7 @@ earlier closure-add kernel violated detailed balance, biasing the stationary
 ordering fraction at $N=7$, $\beta=0$ from $0.423$ to $0.752$; all dynamical
 results obtained with it were withdrawn. Exact enumeration
 ($N\in\{3,5,6,7\}$) cross-checks the corrected kernel to residual
-$4.1\times10^{-20}$; the production C matrix agrees with enumeration entry
+$7\times10^{-18}$; the production C matrix agrees with enumeration entry
 by entry at $N\in\{3,\dots,7\}$ to $2.2\times10^{-16}$. A condensed scan (indicative
 Wang--Landau $\beta_c\approx0.166\pm0.004$) shows a provably correct kernel
 can still fail to equilibrate. Production behaviour beyond enumerated sizes,
@@ -187,7 +187,7 @@ is needed here: the formalisation is action-agnostic.
 To be explicit, the following material overlaps with \cite{companion}: the
 kernel-error disclosure (mechanism and withdrawn results), the exact-enumeration
 numbers (stationary ordering fractions $0.752$ versus $0.423$ at $N=7$,
-$\beta=0$, and the detailed-balance residual $4.1\times10^{-20}$), the
+$\beta=0$, and the detailed-balance residual $7\times10^{-18}$), the
 corrected-kernel scan and Wang--Landau estimate
 ($\beta_c\approx0.166\pm0.004$), and the scan data plotted in Fig.~\ref{fig:scan}
 (figC of the companion, redrawn here in condensed form). New in this manuscript is the Lean formalisation itself,
@@ -866,7 +866,7 @@ Layer & Object checked & Detects & Cannot detect\\
 Independently, the corrected kernel's matrix was built by brute force over
 all naturally labelled posets at $N\in\{3,5,6,7\}$ (96\,428 states at $N=7$),
 $\beta=0,0.3$: maximum detailed-balance residual
-$\max_{ij}|\pi_iP_{ij}-\pi_jP_{ji}|\le4.1\times10^{-20}$, stationary $L_1$
+$\max_{ij}|\pi_iP_{ij}-\pi_jP_{ji}|\le7\times10^{-18}$, stationary $L_1$
 distance $\le7\times10^{-11}$, and $\langle S\rangle$,
 $\langle f_{\mathrm{ord}}\rangle$ matching exact values (e.g.\ $N=7$,
 $\beta=0$: $-0.090$, $0.423$). Enumeration exercises concrete labelled
@@ -908,7 +908,7 @@ and is quoted here only as disclosure (Section~\ref{sec:error}).}
 \toprule
 Item & Setting & Record / caveat\\
 \midrule
-Enumeration & $N\in\{3,5,6,7\}$, $\beta\in\{0,0.3\}$, all naturally labelled posets (96\,428 at $N=7$) & exact matrix; max.\ detailed-balance residual $4.1\times10^{-20}$\\
+Enumeration & $N\in\{3,5,6,7\}$, $\beta\in\{0,0.3\}$, all naturally labelled posets (96\,428 at $N=7$) & exact matrix; max.\ detailed-balance residual $7\times10^{-18}$\\
 C-vs-exact matrix & $N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$, \lean{--dump-matrix} vs.\ independent enumeration & all entries: same support, $\max|\Delta P|\le2.2\times10^{-16}$; RNG/draw not exercised; means check at $N=7$ retained\\
 $\beta$ scan & $N=64$: $3\times10^6$ proposals/chain; $N=128$: $1.5\times10^6$; empty + chain initialisations & second-half means; ESS and drift in \cite{companion}; equilibration not demonstrated\\
 Wang--Landau & $N=64$, windowed in $S$, 26 windows, truncated $S<2176$ & $\beta_c\approx0.166\pm0.004$ indicative; smoothing $\Delta S=96$ disclosed; no seed repeat, no finite-size scaling\\
@@ -1039,7 +1039,7 @@ oracles, isolating floating-point $\exp$, randomness, and C-code
 correspondence as the remaining implementation gaps. The motivating disclosed error biased
 $\langle f_{\mathrm{ord}}\rangle$ by $0.329$ at $N=7$ and invalidated a full
 dynamical programme; enumeration cross-checks the corrected kernel to
-$4.1\times10^{-20}$ and the production C transition matrix matches exact
+$7\times10^{-18}$ and the production C transition matrix matches exact
 enumeration entry by entry at $N\in\{3,\dots,7\}$ to $2.2\times10^{-16}$, while the
 condensed scan shows equilibration still
 undemonstrated, with only an indicative Wang--Landau shoulder
@@ -1067,7 +1067,7 @@ in Section~\ref{sec:illustration} are reported in a companion manuscript
 \emph{The European Physical Journal Plus}, manuscript
 EPJP-D-26-09505, at the time of writing).
 Overlap is explicit: the kernel-error disclosure, enumeration numbers
-($0.752$ versus $0.423$; residual $4.1\times10^{-20}$), corrected-kernel
+($0.752$ versus $0.423$; residual $7\times10^{-18}$), corrected-kernel
 scan/Wang--Landau $\beta_c$, and the scan data in Fig.~\ref{fig:scan}
 (figC of the companion, redrawn condensed)
 also appear in the companion. New here: the Lean formalisation including the
