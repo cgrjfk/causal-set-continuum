@@ -24,6 +24,8 @@
  *       --wl-width 32 --lnf0 0.01 --lnf-target 0.00001
  *       --logg-out logg.csv --out series.csv
  *   fix --selftest
+ *   fix --n N --beta B --mode addable --dump-matrix --out matrix.csv
+ *       (2<=N<=7; full sparse transition matrix, verification only)
  * Snapshot file: blocks "SNAP <proposal>" then N lines of hex future-bitsets
  * (word 0 first, bit j of word w = relation to element 64w+j).
  */
@@ -172,12 +174,120 @@ static int selftest(void) {
     return fails ? 1 : 0;
 }
 
+/* ---- Transition-matrix dump (verification only, addable mode) ----
+ * Enumerates every naturally labelled poset at small N (subsets of the
+ * i<j pairs, transitivity checked), and for each state emits the full
+ * sparse row of P: src_mask,dst_mask,prob, where bit p(i,j) (pairs in
+ * lexicographic i<j order) encodes relation i<j.  Proposal lists, counts
+ * and action come from the same compute() used by the sampler; candidate
+ * construction (closure A x B on add, single-bit clear on remove) and the
+ * log-acceptance formulas are the same expressions as in the main loop,
+ * with acceptance probability min(1,exp(log_acc)) in place of the RNG
+ * comparison log(rng_double()) < log_acc.  No sampling is performed, so
+ * the RNG and the accept/reject draw are NOT exercised by this mode. */
+static int pair_index(int i, int j) { /* lexicographic over i<j */
+    int p = 0;
+    for (int a = 0; a < N; a++)
+        for (int b = a + 1; b < N; b++, p++)
+            if (a == i && b == j) return p;
+    return -1;
+}
+static uint64_t state_mask(void) {
+    uint64_t m = 0;
+    for (int i = 0; i < N; i++)
+        for (int j = i + 1; j < N; j++)
+            if (getbit(FUT, i, j)) m |= 1ULL << pair_index(i, j);
+    return m;
+}
+static uint64_t cand_mask(void) {
+    uint64_t m = 0;
+    for (int i = 0; i < N; i++)
+        for (int j = i + 1; j < N; j++)
+            if (getbit(CFUT, i, j)) m |= 1ULL << pair_index(i, j);
+    return m;
+}
+static int dump_matrix(double beta, int dim, const char *out_path) {
+    if (MODE != 2) { fprintf(stderr, "--dump-matrix requires --mode addable\n"); return 2; }
+    if (N < 2 || N > 7) { fprintf(stderr, "--dump-matrix requires 2<=N<=7\n"); return 2; }
+    int npairs = N * (N - 1) / 2;
+    FILE *out = out_path ? fopen(out_path, "w") : stdout;
+    if (!out) { fprintf(stderr, "cannot open output\n"); return 2; }
+    fprintf(out, "src,dst,prob\n");
+    long nstates = 0, nentries = 0;
+    for (uint64_t mask = 0; mask < (1ULL << npairs); mask++) {
+        memset(FUT, 0, sizeof(FUT)); memset(PAST, 0, sizeof(PAST));
+        for (int i = 0; i < N; i++)
+            for (int j = i + 1; j < N; j++)
+                if (mask & (1ULL << pair_index(i, j))) {
+                    setbit(FUT, i, j); setbit(PAST, j, i);
+                }
+        int transitive = 1;
+        for (int i = 0; i < N && transitive; i++)
+            for (int j = i + 1; j < N && transitive; j++)
+                if (getbit(FUT, i, j))
+                    for (int k = j + 1; k < N; k++)
+                        if (getbit(FUT, j, k) && !getbit(FUT, i, k)) transitive = 0;
+        if (!transitive) continue;
+        nstates++;
+        long rel; int nl, ni, na;
+        double S = compute(FUT, PAST, dim, &rel, &nl, &ni, &na,
+                           links_list, incomp_list, addable_list);
+        /* collect row entries (dst mask -> prob), diagonal accumulated */
+        uint64_t dsts[64]; double probs[64]; int nd = 0;
+        double diag = 0.0;
+        if (na == 0) diag += 0.5;
+        for (int t = 0; t < na; t++) {
+            int i = addable_list[t] / MAXN, j = addable_list[t] % MAXN;
+            memcpy(CFUT, FUT, sizeof(FUT)); memcpy(CPAST, PAST, sizeof(PAST));
+            uint64_t A[W], B[W];
+            for (int w = 0; w < W; w++) { A[w] = CPAST[i][w]; B[w] = CFUT[j][w]; }
+            A[i >> 6] |= 1ULL << (i & 63);
+            B[j >> 6] |= 1ULL << (j & 63);
+            for (int a = 0; a < N; a++) if ((A[a >> 6] >> (a & 63)) & 1ULL)
+                for (int w = 0; w < W; w++) CFUT[a][w] |= B[w];
+            for (int b = 0; b < N; b++) if ((B[b >> 6] >> (b & 63)) & 1ULL)
+                for (int w = 0; w < W; w++) CPAST[b][w] |= A[w];
+            long crel; int cnl, cni, cna;
+            double cS = compute(CFUT, CPAST, dim, &crel, &cnl, &cni, &cna,
+                                clinks_list, cincomp_list, caddable_list);
+            double log_acc = beta * (cS - S) + log((double)na) - log((double)cnl);
+            double acc = log_acc >= 0 ? 1.0 : exp(log_acc);
+            dsts[nd] = cand_mask(); probs[nd++] = 0.5 / na * acc;
+            diag += 0.5 / na * (1.0 - acc);
+        }
+        if (nl == 0) diag += 0.5;
+        for (int t = 0; t < nl; t++) {
+            int i = links_list[t] / MAXN, j = links_list[t] % MAXN;
+            memcpy(CFUT, FUT, sizeof(FUT)); memcpy(CPAST, PAST, sizeof(PAST));
+            clrbit(CFUT, i, j); clrbit(CPAST, j, i);
+            long crel; int cnl, cni, cna;
+            double cS = compute(CFUT, CPAST, dim, &crel, &cnl, &cni, &cna,
+                                clinks_list, cincomp_list, caddable_list);
+            double log_acc = beta * (cS - S) + log((double)nl) - log((double)cna);
+            double acc = log_acc >= 0 ? 1.0 : exp(log_acc);
+            dsts[nd] = cand_mask(); probs[nd++] = 0.5 / nl * acc;
+            diag += 0.5 / nl * (1.0 - acc);
+        }
+        uint64_t src = state_mask();
+        if (diag > 0) { fprintf(out, "%llu,%llu,%.17g\n",
+            (unsigned long long)src, (unsigned long long)src, diag); nentries++; }
+        for (int t = 0; t < nd; t++)
+            if (probs[t] > 0) { fprintf(out, "%llu,%llu,%.17g\n",
+                (unsigned long long)src, (unsigned long long)dsts[t], probs[t]);
+                nentries++; }
+    }
+    if (out != stdout) fclose(out);
+    fprintf(stderr, "dump-matrix N=%d beta=%g mode=%d states=%ld entries=%ld\n",
+            N, beta, MODE, nstates, nentries);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     double beta = 0; uint64_t seed = 1;
     long proposals = 1000, burnin = 0, record_every = 100, snapshot_every = 0;
     int dim = 2;
     const char *init = "empty", *out_path = NULL, *snap_path = NULL;
-    int wl=0; double wl_lo=-256, wl_hi=1408, lnf0=1.0;
+    int wl=0, dump=0; double wl_lo=-256, wl_hi=1408, lnf0=1.0;
     N = 64;
     for (int a = 1; a < argc; a++) {
         if (!strcmp(argv[a], "--selftest")) return selftest();
@@ -193,6 +303,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[a], "--out")) out_path = argv[++a];
         else if (!strcmp(argv[a], "--mode")) { const char*m=argv[++a]; MODE=!strcmp(m,"reject")?1:!strcmp(m,"addable")?2:0; }
         else if (!strcmp(argv[a], "--wl")) wl=1;
+        else if (!strcmp(argv[a], "--dump-matrix")) dump=1;
         else if (!strcmp(argv[a], "--wl-lo")) wl_lo=atof(argv[++a]);
         else if (!strcmp(argv[a], "--wl-hi")) wl_hi=atof(argv[++a]);
         else if (!strcmp(argv[a], "--lnf0")) lnf0=atof(argv[++a]);
@@ -200,6 +311,7 @@ int main(int argc, char **argv) {
         else { fprintf(stderr, "unknown arg %s\n", argv[a]); return 2; }
     }
     if (N < 2 || N > MAXN) { fprintf(stderr, "N out of range\n"); return 2; }
+    if (dump) return dump_matrix(beta, dim, out_path);
     rng_seed(seed);
     init_state(init);
     FILE *out = out_path ? fopen(out_path, "w") : stdout;

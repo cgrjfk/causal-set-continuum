@@ -719,8 +719,8 @@ Layer & Object checked & Detects & Cannot detect\\
 & & cases, non-stochasticity &\\
 2. Exact enumeration & implemented formulas & count/formula errors at & errors appearing only\\
 & at small $N$ & small $N$, wrong target & at production $N$\\
-3. Production-code & executed sampler vs. & code/design divergence & divergence invisible\\
-\quad comparison & exact answers & (partially; see text) & in compared statistics\\
+3. Production-code & executed sampler vs. & code/design divergence & RNG/accept draw,\\
+\quad comparison & exact matrix, all entries & at small $N$ & production-$N$ errors\\
 4. Scan diagnostics & production chains & non-equilibration, & wrong stationary\\
 & & metastability, drift & distribution\\
 \bottomrule
@@ -738,13 +738,29 @@ $\beta=0$: $-0.090$, $0.423$). Enumeration exercises concrete labelled
 formulas/counts in code; the proof covers all $N,S,\beta$ for both abstract
 conventions. Enumeration applied to the withdrawn kernel exposed the error.
 
-\paragraph{Production-code comparison.}
-Second-half chain means from the production C code are compared with exact
-enumeration at $N=7$, $\beta=0,0.3$, addable mode asserted. This guards
-against code/design divergence but is a mean check, not a matrix comparison:
-a defect preserving compared means at $N=7$ while distorting other
-statistics or larger $N$ would pass---exactly the checked/run gap that hid
-the original error.
+\paragraph{Production-code comparison: full transition matrix.}
+Layer 3 is a matrix comparison, not a mean check. A verification-only
+\lean{--dump-matrix} mode in the production C code enumerates every
+naturally labelled poset at $N\in\{3,4,5,6,7\}$ and emits the full sparse
+transition matrix, using the sampler's own \lean{compute()} proposal
+lists, counts and action values, its candidate construction, and its
+Hastings log-acceptance formulas, with acceptance probability
+$\min(1,e^{\log a})$ in place of the RNG comparison. An independent
+enumeration builds the same matrix from the mathematical definition, and
+every entry is compared: identical state set, identical support in every
+row, and $\max|P_{\mathrm C}-P_{\mathrm{exact}}|\le2.2\times10^{-16}$
+over all entries at $\beta\in\{0,0.3,0.8\}$---at $N=7$, $96\,428$ states
+and $1\,348\,908$ nonzero entries ($1\,252\,482$ off-diagonal) per
+$\beta$, row sums $1$ to $3.4\times10^{-16}$. There is no statistical
+tolerance: agreement is at floating-point rounding level. As a negative
+control, the withdrawn closure-add matrix differs from the C matrix by
+$\max|\Delta P|=0.275$ already at $N=5$, $\beta=0$, so this comparison
+would have caught the original error. A second-half-means check at $N=7$,
+$\beta=0,0.3$ (addable mode asserted) is retained as a sampling-level
+guard. What layer 3 still cannot see: the RNG and accept/reject draw
+(not exercised by the dump), Wang--Landau reweighting, and any defect
+appearing only at production $N$---the checked/run gap is narrowed to
+those, not closed.
 
 \begin{table}[t]
 \centering\footnotesize
@@ -758,7 +774,7 @@ and is quoted here only as disclosure (Section~\ref{sec:error}).}
 Item & Setting & Record / caveat\\
 \midrule
 Enumeration & $N\in\{3,5,6,7\}$, $\beta\in\{0,0.3\}$, all naturally labelled posets (96\,428 at $N=7$) & exact matrix; max.\ detailed-balance residual $4.1\times10^{-20}$\\
-C-vs-exact & $N=7$, $\beta\in\{0,0.3\}$, addable mode asserted & second-half means only; not a matrix comparison\\
+C-vs-exact matrix & $N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$, \lean{--dump-matrix} vs.\ independent enumeration & all entries: same support, $\max|\Delta P|\le2.2\times10^{-16}$; RNG/draw not exercised; means check at $N=7$ retained\\
 $\beta$ scan & $N=64$: $3\times10^6$ proposals/chain; $N=128$: $1.5\times10^6$; empty + chain initialisations & second-half means; ESS and drift in \cite{companion}; equilibration not demonstrated\\
 Wang--Landau & $N=64$, windowed in $S$, 26 windows, truncated $S<2176$ & $\beta_c\approx0.166\pm0.004$ indicative; smoothing $\Delta S=96$ disclosed; no seed repeat, no finite-size scaling\\
 Lean build & Lean 4.15.0, Mathlib v4.15.0 (pinned) & \lean{cd lean-kernel \&\& lake exe cache get \&\& lake build}; 1736 lines, 95 theorems, no \lean{sorry}\\
@@ -825,8 +841,11 @@ and floating point, RNG, and incremental updates are outside the proof.
 Closing this needs a verified executable kernel with proved refinement to
 \lean{kernelNatP} (plus trusted extraction) or a formal C model---larger
 projects than this formalisation. Meanwhile layers 2--3
-(Section~\ref{sec:validation}) carry the burden and should move toward
-matrix comparison at the largest enumerable $N$.
+(Section~\ref{sec:validation}) carry the burden; layer 3 now compares the
+full transition matrix entry by entry at the largest enumerable $N=7$,
+which pins the executed proposal/count/action/acceptance arithmetic to
+the enumerated kernel there, but is not a refinement proof and does not
+exercise the RNG, the accept/reject draw, or production sizes.
 
 \paragraph{Convergence rates and mixing are not formalised.}
 Irreducibility, stationarity, and the aperiodicity witnesses give the
