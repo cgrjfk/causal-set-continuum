@@ -177,8 +177,8 @@ corrected-kernel scan and Wang--Landau estimate
 condensed form. New in this manuscript is the Lean formalisation itself,
 including the naturally labelled $\mathrm{Fin}\,N$ version and the
 aperiodicity witnesses, the theorem inventory, and the layered-validation
-analysis. The companion manuscript is under review at EPJ Plus
-(under review); see Declarations.
+analysis. The companion manuscript is under review at EPJ Plus;
+see Declarations.
 
 \subsection{Notation and conventions}
 Table~\ref{tab:notation} fixes notation used throughout. Relations are
@@ -884,7 +884,7 @@ manuscript.
 \textbf{Relationship to companion manuscript.} The physics programme,
 calibration, full corrected-kernel scan, and Wang--Landau analysis condensed
 in Section~\ref{sec:illustration} are reported in a companion manuscript
-\cite{companion} (companion manuscript, under review at
+\cite{companion} (under review at
 \emph{The European Physical Journal Plus} at the time of writing).
 Overlap is explicit: the kernel-error disclosure, enumeration numbers
 ($0.752$ versus $0.423$; residual $4.1\times10^{-20}$), corrected-kernel
@@ -897,8 +897,9 @@ anywhere.
 \textbf{Data availability.} The Lean formalisation, corrected-kernel code,
 exact-enumeration validation, corrected scan series, and Wang--Landau records
 accompanying this work are available in the public repository
-\url{https://github.com/cgrjfk/causal-set-continuum}; the formalisation is in
-\lean{lean-kernel/}. Withdrawn closure-add-kernel
+\url{https://github.com/cgrjfk/causal-set-continuum} at commit
+\lean{9ad0004623327a563072cb6f81ffe1d62f9c8d30} (the version described
+here); the formalisation is in \lean{lean-kernel/}. Withdrawn closure-add-kernel
 results are explicitly marked as withdrawn in the repository and must not be
 used.
 
@@ -927,7 +928,8 @@ Section~\ref{sec:error}.
 The formalisation \lean{CausalSet/Kernel.lean} (1736 lines) contains 95
 theorems, no \lean{sorry}, no added axiom (definitions:
 Table~\ref{tab:defs}). The original ordered-pair development (50 theorems)
-is grouped below; the extension is summarised after it.
+and the 45-theorem extension are grouped below; every theorem
+is named.
 
 \paragraph{Structural reversibility (6).}
 \lean{insertRel\_poset}, \lean{removeRel\_poset}, \lean{remove\_insert},
@@ -968,17 +970,49 @@ is grouped below; the extension is summarised after it.
 
 The original group tallies sum to $6+9+3+13+11+8=50$.
 
-\paragraph{Naturally labelled version and aperiodicity (45 further theorems).}
-The remaining $95-50=45$ theorems formalise the naturally labelled
-$\mathrm{Fin}\,N$, $i<j$ kernel \lean{kernelNatP}---structural
-reversibility, counts/boundaries, flows, row-stochasticity, full-matrix
-detailed balance, stationarity, edge positivity---its connectivity
-\lean{connected\_nat}, and the aperiodicity witnesses
-\lean{kernelP\_aperiodic\_witness} and
-\lean{kernelNatP\_aperiodic\_witness} (cover-free self-loop $\ge1/2$ in each
-convention). Together with the 50 above this gives the 95
-\lean{theorem} declarations in \lean{CausalSet/Kernel.lean}, verifiable by
-inspection and building (Appendix~\ref{app:repro}).
+\paragraph{Aperiodicity, ordered-pair kernel (3).}
+\lean{branch\_mass\_le\_half},
+\lean{kernelP\_self\_ge\_half\_of\_coverCount\_eq\_zero},
+\lean{kernelP\_aperiodic\_witness} (cover-free self-loop $\ge1/2$).
+
+\paragraph{Naturally labelled structure, counts, acceptance, boundaries (15).}
+\lean{insertRel\_nat}, \lean{removeRel\_nat},
+\lean{mem\_natAddablePairs}, \lean{mem\_natCoverPairs},
+\lean{naCountNat\_pos\_of\_addable},
+\lean{coverCountNat\_pos\_of\_cover},
+\lean{naCountNat\_eq\_zero\_iff}, \lean{coverCountNat\_eq\_zero\_iff},
+\lean{acceptAddNat\_nonneg}, \lean{acceptRemoveNat\_nonneg},
+\lean{acceptAddNat\_le\_one}, \lean{acceptRemoveNat\_le\_one},
+\lean{weightNat\_pos},
+\lean{addFlowNat\_eq\_zero\_of\_naCountNat\_eq\_zero},
+\lean{removeFlowNat\_eq\_zero\_of\_coverCountNat\_eq\_zero}.
+
+\paragraph{Naturally labelled flows and stochasticity (11).}
+\lean{addFlowNat\_nonneg}, \lean{removeFlowNat\_nonneg},
+\lean{sum\_addFlowNat}, \lean{sum\_removeFlowNat},
+\lean{acceptedMassNat\_le\_one}, \lean{acceptedMassNat\_nonneg},
+\lean{kernelNatP\_nonneg}, \lean{kernelNatP\_row},
+\lean{addFlowNat\_self}, \lean{removeFlowNat\_self},
+\lean{kernelNatP\_self}.
+
+\paragraph{Naturally labelled detailed balance and stationarity (7).}
+\lean{addFlowNat\_detailed\_balance},
+\lean{removeFlowNat\_detailed\_balance},
+\lean{kernelNatP\_detailed\_balance}, \lean{weightNat\_stationary},
+\lean{targetDistNat\_nonneg}, \lean{sum\_targetDistNat},
+\lean{targetDistNat\_stationary}.
+
+\paragraph{Naturally labelled connectivity, positivity, aperiodicity (9).}
+\lean{ReachNat.trans}, \lean{AdjNat.symm}, \lean{AdjNat.poset\_nat},
+\lean{ReachNat.symm}, \lean{reachable\_empty\_nat},
+\lean{connected\_nat}, \lean{kernelNatP\_pos\_of\_adjNat},
+\lean{kernelNatP\_self\_ge\_half\_of\_coverCountNat\_eq\_zero},
+\lean{kernelNatP\_aperiodic\_witness}.
+
+The extension tallies sum to $3+15+11+7+9=45$; together with the 50
+above this gives all 95 \lean{theorem} declarations in
+\lean{CausalSet/Kernel.lean}, each named in this inventory and
+verifiable by inspection and building (Appendix~\ref{app:repro}).
 
 \section{Proofs of the main theorems (expanded)}
 \label{app:proofs}
