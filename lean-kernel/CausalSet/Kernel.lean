@@ -42,6 +42,14 @@ Main results:
    (`kernelP_detailed_balance`), stationarity of the normalised target
    (`targetDist_stationary`), and positivity on every move-graph edge
    (`kernelP_pos_of_adj`, hence irreducibility with `connected`).
+5. Aperiodicity witness: cover-free states (in particular the empty
+   poset) have self-loop probability at least `1 / 2`
+   (`kernelP_aperiodic_witness`).
+6. The naturally labelled kernel on `Fin N` counting addable/cover
+   pairs only for `i < j` -- the production C convention -- with the
+   same full-matrix detailed balance, stationarity, connectivity,
+   edge positivity and aperiodicity witness (`kernelNatP_*`,
+   `connected_nat`).
 -/
 
 open Finset
@@ -978,5 +986,751 @@ theorem kernelP_pos_of_adj {x y : PosetState α} (h : Adj x.1 y.1) :
     linarith
 
 end FullKernel
+
+/-! ## Aperiodicity witness
+
+An irreducible finite chain is aperiodic as soon as one state has a
+positive self-loop probability (its return-time set then contains `1`).
+Here every state with no covers -- in particular the empty poset -- has
+self-loop probability at least `1 / 2`: the remove branch is empty, so
+its whole fair-coin mass `1 / 2` stays put, and the add branch accepts
+with mass at most `1 / 2`. -/
+
+/-- Generic branch-mass bound used for the aperiodicity witnesses and
+the naturally labelled kernel below. -/
+theorem branch_mass_le_half {ι : Type*} (t : Finset ι) (c : ℕ)
+    (hc : t.card = c) (a : ι → ℝ) (ha : ∀ p ∈ t, a p ≤ 1) :
+    (∑ p ∈ t, (1 / 2) / (c : ℝ) * a p) ≤ 1 / 2 := by
+  by_cases h : c = 0
+  · have hempty : t = ∅ := by
+      rw [← Finset.card_eq_zero, hc, h]
+    simp [hempty]
+  · calc (∑ p ∈ t, (1 / 2) / (c : ℝ) * a p)
+        ≤ ∑ _p ∈ t, (1 / 2) / (c : ℝ) := by
+          apply Finset.sum_le_sum
+          intro p hp
+          exact mul_le_of_le_one_right (by positivity) (ha p hp)
+      _ = 1 / 2 := by
+          rw [Finset.sum_const, nsmul_eq_mul, hc]
+          have hc' : (c : ℝ) ≠ 0 := by exact_mod_cast h
+          field_simp [hc']
+          ring
+
+section Aperiodicity
+variable [Fintype α] (S : (α → α → Prop) → ℝ) (β : ℝ)
+
+/-- Every cover-free state (e.g. the empty poset) has self-loop
+probability at least `1 / 2`. -/
+theorem kernelP_self_ge_half_of_coverCount_eq_zero {x : PosetState α}
+    (h : coverCount x.1 = 0) : 1 / 2 ≤ kernelP S β x x := by
+  rw [kernelP_self]
+  have hempty : coverPairs x.1 = ∅ := by
+    rw [← Finset.card_eq_zero]; exact h
+  have hadd : (∑ p ∈ addablePairs x.1, (1 / 2) / (naCount x.1 : ℝ) *
+      acceptAdd S β x.1 p.1 p.2) ≤ 1 / 2 :=
+    branch_mass_le_half _ _ rfl _ (fun p _ => acceptAdd_le_one S β _ _ _)
+  unfold acceptedMass
+  simp [hempty]
+  linarith
+
+/-- Aperiodicity witness for `kernelP`: the empty poset has a positive
+self-loop.  Together with irreducibility (`connected` +
+`kernelP_pos_of_adj`) this gives aperiodicity of the chain. -/
+theorem kernelP_aperiodic_witness :
+    ∃ x : PosetState α, 0 < kernelP S β x x := by
+  refine ⟨⟨fun _ _ => False, by constructor <;> simp⟩, ?_⟩
+  have hcov : coverCount (fun _ _ => False : α → α → Prop) = 0 := by
+    rw [coverCount_eq_zero_iff]
+    intro i j h
+    exact h.1
+  have := kernelP_self_ge_half_of_coverCount_eq_zero (x := ⟨fun _ _ => False, by constructor <;> simp⟩) S β hcov
+  linarith
+
+end Aperiodicity
+
+/-! ## The naturally labelled kernel (`Fin N`, pairs counted with `i < j`)
+
+The production C implementation works under a natural labelling: states
+are posets `R` on `Fin N` with `R i j → i < j`, and addable pairs are
+counted only for `i < j`.  This section formalises that exact counting
+convention -- state space, counts, complete transition matrix,
+detailed balance, stationarity, connectivity, positivity on edges and
+an aperiodicity witness -- mirroring the ordered-pair kernel above. -/
+
+/-- Naturally labelled posets on `Fin N`: `R i j → i < j`. -/
+abbrev NatPosetState (N : ℕ) :=
+  {R : Fin N → Fin N → Prop // IsPoset R ∧ ∀ i j, R i j → i < j}
+
+noncomputable instance (N : ℕ) : Fintype (NatPosetState N) := by
+  classical
+  exact Subtype.fintype _
+
+noncomputable instance (N : ℕ) : DecidableEq (NatPosetState N) :=
+  Classical.decEq _
+
+section NaturalLabelling
+variable {N : ℕ} (S : (Fin N → Fin N → Prop) → ℝ) (β : ℝ)
+
+/-- Inserting an addable pair with `i < j` into a naturally labelled
+poset stays naturally labelled. -/
+theorem insertRel_nat {R : Fin N → Fin N → Prop} {i j : Fin N}
+    (hR : IsPoset R) (hnat : ∀ a b, R a b → a < b)
+    (hadd : Addable R i j) (hij : i < j) :
+    IsPoset (insertRel R i j) ∧ ∀ a b, insertRel R i j a b → a < b := by
+  refine ⟨insertRel_poset hR hadd, ?_⟩
+  intro a b hab
+  rcases hab with hab | ⟨rfl, rfl⟩
+  · exact hnat a b hab
+  · exact hij
+
+/-- Deleting a relation from a naturally labelled poset stays
+naturally labelled. -/
+theorem removeRel_nat {R : Fin N → Fin N → Prop} {i j : Fin N}
+    (hR : IsPoset R) (hnat : ∀ a b, R a b → a < b)
+    (hcov : Cover R i j) :
+    IsPoset (removeRel R i j) ∧ ∀ a b, removeRel R i j a b → a < b :=
+  ⟨removeRel_poset hR hcov, fun a b hab => hnat a b hab.1⟩
+
+open Classical in
+/-- Addable pairs counted with `i < j` (the C convention). -/
+noncomputable def natAddablePairs (R : Fin N → Fin N → Prop) :
+    Finset (Fin N × Fin N) :=
+  Finset.univ.filter (fun p => Addable R p.1 p.2 ∧ p.1 < p.2)
+
+open Classical in
+/-- Cover pairs counted with `i < j` (automatic under a natural
+labelling, kept explicit to match the implementation). -/
+noncomputable def natCoverPairs (R : Fin N → Fin N → Prop) :
+    Finset (Fin N × Fin N) :=
+  Finset.univ.filter (fun p => Cover R p.1 p.2 ∧ p.1 < p.2)
+
+theorem mem_natAddablePairs {R : Fin N → Fin N → Prop} {p : Fin N × Fin N} :
+    p ∈ natAddablePairs R ↔ Addable R p.1 p.2 ∧ p.1 < p.2 := by
+  simp [natAddablePairs]
+
+theorem mem_natCoverPairs {R : Fin N → Fin N → Prop} {p : Fin N × Fin N} :
+    p ∈ natCoverPairs R ↔ Cover R p.1 p.2 ∧ p.1 < p.2 := by
+  simp [natCoverPairs]
+
+/-- `na` under the natural-labelling convention. -/
+noncomputable def naCountNat (R : Fin N → Fin N → Prop) : ℕ :=
+  (natAddablePairs R).card
+
+/-- `L` under the natural-labelling convention. -/
+noncomputable def coverCountNat (R : Fin N → Fin N → Prop) : ℕ :=
+  (natCoverPairs R).card
+
+theorem naCountNat_pos_of_addable {R : Fin N → Fin N → Prop} {i j : Fin N}
+    (h : Addable R i j) (hij : i < j) : 0 < naCountNat R :=
+  Finset.card_pos.mpr ⟨(i, j), mem_natAddablePairs.mpr ⟨h, hij⟩⟩
+
+theorem coverCountNat_pos_of_cover {R : Fin N → Fin N → Prop} {i j : Fin N}
+    (h : Cover R i j) (hij : i < j) : 0 < coverCountNat R :=
+  Finset.card_pos.mpr ⟨(i, j), mem_natCoverPairs.mpr ⟨h, hij⟩⟩
+
+theorem naCountNat_eq_zero_iff {R : Fin N → Fin N → Prop} :
+    naCountNat R = 0 ↔ ∀ i j, i < j → ¬ Addable R i j := by
+  constructor
+  · intro h i j hij hadd
+    exact absurd h (ne_of_gt (naCountNat_pos_of_addable hadd hij))
+  · intro h
+    unfold naCountNat
+    rw [Finset.card_eq_zero]
+    ext p
+    simp only [mem_natAddablePairs, Finset.not_mem_empty, iff_false]
+    rintro ⟨hadd, hij⟩
+    exact h p.1 p.2 hij hadd
+
+theorem coverCountNat_eq_zero_iff {R : Fin N → Fin N → Prop} :
+    coverCountNat R = 0 ↔ ∀ i j, i < j → ¬ Cover R i j := by
+  constructor
+  · intro h i j hij hcov
+    exact absurd h (ne_of_gt (coverCountNat_pos_of_cover hcov hij))
+  · intro h
+    unfold coverCountNat
+    rw [Finset.card_eq_zero]
+    ext p
+    simp only [mem_natCoverPairs, Finset.not_mem_empty, iff_false]
+    rintro ⟨hcov, hij⟩
+    exact h p.1 p.2 hij hcov
+
+/-- Hastings acceptance for an add under natural labelling. -/
+noncomputable def acceptAddNat (R : Fin N → Fin N → Prop) (i j : Fin N) : ℝ :=
+  min 1 (Real.exp (β * (S (insertRel R i j) - S R)) *
+    ((naCountNat R : ℝ) / (coverCountNat (insertRel R i j) : ℝ)))
+
+/-- Hastings acceptance for a removal under natural labelling. -/
+noncomputable def acceptRemoveNat (R : Fin N → Fin N → Prop)
+    (i j : Fin N) : ℝ :=
+  min 1 (Real.exp (β * (S (removeRel R i j) - S R)) *
+    ((coverCountNat R : ℝ) / (naCountNat (removeRel R i j) : ℝ)))
+
+theorem acceptAddNat_nonneg (R : Fin N → Fin N → Prop) (i j : Fin N) :
+    0 ≤ acceptAddNat S β R i j := by
+  unfold acceptAddNat
+  positivity
+
+theorem acceptRemoveNat_nonneg (R : Fin N → Fin N → Prop) (i j : Fin N) :
+    0 ≤ acceptRemoveNat S β R i j := by
+  unfold acceptRemoveNat
+  positivity
+
+theorem acceptAddNat_le_one (R : Fin N → Fin N → Prop) (i j : Fin N) :
+    acceptAddNat S β R i j ≤ 1 := min_le_left _ _
+
+theorem acceptRemoveNat_le_one (R : Fin N → Fin N → Prop) (i j : Fin N) :
+    acceptRemoveNat S β R i j ≤ 1 := min_le_left _ _
+
+/-- Accepted add flow, naturally labelled kernel. -/
+noncomputable def addFlowNat (x y : NatPosetState N) : ℝ :=
+  ∑ p ∈ natAddablePairs x.1, (1 / 2) / (naCountNat x.1 : ℝ) *
+    acceptAddNat S β x.1 p.1 p.2 *
+    (if insertRel x.1 p.1 p.2 = y.1 then 1 else 0)
+
+/-- Accepted remove flow, naturally labelled kernel. -/
+noncomputable def removeFlowNat (x y : NatPosetState N) : ℝ :=
+  ∑ p ∈ natCoverPairs x.1, (1 / 2) / (coverCountNat x.1 : ℝ) *
+    acceptRemoveNat S β x.1 p.1 p.2 *
+    (if removeRel x.1 p.1 p.2 = y.1 then 1 else 0)
+
+/-- Total accepted-move mass, naturally labelled kernel. -/
+noncomputable def acceptedMassNat (x : NatPosetState N) : ℝ :=
+  (∑ p ∈ natAddablePairs x.1, (1 / 2) / (naCountNat x.1 : ℝ) *
+      acceptAddNat S β x.1 p.1 p.2) +
+    ∑ p ∈ natCoverPairs x.1, (1 / 2) / (coverCountNat x.1 : ℝ) *
+      acceptRemoveNat S β x.1 p.1 p.2
+
+/-- The complete naturally labelled transition kernel, with rejection
+self-loop and empty-branch boundaries, as implemented in C. -/
+noncomputable def kernelNatP (x y : NatPosetState N) : ℝ :=
+  addFlowNat S β x y + removeFlowNat S β x y +
+    (if y = x then 1 - acceptedMassNat S β x else 0)
+
+/-- Unnormalised target weight, naturally labelled kernel. -/
+noncomputable def weightNat (x : NatPosetState N) : ℝ :=
+  Real.exp (β * S x.1)
+
+theorem weightNat_pos (x : NatPosetState N) : 0 < weightNat S β x :=
+  Real.exp_pos _
+
+theorem addFlowNat_eq_zero_of_naCountNat_eq_zero {x y : NatPosetState N}
+    (h : naCountNat x.1 = 0) : addFlowNat S β x y = 0 := by
+  have : natAddablePairs x.1 = ∅ := by
+    rw [← Finset.card_eq_zero]; exact h
+  simp [addFlowNat, this]
+
+theorem removeFlowNat_eq_zero_of_coverCountNat_eq_zero
+    {x y : NatPosetState N} (h : coverCountNat x.1 = 0) :
+    removeFlowNat S β x y = 0 := by
+  have : natCoverPairs x.1 = ∅ := by
+    rw [← Finset.card_eq_zero]; exact h
+  simp [removeFlowNat, this]
+
+theorem addFlowNat_nonneg (x y : NatPosetState N) :
+    0 ≤ addFlowNat S β x y := by
+  apply Finset.sum_nonneg
+  intro p _
+  apply mul_nonneg (mul_nonneg (by positivity)
+    (acceptAddNat_nonneg S β _ _ _))
+  split_ifs <;> norm_num
+
+theorem removeFlowNat_nonneg (x y : NatPosetState N) :
+    0 ≤ removeFlowNat S β x y := by
+  apply Finset.sum_nonneg
+  intro p _
+  apply mul_nonneg (mul_nonneg (by positivity)
+    (acceptRemoveNat_nonneg S β _ _ _))
+  split_ifs <;> norm_num
+
+theorem sum_addFlowNat (x : NatPosetState N) :
+    ∑ y, addFlowNat S β x y =
+      ∑ p ∈ natAddablePairs x.1, (1 / 2) / (naCountNat x.1 : ℝ) *
+        acceptAddNat S β x.1 p.1 p.2 := by
+  unfold addFlowNat
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [mem_natAddablePairs] at hp
+  rw [← Finset.mul_sum]
+  have h1 : ∑ y : NatPosetState N,
+      (if insertRel x.1 p.1 p.2 = y.1 then (1 : ℝ) else 0) = 1 := by
+    have hcong : ∀ y : NatPosetState N,
+        (if insertRel x.1 p.1 p.2 = y.1 then (1 : ℝ) else 0) =
+          if y = ⟨insertRel x.1 p.1 p.2,
+              insertRel_nat x.2.1 x.2.2 hp.1 hp.2⟩ then 1 else 0 := by
+      intro y
+      by_cases h : y = ⟨insertRel x.1 p.1 p.2,
+          insertRel_nat x.2.1 x.2.2 hp.1 hp.2⟩
+      · subst h; simp
+      · have hne : insertRel x.1 p.1 p.2 ≠ y.1 :=
+          fun he => h (Subtype.ext he.symm)
+        simp [h, hne]
+    rw [Finset.sum_congr rfl (fun y _ => hcong y)]
+    simp
+  rw [h1, mul_one]
+
+theorem sum_removeFlowNat (x : NatPosetState N) :
+    ∑ y, removeFlowNat S β x y =
+      ∑ p ∈ natCoverPairs x.1, (1 / 2) / (coverCountNat x.1 : ℝ) *
+        acceptRemoveNat S β x.1 p.1 p.2 := by
+  unfold removeFlowNat
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [mem_natCoverPairs] at hp
+  rw [← Finset.mul_sum]
+  have h1 : ∑ y : NatPosetState N,
+      (if removeRel x.1 p.1 p.2 = y.1 then (1 : ℝ) else 0) = 1 := by
+    have hcong : ∀ y : NatPosetState N,
+        (if removeRel x.1 p.1 p.2 = y.1 then (1 : ℝ) else 0) =
+          if y = ⟨removeRel x.1 p.1 p.2,
+              removeRel_nat x.2.1 x.2.2 hp.1⟩ then 1 else 0 := by
+      intro y
+      by_cases h : y = ⟨removeRel x.1 p.1 p.2,
+          removeRel_nat x.2.1 x.2.2 hp.1⟩
+      · subst h; simp
+      · have hne : removeRel x.1 p.1 p.2 ≠ y.1 :=
+          fun he => h (Subtype.ext he.symm)
+        simp [h, hne]
+    rw [Finset.sum_congr rfl (fun y _ => hcong y)]
+    simp
+  rw [h1, mul_one]
+
+theorem acceptedMassNat_le_one (x : NatPosetState N) :
+    acceptedMassNat S β x ≤ 1 := by
+  have hadd := branch_mass_le_half (natAddablePairs x.1) (naCountNat x.1)
+    rfl (fun p => acceptAddNat S β x.1 p.1 p.2)
+    (fun p _ => acceptAddNat_le_one S β _ _ _)
+  have hrem := branch_mass_le_half (natCoverPairs x.1) (coverCountNat x.1)
+    rfl (fun p => acceptRemoveNat S β x.1 p.1 p.2)
+    (fun p _ => acceptRemoveNat_le_one S β _ _ _)
+  unfold acceptedMassNat
+  linarith
+
+theorem acceptedMassNat_nonneg (x : NatPosetState N) :
+    0 ≤ acceptedMassNat S β x := by
+  unfold acceptedMassNat
+  apply add_nonneg <;> apply Finset.sum_nonneg <;> intro p _
+  · exact mul_nonneg (by positivity) (acceptAddNat_nonneg S β _ _ _)
+  · exact mul_nonneg (by positivity) (acceptRemoveNat_nonneg S β _ _ _)
+
+theorem kernelNatP_nonneg (x y : NatPosetState N) :
+    0 ≤ kernelNatP S β x y := by
+  unfold kernelNatP
+  apply add_nonneg (add_nonneg (addFlowNat_nonneg S β x y)
+    (removeFlowNat_nonneg S β x y))
+  split_ifs with h
+  · have := acceptedMassNat_le_one S β x
+    linarith
+  · exact le_rfl
+
+theorem kernelNatP_row (x : NatPosetState N) :
+    ∑ y, kernelNatP S β x y = 1 := by
+  have hdiag : ∑ y : NatPosetState N,
+      (if y = x then 1 - acceptedMassNat S β x else 0) =
+      1 - acceptedMassNat S β x := by
+    simp
+  calc ∑ y, kernelNatP S β x y
+      = (∑ y, addFlowNat S β x y) + (∑ y, removeFlowNat S β x y) +
+          ∑ y, (if y = x then 1 - acceptedMassNat S β x else 0) := by
+        simp only [kernelNatP, Finset.sum_add_distrib]
+    _ = acceptedMassNat S β x + (1 - acceptedMassNat S β x) := by
+        rw [sum_addFlowNat, sum_removeFlowNat, hdiag]
+        unfold acceptedMassNat
+        ring
+    _ = 1 := by ring
+
+theorem addFlowNat_self (x : NatPosetState N) :
+    addFlowNat S β x x = 0 := by
+  apply Finset.sum_eq_zero
+  intro p hp
+  rw [mem_natAddablePairs] at hp
+  have hne : insertRel x.1 p.1 p.2 ≠ x.1 := by
+    intro he
+    apply hp.1.2.1
+    rw [← he]
+    exact Or.inr ⟨rfl, rfl⟩
+  simp [hne]
+
+theorem removeFlowNat_self (x : NatPosetState N) :
+    removeFlowNat S β x x = 0 := by
+  apply Finset.sum_eq_zero
+  intro p hp
+  rw [mem_natCoverPairs] at hp
+  have hne : removeRel x.1 p.1 p.2 ≠ x.1 := by
+    intro he
+    have : removeRel x.1 p.1 p.2 p.1 p.2 := by rw [he]; exact hp.1.1
+    exact this.2 ⟨rfl, rfl⟩
+  simp [hne]
+
+theorem kernelNatP_self (x : NatPosetState N) :
+    kernelNatP S β x x = 1 - acceptedMassNat S β x := by
+  unfold kernelNatP
+  rw [addFlowNat_self, removeFlowNat_self]
+  simp
+
+/-- Detailed balance, add/remove cross terms, natural labelling.  The
+contributing pairs are the same finset: an addable pair with `i < j`
+becomes a cover with `i < j`, and conversely. -/
+theorem addFlowNat_detailed_balance (x y : NatPosetState N) :
+    weightNat S β x * addFlowNat S β x y =
+      weightNat S β y * removeFlowNat S β y x := by
+  classical
+  have hset : (natAddablePairs x.1).filter
+        (fun p => insertRel x.1 p.1 p.2 = y.1) =
+      (natCoverPairs y.1).filter
+        (fun p => removeRel y.1 p.1 p.2 = x.1) := by
+    ext p
+    simp only [Finset.mem_filter, mem_natAddablePairs, mem_natCoverPairs]
+    constructor
+    · rintro ⟨⟨hadd, hij⟩, hins⟩
+      refine ⟨⟨?_, hij⟩, ?_⟩
+      · rw [← hins]; exact addable_insert_cover x.2.1 hadd
+      · rw [← hins]; exact remove_insert hadd.2.1
+    · rintro ⟨⟨hcov, hij⟩, hrem⟩
+      refine ⟨⟨?_, hij⟩, ?_⟩
+      · rw [← hrem]; exact cover_remove_addable y.2.1 hcov
+      · rw [← hrem]; exact insert_remove hcov.1
+  have hterm : ∀ p ∈ (natAddablePairs x.1).filter
+        (fun p => insertRel x.1 p.1 p.2 = y.1),
+      weightNat S β x * ((1 / 2) / (naCountNat x.1 : ℝ) *
+          acceptAddNat S β x.1 p.1 p.2) =
+        weightNat S β y * ((1 / 2) / (coverCountNat y.1 : ℝ) *
+          acceptRemoveNat S β y.1 p.1 p.2) := by
+    intro p hp
+    rw [Finset.mem_filter, mem_natAddablePairs] at hp
+    obtain ⟨⟨hadd, hij⟩, hins⟩ := hp
+    have hcov : Cover y.1 p.1 p.2 := by
+      rw [← hins]; exact addable_insert_cover x.2.1 hadd
+    have hrem : removeRel y.1 p.1 p.2 = x.1 := by
+      rw [← hins]; exact remove_insert hadd.2.1
+    have h := add_remove_detailed_balance S β hadd (naCountNat x.1)
+      (coverCountNat (insertRel x.1 p.1 p.2))
+      (naCountNat_pos_of_addable hadd hij)
+      (coverCountNat_pos_of_cover
+        (addable_insert_cover x.2.1 hadd) hij)
+    unfold weightNat acceptAddNat acceptRemoveNat
+    rw [hins] at h
+    rw [hrem, hins]
+    exact h
+  unfold addFlowNat removeFlowNat
+  rw [Finset.mul_sum, Finset.mul_sum]
+  simp_rw [mul_ite, mul_one, mul_zero]
+  rw [← Finset.sum_filter, ← Finset.sum_filter, hset]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [← hset] at hp
+  have hthis := hterm p hp
+  by_cases h1 : insertRel x.1 p.1 p.2 = y.1 <;>
+    by_cases h2 : removeRel y.1 p.1 p.2 = x.1 <;> simp [h1, h2] at hthis ⊢
+  · linear_combination hthis
+  · exfalso
+    apply h2
+    rw [← h1]
+    exact remove_insert
+      (mem_natAddablePairs.mp (Finset.mem_filter.mp hp).1).1.2.1
+  · exfalso
+    apply h1
+    rw [← h2]
+    exact insert_remove
+      (mem_natCoverPairs.mp (Finset.mem_filter.mp (hset ▸ hp)).1).1.1
+  · exact hthis
+
+/-- Detailed balance, remove/add cross terms, natural labelling. -/
+theorem removeFlowNat_detailed_balance (x y : NatPosetState N) :
+    weightNat S β x * removeFlowNat S β x y =
+      weightNat S β y * addFlowNat S β y x := by
+  classical
+  have hset : (natCoverPairs x.1).filter
+        (fun p => removeRel x.1 p.1 p.2 = y.1) =
+      (natAddablePairs y.1).filter
+        (fun p => insertRel y.1 p.1 p.2 = x.1) := by
+    ext p
+    simp only [Finset.mem_filter, mem_natAddablePairs, mem_natCoverPairs]
+    constructor
+    · rintro ⟨⟨hcov, hij⟩, hrem⟩
+      refine ⟨⟨?_, hij⟩, ?_⟩
+      · rw [← hrem]; exact cover_remove_addable x.2.1 hcov
+      · rw [← hrem]; exact insert_remove hcov.1
+    · rintro ⟨⟨hadd, hij⟩, hins⟩
+      refine ⟨⟨?_, hij⟩, ?_⟩
+      · rw [← hins]; exact addable_insert_cover y.2.1 hadd
+      · rw [← hins]; exact remove_insert hadd.2.1
+  have hterm : ∀ p ∈ (natCoverPairs x.1).filter
+        (fun p => removeRel x.1 p.1 p.2 = y.1),
+      weightNat S β x * ((1 / 2) / (coverCountNat x.1 : ℝ) *
+          acceptRemoveNat S β x.1 p.1 p.2) =
+        weightNat S β y * ((1 / 2) / (naCountNat y.1 : ℝ) *
+          acceptAddNat S β y.1 p.1 p.2) := by
+    intro p hp
+    rw [Finset.mem_filter, mem_natCoverPairs] at hp
+    obtain ⟨⟨hcov, hij⟩, hrem⟩ := hp
+    have hadd : Addable y.1 p.1 p.2 := by
+      rw [← hrem]; exact cover_remove_addable x.2.1 hcov
+    have hins : insertRel y.1 p.1 p.2 = x.1 := by
+      rw [← hrem]; exact insert_remove hcov.1
+    have h2 := add_remove_detailed_balance S β hadd (naCountNat y.1)
+      (coverCountNat (insertRel y.1 p.1 p.2))
+      (naCountNat_pos_of_addable hadd hij)
+      (coverCountNat_pos_of_cover
+        (addable_insert_cover y.2.1 hadd) hij)
+    unfold weightNat acceptAddNat acceptRemoveNat
+    rw [hins] at h2
+    rw [hrem, hins]
+    exact h2.symm
+  unfold addFlowNat removeFlowNat
+  rw [Finset.mul_sum, Finset.mul_sum]
+  simp_rw [mul_ite, mul_one, mul_zero]
+  rw [← Finset.sum_filter, ← Finset.sum_filter, hset]
+  apply Finset.sum_congr rfl
+  intro p hp
+  rw [← hset] at hp
+  have hthis := hterm p hp
+  by_cases h1 : removeRel x.1 p.1 p.2 = y.1 <;>
+    by_cases h2 : insertRel y.1 p.1 p.2 = x.1 <;> simp [h1, h2] at hthis ⊢
+  · linear_combination hthis
+  · exfalso
+    apply h2
+    rw [← h1]
+    exact insert_remove
+      (mem_natCoverPairs.mp (Finset.mem_filter.mp hp).1).1.1
+  · exfalso
+    apply h1
+    rw [← h2]
+    exact remove_insert
+      (mem_natAddablePairs.mp (Finset.mem_filter.mp (hset ▸ hp)).1).1.2.1
+  · exact hthis
+
+/-- **Full-matrix detailed balance for the naturally labelled kernel**
+(the counting convention of the production C code). -/
+theorem kernelNatP_detailed_balance (x y : NatPosetState N) :
+    weightNat S β x * kernelNatP S β x y =
+      weightNat S β y * kernelNatP S β y x := by
+  by_cases hxy : y = x
+  · subst hxy; rfl
+  · have h1 := addFlowNat_detailed_balance S β x y
+    have h2 := removeFlowNat_detailed_balance S β x y
+    unfold kernelNatP
+    simp [hxy, Ne.symm hxy]
+    linear_combination h1 + h2
+
+theorem weightNat_stationary (y : NatPosetState N) :
+    ∑ x, weightNat S β x * kernelNatP S β x y = weightNat S β y :=
+  stationary_of_detailed_balance (weightNat S β) (kernelNatP S β)
+    (kernelNatP_detailed_balance S β) (kernelNatP_row S β) y
+
+/-- Normalised target, naturally labelled kernel. -/
+noncomputable def targetDistNat (x : NatPosetState N) : ℝ :=
+  weightNat S β x / ∑ z, weightNat S β z
+
+theorem targetDistNat_nonneg (x : NatPosetState N) :
+    0 ≤ targetDistNat S β x := by
+  unfold targetDistNat
+  apply div_nonneg (weightNat_pos S β x).le
+  exact Finset.sum_nonneg (fun z _ => (weightNat_pos S β z).le)
+
+theorem sum_targetDistNat : ∑ x, targetDistNat S β x = 1 := by
+  unfold targetDistNat
+  rw [← Finset.sum_div]
+  apply div_self
+  apply ne_of_gt
+  apply Finset.sum_pos (fun z _ => weightNat_pos S β z)
+  exact ⟨⟨fun _ _ => False, ⟨by constructor <;> simp, fun i j h => h.elim⟩⟩, Finset.mem_univ _⟩
+
+theorem targetDistNat_stationary (y : NatPosetState N) :
+    ∑ x, targetDistNat S β x * kernelNatP S β x y =
+      targetDistNat S β y := by
+  calc ∑ x, targetDistNat S β x * kernelNatP S β x y
+      = (∑ x, weightNat S β x * kernelNatP S β x y) /
+          ∑ z, weightNat S β z := by
+        rw [Finset.sum_div]
+        apply Finset.sum_congr rfl
+        intro x _
+        unfold targetDistNat
+        ring
+    _ = weightNat S β y / ∑ z, weightNat S β z := by
+        rw [weightNat_stationary]
+    _ = targetDistNat S β y := rfl
+
+/-- One step of the naturally labelled move graph (`i < j` moves only). -/
+def AdjNat (R T : Fin N → Fin N → Prop) : Prop :=
+  ∃ i j, i < j ∧ ((Addable R i j ∧ T = insertRel R i j) ∨
+    (Cover R i j ∧ T = removeRel R i j))
+
+/-- Reachability in the naturally labelled move graph. -/
+inductive ReachNat :
+    (Fin N → Fin N → Prop) → (Fin N → Fin N → Prop) → Prop where
+  | refl (R : Fin N → Fin N → Prop) : ReachNat R R
+  | step {R T U : Fin N → Fin N → Prop} :
+      AdjNat R T → ReachNat T U → ReachNat R U
+
+theorem ReachNat.trans {R T U : Fin N → Fin N → Prop}
+    (h1 : ReachNat R T) (h2 : ReachNat T U) : ReachNat R U := by
+  induction h1 with
+  | refl => exact h2
+  | step hadj _ ih => exact ReachNat.step hadj (ih h2)
+
+theorem AdjNat.symm {R T : Fin N → Fin N → Prop} (hR : IsPoset R)
+    (h : AdjNat R T) : AdjNat T R := by
+  obtain ⟨i, j, hij, (⟨hadd, rfl⟩ | ⟨hcov, rfl⟩)⟩ := h
+  · exact ⟨i, j, hij, Or.inr ⟨addable_insert_cover hR hadd,
+      (remove_insert hadd.2.1).symm⟩⟩
+  · exact ⟨i, j, hij, Or.inl ⟨cover_remove_addable hR hcov,
+      (insert_remove hcov.1).symm⟩⟩
+
+theorem AdjNat.poset_nat {R T : Fin N → Fin N → Prop}
+    (hR : IsPoset R) (hnat : ∀ a b, R a b → a < b) (h : AdjNat R T) :
+    IsPoset T ∧ ∀ a b, T a b → a < b := by
+  obtain ⟨i, j, hij, (⟨hadd, rfl⟩ | ⟨hcov, rfl⟩)⟩ := h
+  · exact insertRel_nat hR hnat hadd hij
+  · exact removeRel_nat hR hnat hcov
+
+theorem ReachNat.symm {R T : Fin N → Fin N → Prop}
+    (hR : IsPoset R) (hnat : ∀ a b, R a b → a < b)
+    (h : ReachNat R T) : ReachNat T R := by
+  induction h with
+  | refl R => exact ReachNat.refl R
+  | @step R T U hadj hreach ih =>
+    obtain ⟨hT, hnatT⟩ := AdjNat.poset_nat hR hnat hadj
+    exact ReachNat.trans (ih hT hnatT)
+      (ReachNat.step (AdjNat.symm hR hadj) (ReachNat.refl _))
+
+/-- Every naturally labelled poset reaches the empty poset by deleting
+covers (each cover automatically has `i < j`). -/
+theorem reachable_empty_nat (R : Fin N → Fin N → Prop) (hR : IsPoset R)
+    (hnat : ∀ a b, R a b → a < b) :
+    ReachNat R (fun _ _ => False) := by
+  classical
+  suffices h : ∀ n, ∀ R : Fin N → Fin N → Prop, IsPoset R →
+      (∀ a b, R a b → a < b) → (pairs R).card = n →
+      ReachNat R (fun _ _ => False) from h _ R hR hnat rfl
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    intro R hR hnat hcard
+    by_cases hne : ∃ i j, R i j
+    · obtain ⟨i, j, hcov⟩ := exists_cover hR hne
+      have hij : i < j := hnat i j hcov.1
+      have hlt : (pairs (removeRel R i j)).card < n := by
+        rw [pairs_removeRel, ← hcard]
+        exact Finset.card_erase_lt_of_mem (mem_pairs.mpr hcov.1)
+      obtain ⟨hR', hnat'⟩ := removeRel_nat hR hnat hcov
+      exact ReachNat.step ⟨i, j, hij, Or.inr ⟨hcov, rfl⟩⟩
+        (ih _ hlt _ hR' hnat' rfl)
+    · push_neg at hne
+      have : R = (fun _ _ => False) := by
+        funext a b
+        exact propext ⟨fun h => (hne a b h).elim, fun h => h.elim⟩
+      rw [this]
+      exact ReachNat.refl _
+
+/-- The naturally labelled move graph is connected. -/
+theorem connected_nat {R T : Fin N → Fin N → Prop}
+    (hR : IsPoset R) (hnatR : ∀ a b, R a b → a < b)
+    (hT : IsPoset T) (hnatT : ∀ a b, T a b → a < b) :
+    ReachNat R T :=
+  ReachNat.trans (reachable_empty_nat R hR hnatR)
+    (ReachNat.symm hT hnatT (reachable_empty_nat T hT hnatT))
+
+/-- Every naturally labelled move-graph edge has positive probability;
+with `connected_nat`, the naturally labelled kernel is irreducible. -/
+theorem kernelNatP_pos_of_adjNat {x y : NatPosetState N}
+    (h : AdjNat x.1 y.1) : 0 < kernelNatP S β x y := by
+  obtain ⟨i, j, hij, (⟨hadd, hins⟩ | ⟨hcov, hrem⟩)⟩ := h
+  · have hne : y ≠ x := by
+      intro he
+      apply hadd.2.1
+      have : y.1 = x.1 := by rw [he]
+      rw [hins] at this
+      rw [← this]
+      exact Or.inr ⟨rfl, rfl⟩
+    have hflow : 0 < addFlowNat S β x y := by
+      unfold addFlowNat
+      apply Finset.sum_pos'
+      · intro p _
+        apply mul_nonneg (mul_nonneg (by positivity)
+          (acceptAddNat_nonneg S β _ _ _))
+        split_ifs <;> norm_num
+      · refine ⟨(i, j), mem_natAddablePairs.mpr ⟨hadd, hij⟩, ?_⟩
+        have hpos2 : 0 < acceptAddNat S β x.1 i j := by
+          unfold acceptAddNat
+          apply lt_min (by norm_num)
+          apply mul_pos (Real.exp_pos _)
+          apply div_pos
+          · exact_mod_cast naCountNat_pos_of_addable hadd hij
+          · exact_mod_cast coverCountNat_pos_of_cover
+              (addable_insert_cover x.2.1 hadd) hij
+        have hind : (if insertRel x.1 i j = y.1 then (1 : ℝ) else 0) = 1 := by
+          simp [hins]
+        rw [hind]
+        have hpos1 : (0 : ℝ) < (1 / 2) / (naCountNat x.1 : ℝ) := by
+          apply div_pos (by norm_num)
+          exact_mod_cast naCountNat_pos_of_addable hadd hij
+        positivity
+    unfold kernelNatP
+    simp [hne]
+    have := removeFlowNat_nonneg S β x y
+    linarith
+  · have hne : y ≠ x := by
+      intro he
+      have h1 : y.1 = x.1 := by rw [he]
+      rw [hrem] at h1
+      have h2 : removeRel x.1 i j i j := by rw [h1]; exact hcov.1
+      exact h2.2 ⟨rfl, rfl⟩
+    have hflow : 0 < removeFlowNat S β x y := by
+      unfold removeFlowNat
+      apply Finset.sum_pos'
+      · intro p _
+        apply mul_nonneg (mul_nonneg (by positivity)
+          (acceptRemoveNat_nonneg S β _ _ _))
+        split_ifs <;> norm_num
+      · refine ⟨(i, j), mem_natCoverPairs.mpr ⟨hcov, hij⟩, ?_⟩
+        have hpos2 : 0 < acceptRemoveNat S β x.1 i j := by
+          unfold acceptRemoveNat
+          apply lt_min (by norm_num)
+          apply mul_pos (Real.exp_pos _)
+          apply div_pos
+          · exact_mod_cast coverCountNat_pos_of_cover hcov hij
+          · exact_mod_cast naCountNat_pos_of_addable
+              (cover_remove_addable x.2.1 hcov) hij
+        have hind : (if removeRel x.1 i j = y.1 then (1 : ℝ) else 0) = 1 := by
+          simp [hrem]
+        rw [hind]
+        have hpos1 : (0 : ℝ) < (1 / 2) / (coverCountNat x.1 : ℝ) := by
+          apply div_pos (by norm_num)
+          exact_mod_cast coverCountNat_pos_of_cover hcov hij
+        positivity
+    unfold kernelNatP
+    simp [hne]
+    have := addFlowNat_nonneg S β x y
+    linarith
+
+/-- Cover-free naturally labelled states have self-loop at least `1/2`. -/
+theorem kernelNatP_self_ge_half_of_coverCountNat_eq_zero
+    {x : NatPosetState N} (h : coverCountNat x.1 = 0) :
+    1 / 2 ≤ kernelNatP S β x x := by
+  rw [kernelNatP_self]
+  have hempty : natCoverPairs x.1 = ∅ := by
+    rw [← Finset.card_eq_zero]; exact h
+  have hadd := branch_mass_le_half (natAddablePairs x.1) (naCountNat x.1)
+    rfl (fun p => acceptAddNat S β x.1 p.1 p.2)
+    (fun p _ => acceptAddNat_le_one S β _ _ _)
+  unfold acceptedMassNat
+  simp [hempty]
+  linarith
+
+/-- Aperiodicity witness for the naturally labelled kernel. -/
+theorem kernelNatP_aperiodic_witness :
+    ∃ x : NatPosetState N, 0 < kernelNatP S β x x := by
+  refine ⟨⟨fun _ _ => False, ⟨by constructor <;> simp, fun i j h => h.elim⟩⟩, ?_⟩
+  have hcov : coverCountNat (fun _ _ => False : Fin N → Fin N → Prop) = 0 := by
+    rw [coverCountNat_eq_zero_iff]
+    intro i j _ h
+    exact h.1
+  have := kernelNatP_self_ge_half_of_coverCountNat_eq_zero (x := ⟨fun _ _ => False, ⟨by constructor <;> simp, fun i j h => h.elim⟩⟩) S β hcov
+  linarith
+
+end NaturalLabelling
+
 
 end CausalSet

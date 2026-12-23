@@ -15,14 +15,16 @@ Toolchain: Lean 4.15.0 + Mathlib v4.15.0 (pinned in `lean-toolchain` /
 cd lean-kernel && lake exe cache get && lake build
 ```
 
-## Counting convention
+## Counting conventions (both formalised)
 
-The Lean formalisation counts addable pairs as ordered pairs `(i, j)`
-satisfying `Addable` with no label-order restriction (the "no-direction"
-version: direction is fixed by the addable condition itself, not by labels).
-The C implementation (`fix-run/code/fix.c`) instead works under a natural
-labelling and counts addable pairs with `i < j`.  Keep this convention
-difference in mind when comparing the Hastings count `na` between the two.
+Two kernels are formalised.  The general kernel counts addable pairs as
+ordered pairs `(i, j)` satisfying `Addable` with no label-order
+restriction.  The naturally labelled kernel (`kernelNatP`, states
+`NatPosetState N` on `Fin N` with `R i j → i < j`) counts addable/cover
+pairs only for `i < j`, matching the production C implementation
+(`fix-run/code/fix.c`) exactly in its Hastings counts `naCountNat` /
+`coverCountNat`.  Dependencies are locked in `lake-manifest.json`
+(Mathlib v4.15.0).
 
 ## Contents (`CausalSet/Kernel.lean`)
 
@@ -69,5 +71,18 @@ contributes no flow; its mass lands in the self-loop).
   stationarity instantiated, unnormalised and normalised.
 - `kernelP_pos_of_adj` — every move-graph edge has positive probability;
   with `connected`, the kernel is irreducible on finite posets.
+- `kernelP_self_ge_half_of_coverCount_eq_zero`,
+  `kernelP_aperiodic_witness` — cover-free states (in particular the
+  empty poset) have self-loop probability at least `1 / 2`: an
+  aperiodicity witness for the irreducible chain.
+
+Naturally labelled kernel (`kernelNatP` on `NatPosetState N`, `i < j`
+counting as in the C code): `insertRel_nat`, `removeRel_nat`,
+`naCountNat` / `coverCountNat` count binding,
+`kernelNatP_nonneg`, `kernelNatP_row`, `kernelNatP_self`,
+`addFlowNat_detailed_balance`, `removeFlowNat_detailed_balance`,
+`kernelNatP_detailed_balance`, `weightNat_stationary`,
+`targetDistNat_stationary`, `connected_nat`,
+`kernelNatP_pos_of_adjNat`, `kernelNatP_aperiodic_witness`.
 
 No `sorry`. Not submitted anywhere; local verification artifact.
