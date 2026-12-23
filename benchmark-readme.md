@@ -17,7 +17,9 @@ before the dynamical scan, including the BDG dimension/sign ambiguity resolution
 - `code/causal.py` — observables, sprinklings, layered controls, thinning/blocking.
 - `code/tests.py` — unit/sanity tests incl. brute-force detailed balance (N=4).
 - `code/run_ab.py` — Experiments A/B. `code/mcmc.c` — C MCMC (natural labelings,
-  add/remove-cover moves, Hastings-correct). `code/run_c.py` — Experiment C scan
+  closure-add/remove-cover moves; **withdrawn** — irreversible, detailed
+  balance fails; see `fix-run/` for the corrected addable kernel).
+  `code/run_c.py` — Experiment C scan
   + analysis cube (`--sensitivity4d` for the 4D-action check).
   `code/run_de.py` — Experiments D/E. `code/make_figures.py` — figures.
 - `data/` — machine-readable outputs (below). `figures/` — PNG figures.

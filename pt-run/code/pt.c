@@ -1,3 +1,9 @@
+/* WITHDRAWN (2026-12-22 kernel correction): within-replica moves use
+ * the original irreversible closure-add kernel (../../code/mcmc.c);
+ * all parallel-tempering conclusions from this code are withdrawn.
+ * Do not use for production. Corrected addable kernel:
+ * ../../fix-run/code/fix.c (--mode addable).
+ */
 /* Parallel tempering (replica exchange) for naturally labeled posets,
  * weight exp(+beta * S_BDG^(2)) per replica slot.
  *

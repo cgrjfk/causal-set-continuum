@@ -11,7 +11,7 @@ count-ratio Hastings); detailed balance does not hold and **all dynamical
 numbers from the old kernel are withdrawn**, including the parallel-tempering
 conclusions below. The corrected addable kernel, exact-enumeration
 verification, re-measurement, and revised manuscript are in `fix-run/`,
-`revised-run/`, and `paper-ijmpa-revised-v2/`. Calibration/protocol results
+`revised-run/`, `paper-ijmpa-revised-v2/`, and `paper-epjplus/`. Calibration/protocol results
 are unaffected. The original dynamical numbers are superseded; the corrected
 version should be used.
 
@@ -40,6 +40,8 @@ version should be used.
   Wang–Landau summary data).
 - `paper-ijmpa-revised-v2/` — revised manuscript with corrected kernel
   and replaced dynamical numbers.
+- `paper-epjplus/` — EPJ Plus (Springer Nature) formatting of the corrected
+  manuscript, same science/numbers, Statements and Declarations added.
 
 ## Main findings
 
@@ -89,7 +91,8 @@ commands reproduce **withdrawn** old-kernel results only.
 The revised manuscript figures are in `paper-ijmpa-revised-v2/figures/`
 (figC regenerable via `revised-run/code/make_fig.py`, repo-relative paths),
 so a clone compiles `paper-ijmpa-revised-v2/main-ijmpa.tex` directly.
-Older compiled PDFs (`paper-revised/main.pdf`, `paper-revised/main-revtex.pdf`)
+Older compiled PDFs (`paper-revised/main.pdf`, `paper-revised/main-revtex.pdf`,
+`paper-ijmpa/main-ijmpa.pdf`)
 and older PNG figures (`figures/`, `paper-revised/figures/`, `pt-run/figures/`)
 are included in the tree as historical record; they predate the kernel
 correction and their dynamical content is withdrawn (see above). The revised

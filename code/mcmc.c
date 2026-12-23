@@ -1,3 +1,9 @@
+/* WITHDRAWN (2026-12-22 kernel correction): this is the original
+ * closure-add / cover-remove kernel. It is irreversible and does NOT
+ * satisfy detailed balance; do not use for production. Kept only to
+ * reproduce withdrawn results. Corrected addable kernel:
+ * ../fix-run/code/fix.c (--mode addable). See ../fix-run/fix-report.md.
+ */
 /* MCMC for naturally labeled posets, weight exp(+beta * S_BDG).
  * Moves: add a relation between a uniformly chosen incomparable pair (i<j)
  * with transitive closure, or remove a uniformly chosen cover relation.
