@@ -41,7 +41,7 @@
 \abstract{Monte Carlo studies of causal sets stand or fall with sampler
 correctness, yet correctness is usually supported by tests rather than proof
 --- and tests can pass for the wrong kernel. We report a Lean~4 formalisation
-(2089 lines, 115 theorems, no \lean{sorry}) of the \emph{complete} transition
+(2496 lines, 122 theorems, no \lean{sorry}) of the \emph{complete} transition
 matrix of an addable/remove-cover Metropolis--Hastings kernel for finite
 causal sets, target $\pi(R)\propto\exp(\beta S(R))$ for arbitrary $S,\beta$,
 in both ordered-pair and naturally labelled $\mathrm{Fin}\,N$ production
@@ -142,7 +142,7 @@ measured quantity.}
 \subsection{Contributions}
 \begin{enumerate}
 \item A complete Lean~4 formalisation of the addable/remove-cover transition
-matrix (2089 lines, 115 theorems, no \lean{sorry}, pinned Lean~4.15.0 /
+matrix (2496 lines, 122 theorems, no \lean{sorry}, pinned Lean~4.15.0 /
 Mathlib~v4.15.0), in both the general ordered-pair convention and the
 naturally labelled $\mathrm{Fin}\,N$, $i<j$ convention (\lean{kernelNatP}),
 proving structural reversibility, connectivity (including
@@ -202,7 +202,7 @@ Table~\ref{tab:notation} fixes notation used throughout. Relations are
 strict ($i\prec i$ never holds); $N=|\alpha|$ when a cardinality is needed.
 ``Proof'' without qualification means a Lean-checked proof in
 \lean{CausalSet/Kernel.lean}; informal arguments are labelled as such and are
-never counted among the 115 theorems. Numerical values quoted from the
+never counted among the 122 theorems. Numerical values quoted from the
 companion study \cite{companion} retain that study's conventions
 (second-half chain means unless stated) and are not re-derived here.
 
@@ -267,8 +267,8 @@ remain unverified), but exact sampling is not MCMC stationarity/
 irreducibility/aperiodicity on a combinatorial state space. Our development
 is deliberately elementary: finite state space, so detailed balance,
 row-stochasticity and stationarity are finite-sum identities needing no
-measure theory; the whole statement is auditable in one file (2089 lines,
-115 theorems) against a pinned toolchain \cite{lean4,mathlib}. Nothing here
+measure theory; the whole statement is auditable in one file (2496 lines,
+122 theorems) against a pinned toolchain \cite{lean4,mathlib}. Nothing here
 transfers automatically to continuous-state or variable-dimension samplers.
 
 \paragraph{Chains on posets: fixed versus sampled order.}
@@ -479,7 +479,7 @@ about the gap that remains to the production code.
 \section{Formalisation architecture}
 \label{sec:architecture}
 The formalisation is a single Lean~4 file, \lean{CausalSet/Kernel.lean}
-(2089 lines, 115 theorems, no \lean{sorry}, no added axioms beyond Lean's
+(2496 lines, 122 theorems, no \lean{sorry}, no added axioms beyond Lean's
 standard \lean{propext}/\lean{Classical.choice}/\lean{Quot.sound}), built
 against pinned Lean~4.15.0 / Mathlib~v4.15.0 \cite{lean4,mathlib}
 (Appendices~\ref{app:inventory}, \ref{app:repro}). It comprises the
@@ -741,6 +741,24 @@ implementation is computed by definitions proved equal to the abstract
 matrix. It does not verify the production C code
 (Section~\ref{sec:gaps}).
 
+The oracle hypothesis also has a proved approximate form, which is the
+form floating-point acceptance actually supplies. If every oracle value
+is within $\varepsilon\ge0$ of the exact Hastings acceptance, then every
+off-diagonal entry of the executable kernel is within $\varepsilon/2$ of
+\lean{kernelNatP} (\lean{execKernelQ\_approx\_offdiag}): only one branch
+can reach an off-diagonal state---an add successor has one more relation,
+a remove successor one fewer---and a fair-coin branch transmits at most
+half the oracle error (\lean{abs\_branch\_weighted\_sum\_le},
+\lean{execAddFlow\_approx}, \lean{execRemoveFlow\_approx}). The diagonal
+is the worst case, not $\varepsilon/2$: both branches feed the rejection
+mass, contributing $\varepsilon/2$ each
+(\lean{execAcceptedMassQ\_approx}), so the uniform entrywise bound is
+$\varepsilon$ (\lean{execKernelQ\_approx}). Either way there is no error
+amplification: acceptance errors of size $\varepsilon$---for
+floating-point $\exp$, $\varepsilon$ at rounding scale---perturb matrix
+entries by at most $\varepsilon$, and off-diagonal entries by at most
+$\varepsilon/2$.
+
 For reference, the headline statement in Lean is:
 \begin{lstlisting}
 theorem kernelP_detailed_balance (x y : PosetState α) :
@@ -888,7 +906,7 @@ Enumeration & $N\in\{3,5,6,7\}$, $\beta\in\{0,0.3\}$, all naturally labelled pos
 C-vs-exact matrix & $N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$, \lean{--dump-matrix} vs.\ independent enumeration & all entries: same support, $\max|\Delta P|\le2.2\times10^{-16}$; RNG/draw not exercised; means check at $N=7$ retained\\
 $\beta$ scan & $N=64$: $3\times10^6$ proposals/chain; $N=128$: $1.5\times10^6$; empty + chain initialisations & second-half means; ESS and drift in \cite{companion}; equilibration not demonstrated\\
 Wang--Landau & $N=64$, windowed in $S$, 26 windows, truncated $S<2176$ & $\beta_c\approx0.166\pm0.004$ indicative; smoothing $\Delta S=96$ disclosed; no seed repeat, no finite-size scaling\\
-Lean build & Lean 4.15.0, Mathlib v4.15.0 (pinned) & \lean{cd lean-kernel \&\& lake exe cache get \&\& lake build}; 2089 lines, 115 theorems, no \lean{sorry}; \lean{\#eval} executable checks\\
+Lean build & Lean 4.15.0, Mathlib v4.15.0 (pinned) & \lean{cd lean-kernel \&\& lake exe cache get \&\& lake build}; 2496 lines, 122 theorems, no \lean{sorry}; \lean{\#eval} executable checks\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -963,7 +981,12 @@ gap inside Lean; it does not close the Lean-to-C gap. No
 extraction/compiler argument connects either Lean kernel to running
 code, and the C implementation's floating-point $\exp$ (the oracle
 values), RNG and accept/reject draw, and incremental count updates
-remain outside the proof. Closing this needs a formal C model, or
+remain outside the proof. The proved approximation bound
+(\lean{execKernelQ\_approx}) does quantify the first of these: oracle
+errors $\varepsilon$ move entries by at most $\varepsilon$
+(off-diagonal $\varepsilon/2$), so floating-point $\exp$ is a
+rounding-scale perturbation of the proved matrix, not an unquantified
+one; the RNG, the draw, and C correspondence remain unproved. Closing this needs a formal C model, or
 trusted extraction of the executable kernel with verified
 acceptance-oracle and randomness components---larger projects than this
 formalisation. Meanwhile layers 2--3 (Section~\ref{sec:validation})
@@ -998,7 +1021,7 @@ Metropolis--Hastings/stationarity lemmas are reusable there; structural
 reversibility is specific to addable/remove-cover moves.
 
 \section{Conclusion}
-We formalised in Lean~4 (2089 lines, 115 theorems, no \lean{sorry}) the
+We formalised in Lean~4 (2496 lines, 122 theorems, no \lean{sorry}) the
 complete addable/remove-cover transition matrices in both the general
 ordered-pair and naturally labelled $\mathrm{Fin}\,N$, $i<j$ conventions,
 proving structural reversibility, connectivity, row-stochasticity with
@@ -1034,7 +1057,7 @@ manuscript.
 \textbf{Relationship to companion manuscript.} The physics programme,
 calibration, full corrected-kernel scan, and Wang--Landau analysis condensed
 in Section~\ref{sec:illustration} are reported in a companion manuscript
-\cite{companion} (under review at
+\cite{companion} (companion manuscript, under review at
 \emph{The European Physical Journal Plus} at the time of writing).
 Overlap is explicit: the kernel-error disclosure, enumeration numbers
 ($0.752$ versus $0.423$; residual $4.1\times10^{-20}$), corrected-kernel
@@ -1077,12 +1100,12 @@ Section~\ref{sec:error}.
 \appendix
 \section{Complete theorem inventory}
 \label{app:inventory}
-The formalisation \lean{CausalSet/Kernel.lean} (2089 lines) contains 115
+The formalisation \lean{CausalSet/Kernel.lean} (2496 lines) contains 115
 theorems, no \lean{sorry}, no added axiom beyond Lean's standard
 \lean{propext}/\lean{Classical.choice}/\lean{Quot.sound} (definitions:
 Table~\ref{tab:defs}). The original ordered-pair development (50 theorems),
 the 45-theorem naturally labelled/aperiodicity extension, and the
-20-theorem executable-refinement extension are grouped below; every
+27-theorem executable-refinement extension are grouped below; every
 theorem is named.
 
 \paragraph{Structural reversibility (6).}
@@ -1165,7 +1188,7 @@ The original group tallies sum to $6+9+3+13+11+8=50$.
 
 The extension tallies sum to $3+15+11+7+9=45$.
 
-\paragraph{Executable kernel and refinement (20).}
+\paragraph{Executable kernel and refinement (27).}
 \lean{execAddableB\_iff}, \lean{execCoverB\_iff},
 \lean{execAddablePairs\_eq}, \lean{execCoverPairs\_eq}, \lean{naExec\_eq},
 \lean{coverExec\_eq}, \lean{execRel\_insert}, \lean{execRel\_erase},
@@ -1177,9 +1200,13 @@ The extension tallies sum to $3+15+11+7+9=45$.
 \lean{execValidB\_erase\_of\_cover},
 \lean{execAcceptedMassQ\_cast\_eq},
 \lean{execKernelQ\_cast\_eq\_kernelNatP},
-\lean{execKernelQ\_detailed\_balance}.
+\lean{execKernelQ\_detailed\_balance},
+\lean{abs\_branch\_weighted\_sum\_le},
+\lean{execAcceptedMassQ\_approx}, \lean{execAddFlow\_approx},
+\lean{execRemoveFlow\_approx}, \lean{execKernelQ\_cast\_decomp},
+\lean{execKernelQ\_approx\_offdiag}, \lean{execKernelQ\_approx}.
 
-Together $50+45+20$ gives all 115 \lean{theorem} declarations in
+Together $50+45+27$ gives all 122 \lean{theorem} declarations in
 \lean{CausalSet/Kernel.lean}, each named in this inventory and
 verifiable by inspection and building (Appendix~\ref{app:repro}).
 
@@ -1268,7 +1295,7 @@ From the repository root:
 cd lean-kernel && lake exe cache get && lake build
 \end{lstlisting}
 A successful build, no errors and no \lean{sorry} warnings, verifies every
-theorem in Section~\ref{sec:theorems} (2089 lines, 115 theorems, both
+theorem in Section~\ref{sec:theorems} (2496 lines, 122 theorems, both
 counting conventions, aperiodicity witnesses, and executable refinement),
 including the build-time \lean{\#eval} executable sanity checks
 (\lean{naExec} $=3$ and unit-oracle kernel entry $1/6$ on the empty state

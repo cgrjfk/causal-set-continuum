@@ -7,13 +7,13 @@ template, `sn-mathphys-num` bibliography style).
   (three passes) in this directory.
 - `sn-jnl.cls`, `sn-mathphys-num.bst` — Springer template files.
 - `fig1_kernel_verification.png` — kernel verification schematic
-  (115 theorems; C-vs-exact transition-matrix check).
+  (122 theorems; C-vs-exact transition-matrix check).
 - `figC_beta_scan.png` — beta-scan figure (redrawn from the companion
   manuscript's scan data, attributed in the caption).
   Both figures are set at full text width.
 
 The core result is the Lean 4 formalisation in
-[`../lean-kernel/`](../lean-kernel/) (2089 lines, 115 theorems, no
+[`../lean-kernel/`](../lean-kernel/) (2496 lines, 122 theorems, no
 `sorry`): structural reversibility of the addable/remove-cover moves,
 connectivity of the move graph, the complete transition matrix
 (including rejection self-loop and empty-branch boundaries),
