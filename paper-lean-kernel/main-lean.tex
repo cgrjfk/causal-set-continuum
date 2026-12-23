@@ -939,7 +939,7 @@ values, candidate construction, and Hastings log-acceptance formulas.}
 \toprule
 Mathematical object & Lean formalisation & Production C\\
 \midrule
-State space (naturally labelled posets, $i<j$) & Defined; bijection with abstract convention proved & Same convention; identical state set in layer-3 dump\\
+State space (naturally labelled posets, $i<j$) & Defined and proved directly in the $\mathrm{Fin}\,N$ convention (\lean{kernelNatP}, \lean{connected\_nat}), in parallel with the abstract convention & Same convention; identical state set in layer-3 dump\\
 Addable set & Defined; add/remove reversibility proved & Proposal list from \lean{compute()}; checked (identical support, every row)\\
 Cover set & Defined; removal returns to predecessor, proved & Cover list from \lean{compute()}; checked (identical support, every row)\\
 Counts $n_a$, $L$ in proposal ratio & Bound to addable/cover cardinalities, proved & Counts from \lean{compute()}; checked via matrix entries\\
