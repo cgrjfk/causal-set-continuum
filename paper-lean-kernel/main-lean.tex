@@ -1,0 +1,914 @@
+% Springer Nature LaTeX template (sn-jnl, sn-mathphys-num).
+% Companion methodology manuscript: Lean formalisation of the causal-set
+% MCMC kernel. Prepared as a draft; not submitted.
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage[title]{appendix}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{manyfoot}
+\usepackage{booktabs}
+\usepackage{listings}
+\raggedbottom
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\E}{\mathbb{E}}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,
+  frame=single,framesep=4pt,xleftmargin=4pt,xrightmargin=4pt,
+  extendedchars=true,
+  literate={α}{{$\alpha$}}1 {β}{{$\beta$}}1}
+\begin{document}
+\title[Machine-Checked Detailed Balance for a Causal-Set MCMC Kernel]{Machine-Checked Detailed Balance for a Causal-Set Markov Chain Monte Carlo Kernel: Lean~4 Formalisation of the Complete Addable/Remove-Cover Transition Matrix}
+\author*[1]{\fnm{Guorui} \sur{Chen}}
+\email{hjk256379@gmail.com}
+\affil[1]{\orgname{Independent Researcher}, \orgaddress{\city{Shandong}, \country{China}}}
+\abstract{Monte Carlo studies of causal sets stand or fall with sampler correctness,
+yet correctness is usually supported by tests rather than proof. We report a
+Lean~4 formalisation (982 lines, 50 theorems, no \lean{sorry}; Lean~4.15.0
+with Mathlib~v4.15.0) of the complete transition matrix of an
+addable/remove-cover Metropolis--Hastings kernel for finite causal sets with
+target weight $\pi(R)\propto\exp(\beta S(R))$ for arbitrary action $S$ and
+$\beta$. For the full kernel, including rejection self-loop mass and
+empty-branch boundary cases, we prove structural reversibility of the moves,
+connectivity of the move graph, entrywise nonnegativity and
+row-stochasticity with Hastings counts bound to the actual addable/cover
+finset cardinalities, full-matrix detailed balance, stationarity of the
+normalised target, and positivity on every move-graph edge, hence
+irreducibility. The work was motivated by a concrete failure: an earlier
+closure-add kernel violated detailed balance because multi-relation closure
+additions have no single-cover-deletion reverse, biasing the stationary
+ordering fraction at $N=7$, $\beta=0$ from $0.423$ to $0.752$; all dynamical
+results obtained with it were withdrawn and are disclosed here. Exact
+enumeration at $N\in\{3,5,6,7\}$ (96\,428 states at $N=7$) cross-checks the
+corrected kernel to a maximum detailed-balance residual of
+$4.1\times10^{-20}$, and a condensed corrected-kernel scan with a
+Wang--Landau estimate ($\beta_c\approx0.166\pm0.004$ at $N=64$, indicative
+only) shows a provably correct kernel can still fail to equilibrate:
+correctness and mixing are separate obligations. The production C code, its
+naturally labelled counting convention, aperiodicity, and mixing rates lie
+explicitly outside the formalised statement.}
+\keywords{causal set theory, Markov chain Monte Carlo, detailed balance, formal verification, Lean 4, Metropolis--Hastings, exact enumeration}
+\pacs[Physics Subject Classification]{04.60.-m, 02.70.Uu, 05.10.Ln}
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+A causal set is a locally finite partially ordered set, proposed as a discrete
+substrate from which continuum spacetime might emerge
+\cite{bombelli,surya,sorkindiscrete}. Numerical exploration of causal-set
+ensembles---for example with the Benincasa--Dowker--Glaser (BDG) action
+\cite{benincasa,glaser}---relies on Markov chain Monte Carlo (MCMC) sampling
+of finite posets. In such studies the sampler is not an implementation detail:
+if the transition kernel does not have the claimed stationary distribution,
+every downstream observable, phase diagram, and continuum diagnostic is
+measuring an unknown ensemble. Worse, a wrong kernel need not look wrong.
+Chains can agree with each other, acceptance rates can look healthy, and
+self-consistency checks can pass, while all of them describe the stationary
+distribution of a different kernel than the one intended.
+
+This paper is about closing that specific gap with a machine-checked proof,
+after experiencing the failure mode directly. An earlier draft of the
+author's causal-set programme, retained in a public repository, sampled with
+a \emph{closure-add} kernel: pick an incomparable pair uniformly, add its full
+transitive closure, and accept with a Hastings ratio built from
+incomparable-pair and link counts. That kernel does not satisfy detailed
+balance. Whenever the closure adds two or more relations, no single cover
+deletion reverses the move, so the reverse proposal probability is zero while
+the forward acceptance probability is positive. Exact enumeration showed the
+consequence quantitatively: at $N=7$ and $\beta=0$ the withdrawn kernel's
+stationary mean ordering fraction is $0.752$ against the exact target value
+$0.423$, and the bias grows over the enumerated range. All dynamical results
+obtained with that kernel were withdrawn. A companion manuscript
+\cite{companion} reports the physics programme and the corrected-kernel pilot
+scan; the present paper is its methodological counterpart and asks a narrower
+question: \emph{can the corrected sampler itself be proved correct, as a
+complete transition matrix, in a proof assistant---and what exactly does such
+a proof not cover?}
+
+Our answer is a Lean~4 \cite{lean4} formalisation, using Mathlib
+\cite{mathlib}, of the corrected addable/remove-cover kernel. Three design
+decisions shape it. First, we formalise the \emph{complete} transition matrix,
+not only a single-move detailed-balance identity: the fair coin between add
+and remove branches, uniform choice within a branch, Hastings acceptance with
+counts bound to the actual finset cardinalities, rejection self-loop mass,
+and the boundary cases in which a branch has no moves are all inside the
+definition whose properties are proved. Second, the action $S$ and inverse
+temperature $\beta$ are universally quantified: the theorems hold for every
+real-valued action on posets, so no property of the BDG action is smuggled
+into sampler correctness. Third, we keep the proof, the exact-enumeration
+cross-check, the production-code check, and the production-scan diagnostics
+as four explicitly separated verification layers (Fig.~\ref{fig:kernel}b),
+because each catches a different class of error and none substitutes for the
+others.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{fig1_kernel_verification.png}
+\caption{(a) One reversible move of the addable/remove-cover kernel. In the
+poset with $x\prec z$ and $y$ incomparable to both, the pair $(x,y)$ is
+addable: $\mathrm{past}(x)\subseteq\mathrm{past}(y)$ and
+$\mathrm{future}(y)\subseteq\mathrm{future}(x)$, so inserting the single
+relation $x\prec y$ preserves transitivity and adds exactly one relation.
+The inserted pair is then a cover relation $x\lessdot y$, so the remove
+branch can delete it and return exactly. This two-way structural
+reversibility is what the withdrawn closure-add kernel lacked.
+(b) The four verification layers used in this paper and the companion study
+\cite{companion}. The Lean proof certifies the abstract kernel design;
+enumeration cross-checks formulas and counts at small $N$; the C-versus-exact
+check guards against production-code drift; scan diagnostics address mixing,
+which no correctness proof can settle.}
+\label{fig:kernel}
+\end{figure}
+
+\subsection{Contributions}
+\begin{enumerate}
+\item A complete Lean~4 formalisation of the addable/remove-cover transition
+matrix on the finite state space of posets (982 lines, 50 theorems, no
+\lean{sorry}, pinned toolchain Lean~4.15.0 / Mathlib~v4.15.0), proving
+structural reversibility, move-graph connectivity, nonnegativity,
+row-stochasticity, full-matrix detailed balance for $\pi\propto\exp(\beta S)$
+with arbitrary $S$ and $\beta$, stationarity of the normalised target, and
+positivity on every move-graph edge (hence irreducibility). The full theorem
+inventory is Appendix~\ref{app:inventory}.
+\item A precise account of the kernel error that motivated the formalisation,
+including its mechanism, its enumerated magnitude, the list of withdrawn
+results, and why the checks originally reported could not have caught it
+(Section~\ref{sec:error}).
+\item A layered validation methodology for poset MCMC---proof, exact
+enumeration, production-code comparison, mixing diagnostics---with an
+explicit statement of which error class each layer can and cannot detect
+(Section~\ref{sec:validation}), illustrated by a condensed corrected-kernel
+scan and Wang--Landau estimate in which equilibration is \emph{not}
+demonstrated despite the kernel now being provably correct
+(Section~\ref{sec:illustration}).
+\item An honest delimitation of the formalised statement: the production C
+implementation is not verified, its naturally labelled counting convention
+differs from the formalised ordered-pair convention, and aperiodicity,
+convergence, and mixing rates are not formalised. Section~\ref{sec:gaps}
+states what closing each gap would require.
+\end{enumerate}
+
+\subsection{Scope}
+This is a methodology paper about sampler correctness. It makes no claim
+about continuum emergence, phase structure, transition order, or Einstein
+dynamics; the numerical material in Section~\ref{sec:illustration} is a
+condensed illustration drawn from the companion study \cite{companion}, where
+the physics protocol, calibration, and full scan are reported. Conversely,
+nothing in the companion study's physics conclusions is needed here: the
+formalisation is action-agnostic, and its value would survive any verdict on
+the underlying ensemble.
+
+\section{The kernel, and the error it replaces}
+\label{sec:kernel}
+\subsection{State space and moves}
+Fix a finite type $\alpha$ of elements. A causal set on $\alpha$ is a strict
+partial order $R:\alpha\to\alpha\to\mathrm{Prop}$: irreflexive and transitive.
+The state space $\mathcal{X}$ is the subtype of such relations
+(\lean{PosetState} in the formalisation). Two single-relation moves generate
+the dynamics.
+
+\begin{definition}[Addable pair and cover]
+For a poset $R$, a pair $(i,j)$ is \emph{addable} if $i\neq j$, $i$ and $j$ are
+incomparable, $\mathrm{past}(i)\subseteq\mathrm{past}(j)$, and
+$\mathrm{future}(j)\subseteq\mathrm{future}(i)$, where
+$\mathrm{past}(i)=\{k:R\,k\,i\}$ and $\mathrm{future}(i)=\{k:R\,i\,k\}$.
+A pair $(i,j)$ is a \emph{cover} (link), written $i\lessdot j$, if $R\,i\,j$
+and no $k$ satisfies $R\,i\,k$ and $R\,k\,j$.
+\end{definition}
+
+The addable condition is exactly what makes single-relation insertion safe:
+if $(i,j)$ is addable, inserting only $i\prec j$ (no transitive-closure
+cascade) yields a poset, and adds exactly one related pair. Symmetrically,
+deleting a single cover relation from a poset yields a poset. Crucially, the
+two moves undo each other at the level of move \emph{types}, not only of
+relations: after adding an addable pair, that pair is a cover of the new
+poset, so the remove branch can propose its deletion; after removing a cover,
+that pair is addable in the new poset, so the add branch can propose its
+reinsertion (Fig.~\ref{fig:kernel}a). Section~\ref{sec:theorems} states these
+as theorems; they are the structural fact on which everything else rests.
+
+\subsection{The complete transition matrix}
+Let $S$ be an arbitrary real-valued action on relations and $\beta\in\mathbb{R}$.
+The target weight is $w(R)=\exp(\beta S(R))$, normalised to
+$\pi(R)=w(R)/\sum_{R'}w(R')$. For a state $x$, write $n_a(x)$ for the number
+of addable pairs and $L(x)$ for the number of covers. One step of the kernel
+$P$ is:
+\begin{itemize}
+\item with probability $1/2$, take the \emph{add branch}: if $n_a(x)=0$, stay
+put; otherwise choose an addable pair $(i,j)$ uniformly and accept the move
+to $y=x\cup\{i\prec j\}$ with Hastings probability
+$\min\bigl(1,\exp(\beta(S(y)-S(x)))\,n_a(x)/L(y)\bigr)$;
+\item with probability $1/2$, take the \emph{remove branch}: if $L(x)=0$,
+stay put; otherwise choose a cover $(i,j)$ uniformly and accept the move to
+$y=x\setminus\{i\prec j\}$ with probability
+$\min\bigl(1,\exp(\beta(S(y)-S(x)))\,L(x)/n_a(y)\bigr)$;
+\item on rejection, stay put.
+\end{itemize}
+This is the Metropolis--Hastings construction \cite{metropolis,hastings}
+with proposal probabilities $(1/2)/n_a(x)$ and $(1/2)/L(x)$ on the two
+branches; the count ratios $n_a(x)/L(y)$ and $L(x)/n_a(y)$ are the Hastings
+corrections for the asymmetric proposal multiplicities. In the formalisation
+the matrix is assembled as
+\begin{equation}
+P(x,y)=F_{\mathrm{add}}(x,y)+F_{\mathrm{rem}}(x,y)
++\mathbf{1}[y=x]\,\bigl(1-M(x)\bigr),
+\label{eq:kernelP}
+\end{equation}
+where $F_{\mathrm{add}}$ and $F_{\mathrm{rem}}$ sum the accepted-move
+probabilities over all addable pairs (resp.\ covers) of $x$ that land exactly
+on $y$, and $M(x)$ is the total accepted-move mass out of $x$ over both
+branches. Defining the diagonal as the remainder $1-M(x)$ makes
+row-stochasticity a theorem to prove (it requires $M(x)\le1$, including the
+empty-branch boundaries) rather than a property built in by construction.
+The counts $n_a$ and $L$ in the acceptance probabilities are not free
+parameters: they are defined as the cardinalities of the actual addable-pair
+and cover-pair finsets, so the proved statement is about the kernel with the
+counts it claims to use.
+
+\begin{remark}[Counting convention]
+The formalisation counts addable pairs as ordered pairs $(i,j)$ satisfying
+the addable condition, with no label-order restriction; on an antichain, for
+instance, both $(i,j)$ and $(j,i)$ are addable and both are counted. The
+production C implementation instead works on naturally labelled posets
+(relations only for $i<j$) and counts addable pairs with $i<j$. The two
+kernels share the same move structure and proof template, but they are not
+literally the same matrix, and the formalised theorems do not, as they stand,
+certify the production counting convention. We flag this prominently rather
+than eliding it; see Section~\ref{sec:gaps}.
+\end{remark}
+
+\subsection{The withdrawn closure-add kernel: disclosure}
+\label{sec:error}
+The kernel above replaced an earlier one, and the replacement was forced by
+an error that this paper discloses in full because it is the motivating
+evidence for formal verification in this setting.
+
+The earlier public-repository draft sampled by choosing an incomparable pair
+uniformly and adding its \emph{full transitive closure}, with acceptance
+ratios built from incomparable-pair and link counts, and deleted single cover
+relations on the remove branch. This kernel violates detailed balance
+whenever a closure addition inserts two or more relations: the forward move
+then has positive proposal and acceptance probability, but no single cover
+deletion returns to the previous state, so the reverse proposal probability
+is exactly zero. No choice of acceptance ratio can repair a proposal graph
+that is not symmetric in this sense; the stationary distribution is therefore
+not $\propto\exp(\beta S)$, for any $S$.
+
+The magnitude was measured by exact enumeration. Power iteration on the exact
+$N=7$ transition matrix of the withdrawn kernel at $\beta=0$ gives a
+stationary mean ordering fraction $\langle f_{\mathrm{ord}}\rangle=0.752$,
+against the exact target value $0.423$ for $\pi\propto\exp(\beta S)$; over the
+enumerated sizes $N\in\{3,5,6,7\}$ at $\beta=0$ the bias
+$\Delta\langle f_{\mathrm{ord}}\rangle$ is $0.094$, $0.235$, $0.287$, $0.329$
+respectively, growing with $N$ over this range (we do not extrapolate beyond
+it). In the original scan this artefact presented as a near-total-order
+$\beta=0$ baseline ($f_{\mathrm{ord}}\approx0.99$ at production sizes) and a
+qualitatively wrong transition picture, while dual-initialisation agreement
+under the biased kernel was misread as equilibration: both initialisations
+were converging to the same wrong distribution.
+
+All dynamical results obtained with the closure-add kernel were withdrawn,
+including the original dynamical scan, coarse-graining displacement
+diagnostics measured on its snapshots, a parallel-tempering follow-up with
+its mixing diagnostics, branch thermodynamic integration, and a
+four-dimensional-action sensitivity check; none is used in the companion
+study \cite{companion} or here. Calibration and negative-control results that
+do not use the dynamical kernel were unaffected. Equally important is why the
+error survived the checks originally reported: the draft's brute-force
+detailed-balance check (maximum error of order $10^{-16}$ at $N=4$) did not
+exercise the production kernel---whatever kernel it tested, it was not the
+closure-add kernel used for the scan---so the stated verification could not
+be relied on. The lesson generalises beyond this project: a detailed-balance
+test of a nearby or intended kernel certifies nothing about the kernel
+actually run, and self-consistency of chains cannot detect a wrong
+stationary distribution. The formalisation below is designed so that the
+object proved correct is the complete matrix, with its counts bound to their
+definitions, leaving as small a gap as possible between ``the kernel we
+proved'' and ``the kernel we mean''---and Section~\ref{sec:gaps} is explicit
+about the gap that remains to the production code.
+
+\section{Formalisation architecture}
+\label{sec:architecture}
+The formalisation is a single Lean~4 file, \lean{CausalSet/Kernel.lean}
+(982 lines), built against pinned Lean~4.15.0 and Mathlib~v4.15.0
+\cite{lean4,mathlib}. It contains 50 theorems and no \lean{sorry} and no
+added axioms; Appendix~\ref{app:inventory} lists every theorem by group, and
+Appendix~\ref{app:repro} gives build instructions. We summarise the design
+choices that determine what the proved statement means.
+
+\paragraph{Relations as propositions.}
+A relation is a function $R:\alpha\to\alpha\to\mathrm{Prop}$, and
+\lean{IsPoset} $R$ is the conjunction of irreflexivity and transitivity.
+Insertion and deletion are defined pointwise:
+\lean{insertRel} $R\,i\,j$ holds of $(a,b)$ iff $R\,a\,b$ or $(a,b)=(i,j)$,
+and \lean{removeRel} $R\,i\,j$ iff $R\,a\,b$ and $(a,b)\neq(i,j)$. Working
+with proposition-valued relations rather than adjacency matrices keeps the
+structural lemmas (poset preservation, exact inversion) as short
+case analyses, and equality of relations is handled by functional and
+propositional extensionality. The price is noncomputability: finsets of
+addable and cover pairs are formed by classical filtering of the universal
+finset, so the formalised kernel is a mathematical object, not executable
+code. It certifies the design; it does not generate the sampler.
+
+\paragraph{State space as a subtype.}
+The full kernel lives on \lean{PosetState} $\alpha$, the subtype of relations
+satisfying \lean{IsPoset}, equipped with its finite-type and decidable-equality
+instances (the latter classical). Stating the matrix on the subtype means
+every row and column is automatically a genuine poset: there is no
+``invalid state'' mass to account for, and the landing-state constructions in
+the flow sums carry their poset-preservation proofs with them.
+
+\paragraph{Counts bound to definitions.}
+\lean{naCount} and \lean{coverCount} are defined as the cardinalities of the
+addable-pair and cover-pair finsets, and the acceptance functions
+\lean{acceptAdd}/\lean{acceptRemove} refer to those definitions directly.
+Membership characterisations (\lean{mem\_addablePairs},
+\lean{mem\_coverPairs}) and positivity/emptiness criteria
+(\lean{naCount\_pos\_of\_addable}, \lean{naCount\_eq\_zero\_iff}, and their
+cover analogues) tie the arithmetic counts back to the move structure, so a
+count cannot silently drift from the set it purports to count---the formal
+analogue of the production-code drift that enumeration checks guard against
+empirically.
+
+\paragraph{Flows, then matrix.}
+Rather than defining $P(x,y)$ by cases on how $y$ differs from $x$, the
+formalisation defines add-flow and remove-flow as sums over contributing
+pairs, each term carrying an indicator that the move lands exactly on $y$,
+and then assembles $P$ as in Eq.~(\ref{eq:kernelP}). This mirrors how an
+implementation actually generates transitions (choose a pair, accept or
+reject), and it localises the detailed-balance argument to an equality of
+contributing-pair finsets (Section~\ref{sec:proofs}). The boundary cases are
+handled by the same definitions: if a branch is empty its flow sum is empty
+and contributes zero (\lean{addFlow\_eq\_zero\_of\_naCount\_eq\_zero} and
+analogue), and its probability mass lands in the diagonal remainder.
+
+\paragraph{Universality in $S$ and $\beta$.}
+The full-kernel section is parametrised by an arbitrary
+$S:(\alpha\to\alpha\to\mathrm{Prop})\to\mathbb{R}$ and $\beta:\mathbb{R}$.
+No finiteness, boundedness, or structure of $S$ is assumed, and $\beta$ is not
+restricted to $[0,\infty)$: detailed balance for $\exp(\beta S)$ is an
+algebraic identity that holds for every sign convention, which is precisely
+why action-dimension and Wick-rotation-sign questions in the physics
+programme \cite{companion} are orthogonal to sampler correctness.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Principal definitions of the formalisation and their mathematical
+content. All are in \lean{CausalSet/Kernel.lean}; the theorem inventory is
+Appendix~\ref{app:inventory}.}
+\label{tab:defs}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Lean name & Content\\
+\midrule
+\lean{IsPoset} & irreflexive, transitive relation\\
+\lean{Addable}, \lean{Cover} & addable pair; cover relation (link)\\
+\lean{insertRel}, \lean{removeRel} & insert/delete the single relation $i\prec j$\\
+\lean{Adj}, \lean{Reach} & move-graph adjacency; its reflexive--transitive closure\\
+\lean{PosetState} & subtype of posets on $\alpha$ (the state space)\\
+\lean{addablePairs}, \lean{coverPairs} & finsets of addable pairs / covers\\
+\lean{naCount}, \lean{coverCount} & their cardinalities $n_a$, $L$\\
+\lean{acceptAdd}, \lean{acceptRemove} & Hastings acceptance probabilities\\
+\lean{addFlow}, \lean{removeFlow} & accepted-move probability mass $x\to y$ per branch\\
+\lean{acceptedMass} & total accepted mass $M(x)$, both branches\\
+\lean{kernelP} & complete transition matrix $P$, Eq.~(\ref{eq:kernelP})\\
+\lean{weight}, \lean{targetDist} & $w(x)=\exp(\beta S(x))$; normalised target $\pi$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Main theorems}
+\label{sec:theorems}
+We state the results in mathematical form, with Lean names in parentheses.
+Throughout, $R$ is a poset on a finite type $\alpha$; $S$ and $\beta$ are
+arbitrary; $P$ is the kernel of Eq.~(\ref{eq:kernelP}); $w(x)=\exp(\beta S(x))$
+and $\pi$ its normalisation.
+
+\begin{theorem}[Structural reversibility]
+\label{thm:reversibility}
+Inserting an addable pair and deleting a cover preserve poset-ness
+(\lean{insertRel\_poset}, \lean{removeRel\_poset}); the two operations are
+exact inverses (\lean{remove\_insert}, \lean{insert\_remove}); after adding
+an addable pair $(i,j)$ it is a cover of the new poset
+(\lean{addable\_insert\_cover}); and after removing a cover $(i,j)$ it is
+addable in the new poset (\lean{cover\_remove\_addable}).
+\end{theorem}
+
+Theorem~\ref{thm:reversibility} is the exact property whose absence doomed
+the closure-add kernel: every forward move has a reverse move of the opposite
+branch proposing the inverse transition with positive probability.
+
+\begin{theorem}[Connectivity]
+\label{thm:connectivity}
+Every nonempty finite poset has a cover relation (\lean{exists\_cover});
+every finite poset reaches the empty poset by successive cover deletions
+(\lean{reachable\_empty}); adjacency in the move graph is symmetric
+(\lean{Adj.symm}); hence the move graph on finite posets is connected
+(\lean{connected}).
+\end{theorem}
+
+\begin{theorem}[Single-move detailed balance]
+\label{thm:single}
+For arbitrary positive weights $w$ and proposal probabilities $q$, the
+Metropolis--Hastings acceptance $\min(1,w_yq_{yx}/w_xq_{xy})$ makes the
+weighted flow symmetric (\lean{mh\_detailed\_balance}). Instantiated to one
+add/remove pair with proposal probabilities $(1/2)/n_a$ and $(1/2)/L'$ and
+Hastings count ratio $n_a/L'$ (resp.\ $L'/n_a$), the $\pi$-weighted forward
+and reverse flows agree (\lean{add\_remove\_detailed\_balance}). A
+row-stochastic kernel satisfying detailed balance leaves its target
+stationary (\lean{stationary\_of\_detailed\_balance}).
+\end{theorem}
+
+\begin{theorem}[The complete matrix]
+\label{thm:matrix}
+For every action $S$ and $\beta\in\mathbb{R}$, the kernel $P$ of
+Eq.~(\ref{eq:kernelP}) satisfies:
+\begin{enumerate}
+\item[(i)] $P(x,y)\ge0$ for all $x,y$ (\lean{kernelP\_nonneg});
+\item[(ii)] $\sum_y P(x,y)=1$ for all $x$ (\lean{kernelP\_row}), including the
+boundary cases $n_a(x)=0$ and $L(x)=0$;
+\item[(iii)] $P(x,x)=1-M(x)$, exactly the rejection mass
+(\lean{kernelP\_self});
+\item[(iv)] $w(x)P(x,y)=w(y)P(y,x)$ for all $x,y$
+(\lean{kernelP\_detailed\_balance});
+\item[(v)] $\sum_x \pi(x)P(x,y)=\pi(y)$ for the normalised target $\pi$,
+which is nonnegative and sums to one (\lean{targetDist\_stationary},
+\lean{targetDist\_nonneg}, \lean{sum\_targetDist}; unnormalised form
+\lean{weight\_stationary});
+\item[(vi)] $P(x,y)>0$ whenever $x$ and $y$ are adjacent in the move graph
+(\lean{kernelP\_pos\_of\_adj}).
+\end{enumerate}
+\end{theorem}
+
+Items (ii), (iv), and (vi) together with Theorem~\ref{thm:connectivity} say
+that $P$ is an irreducible Markov kernel on finite posets with stationary
+distribution $\pi\propto\exp(\beta S)$, for every $S$ and $\beta$. That is the
+complete correctness statement a production scan relies on when it interprets
+chain averages as $\pi$-expectations---modulo the implementation and
+counting-convention gaps of Section~\ref{sec:gaps}, and modulo mixing, which
+irreducibility alone does not quantify. Aperiodicity is not among the
+formalised conclusions: informally the empty poset has a self-loop of
+probability at least $1/2$ (its remove branch is empty), which in a connected
+chain excludes period $>1$, but this argument is not formalised and we do not
+claim it as a theorem.
+
+For reference, the headline statement in Lean is:
+\begin{lstlisting}
+theorem kernelP_detailed_balance (x y : PosetState α) :
+    weight S β x * kernelP S β x y =
+      weight S β y * kernelP S β y x
+\end{lstlisting}
+with \lean{S} and $\beta$ universally quantified section variables and
+\lean{weight}/\lean{kernelP} as in Table~\ref{tab:defs}.
+
+\section{Proof ideas}
+\label{sec:proofs}
+The proofs are elementary; their value is that they are checked. We sketch
+the four arguments a reader needs to see why the statement is true and where
+the formalisation effort concentrates.
+
+\paragraph{Structural reversibility.}
+Poset preservation under insertion uses both addable inclusions: a two-step
+path through the new relation $i\prec j$ is shortcut by
+$\mathrm{past}(i)\subseteq\mathrm{past}(j)$ on the left and
+$\mathrm{future}(j)\subseteq\mathrm{future}(i)$ on the right, and the
+remaining case would force $i=j$. That the inserted pair is a cover is a
+four-way case analysis on whether each leg of a putative intermediate
+$k$ is old or new; each case contradicts incomparability or irreflexivity.
+Dually, deleting a cover cannot break transitivity, because a two-step path
+whose composite was the deleted cover would exhibit an intermediate element,
+contradicting cover-ness; and the deleted pair is addable because its past
+and future inclusions are inherited through the deleted relation itself.
+These are short proofs, but they are the load-bearing ones: they are false
+for closure addition, and no acceptance-ratio algebra can compensate.
+
+\paragraph{Connectivity via the empty poset.}
+A nonempty finite poset has a cover: take a related pair whose open interval
+is minimal by cardinality; any intermediate element would give a strictly
+smaller interval. Deleting covers one at a time strictly decreases the number
+of related pairs, so strong induction on that count reaches the empty poset
+from any start. Adjacency is symmetric by Theorem~\ref{thm:reversibility},
+so any two posets are joined through the empty poset. Note that connectivity
+is proved for the move graph, and transferred to the kernel only through the
+positivity statement Theorem~\ref{thm:matrix}(vi): graph reachability plus
+positive edge probabilities is irreducibility.
+
+\paragraph{The Metropolis--Hastings identity.}
+The algebraic core is the identity $u\min(1,v/u)=\min(u,v)$ for $u,v\ge0$
+(with the $u=0$ case included), applied to $u=w_xq_{xy}$ and $v=w_yq_{yx}$;
+both weighted flows equal $\min(u,v)$. The single-pair instantiation rewrites
+the Hastings ratios as ratios of weighted proposal probabilities, which is
+where the count ratio $n_a/L'$ earns its keep: it is exactly the factor that
+makes the add proposal $(1/2)/n_a$ and the reverse remove proposal
+$(1/2)/L'$ into a Metropolis--Hastings pair for the weight ratio
+$\exp(\beta\Delta S)$.
+
+\paragraph{From flows to the matrix.}
+The full-matrix detailed balance is proved branch-crosswise:
+$w(x)F_{\mathrm{add}}(x,y)=w(y)F_{\mathrm{rem}}(y,x)$ and symmetrically
+(\lean{addFlow\_detailed\_balance}, \lean{removeFlow\_detailed\_balance}),
+with the diagonal handled separately. The key step is that the finset of
+addable pairs of $x$ landing on $y$ \emph{equals} the finset of covers of $y$
+whose deletion lands on $x$---an equality of contributing-pair sets that
+holds by structural reversibility, not merely a bijection up to relabelling.
+Term-by-term equality then follows from the single-move identity, with counts
+matching because they are the defined cardinalities on each side.
+Row-stochasticity sums each flow over all targets (each contributing pair
+lands in exactly one target state, by subtype extensionality), bounds each
+branch's accepted mass by $1/2$ (acceptance probabilities lie in $[0,1]$;
+empty branches contribute $0$), and adds the diagonal remainder.
+Stationarity is then the abstract detailed-balance consequence applied to
+the assembled matrix. The boundary cases $n_a=0$ and $L=0$ need no separate
+kernel definition: empty sums vanish, and the corresponding mass is in the
+self-loop by the remainder definition---but the bounds $M(x)\le1$ and
+$P(x,y)\ge0$ must be proved through those cases, which is where much of the
+formalisation's bookkeeping lives.
+
+\section{Validation beyond the proof}
+\label{sec:validation}
+A proof of the abstract kernel does not by itself validate a numerical study,
+because errors can live in the gap between the proved object and the executed
+one. We therefore keep four layers separate (Fig.~\ref{fig:kernel}b,
+Table~\ref{tab:layers}) and state what each can detect.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Verification layers for poset MCMC and the error classes they
+detect. No layer substitutes for another; the withdrawn-kernel episode
+(Section~\ref{sec:error}) is what happens when self-consistency (layer 4
+behaviour) is mistaken for correctness (layers 1--3).}
+\label{tab:layers}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Layer & Object checked & Detects & Cannot detect\\
+\midrule
+1. Lean proof & abstract kernel design & irreversibility, wrong & implementation drift,\\
+& & Hastings ratio, boundary & mixing failure\\
+& & cases, non-stochasticity &\\
+2. Exact enumeration & implemented formulas & count/formula errors at & errors appearing only\\
+& at small $N$ & small $N$, wrong target & at production $N$\\
+3. Production-code & executed sampler vs. & code/design divergence & divergence invisible\\
+\quad comparison & exact answers & (partially; see text) & in compared statistics\\
+4. Scan diagnostics & production chains & non-equilibration, & wrong stationary\\
+& & metastability, drift & distribution\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Exact enumeration.}
+Independently of the formalisation, the corrected kernel's transition matrix
+was constructed by brute force over all naturally labelled posets at
+$N\in\{3,5,6,7\}$ (96\,428 states at $N=7$) at $\beta=0$ and $\beta=0.3$.
+The maximum detailed-balance residual
+$\max_{ij}|\pi_iP_{ij}-\pi_jP_{ji}|$, with $\pi$ normalised to unit mass, is
+at most $4.1\times10^{-20}$; the stationary distribution agrees with
+$\pi\propto\exp(\beta S)$ to $L_1$ distance at most $7\times10^{-11}$; and
+$\langle S\rangle$ and $\langle f_{\mathrm{ord}}\rangle$ match exact
+enumeration (e.g.\ $N=7$, $\beta=0$: $\langle S\rangle=-0.090$,
+$\langle f_{\mathrm{ord}}\rangle=0.423$). Enumeration and proof are
+complementary: enumeration exercises concrete formulas and counts in code
+(including the naturally labelled convention, which the proof does not
+cover), while the proof covers all $N$, all $S$, and all $\beta$ for the
+abstract kernel. It was enumeration, applied to the withdrawn kernel, that
+exposed the original error.
+
+\paragraph{Production-code comparison.}
+A statistical check compares second-half chain means from the production C
+implementation against exact enumeration at $N=7$, $\beta=0$ and $0.3$, with
+the addable mode asserted. This guards against the executed code differing
+from the abstract kernel, but it is a mean-value check, not a
+transition-matrix comparison: a code defect that preserved the compared means
+at $N=7$ while distorting other statistics or larger $N$ would pass it. We
+state this limitation explicitly because the original error survived exactly
+this kind of gap between the checked object and the run object.
+
+\paragraph{What the layers jointly establish.}
+For the abstract kernel: correctness is proved. For the implemented formulas
+at small $N$ under the production counting convention: correctness is
+verified to floating-point precision. For the production code at production
+sizes: correctness is supported, not proved. For the production chains:
+equilibration is a separate, empirical question, addressed next.
+
+\section{Numerical illustration: correct kernel, unmixed chains}
+\label{sec:illustration}
+To show why layer 4 remains necessary after layers 1--3, we condense the
+corrected-kernel numerical results of the companion study \cite{companion};
+full methods, calibration, and tables are there, and nothing in this section
+is a new physics claim. The illustration uses the two-dimensional BDG action
+$S^{(2)}_{\mathrm{BDG}}=N-2N_1+4N_2-2N_3$, where $N_k$ counts related pairs
+whose Alexandrov interval contains exactly $k-1$ interior elements
+\cite{benincasa,glaser}, with Euclideanised weight $\pi\propto\exp(+\beta S)$
+over naturally labelled posets. This is one instance of the arbitrary action
+$S$ in Theorem~\ref{thm:matrix}; the formalisation neither needs nor
+validates this choice.
+
+With the corrected kernel, the $\beta=0$ ensemble at $N=64$ has ordering
+fraction $f_{\mathrm{ord}}\approx0.32$--$0.39$ (empty- and chain-initialised
+second-half means $0.316$ and $0.385$; $3\times10^6$ proposals per chain),
+not the near-total order produced by the withdrawn kernel. The action density
+$\langle S\rangle/N$ rises steeply through a transition region,
+from $\approx-14.7$ at $\beta=0$ through $\approx-3.7$ at $\beta=0.09$ and
+$\approx+6.5$ at $\beta=0.15$ to $\approx+33$ at $\beta=0.2$ ($N=64$,
+initialisation-averaged where quoted), qualitatively compatible with known
+two-dimensional causal-set phase structure \cite{glaseretal,surya2d}. But
+empty/chain initialisations disagree in the transition region, quarter-to-quarter
+drift is $1$--$2.3$ in $S/N$ at $\beta=0.12$--$0.15$, and action-density
+effective sample sizes fall to $8$--$33$ there; at $N=128$ the initialisations
+do not agree at any scanned $\beta$ ($|\Delta f_{\mathrm{ord}}|\ge0.16$), and
+at $\beta\ge0.2$ the chains occupy distinct metastable basins
+(Fig.~\ref{fig:scan}). Equilibration is therefore not demonstrated, no
+transition point or order is measured, and no continuum candidate is
+retained. A windowed Wang--Landau calculation \cite{wanglandau} in $S$ at
+$N=64$ with the corrected kernel gives an indicative equal-weight point
+$\beta_c\approx0.166\pm0.004$ with an order-unity free-energy shoulder
+$\Delta F\approx0.6$--$1.1$ depending on smoothing (3-bin moving average,
+$\Delta S=96$, disclosed in \cite{companion}); the uncertainty is a
+smoothing/saddle-placement spread, not a statistical error bar, stitching
+residuals (median RMS $0.23$ in $\log g$) are comparable to the barrier, the
+density of states is truncated at $S<2176$, and there is no independent-seed
+repeat or finite-size scaling. It is at most a crossover-like shoulder at
+$N=64$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figC_beta_scan.png}
+\caption{Condensed illustration from the companion study \cite{companion}:
+corrected-kernel scan, second-half chain means of action density, ordering
+fraction, and height versus $\beta$ at $N=64$ ($3$M proposals/chain) and
+$N=128$ ($1.5$M proposals/chain), empty- (antichain) and chain- (total-order)
+initialised. The kernel producing these chains is the one proved correct in
+Theorem~\ref{thm:matrix} (modulo the implementation gaps of
+Section~\ref{sec:gaps}); the empty/chain disagreement shows that correctness
+does not imply equilibration. Where initialisations disagree or drift, curves
+are initialisation-dependent chain descriptions, not equilibrium phase
+structure.}
+\label{fig:scan}
+\end{figure}
+
+The methodological point is the conjunction: the same study that now has a
+machine-checked kernel still cannot claim equilibrium means in its transition
+region. Formal verification removed one failure mode---sampling the wrong
+distribution---and thereby made the remaining failure mode---not sampling the
+right distribution for long enough, from both sides---visible and
+quantifiable instead of confounded with kernel bias. That separation is, in
+our view, the practical argument for formalising samplers in exploratory
+quantum-gravity numerics, where ensembles are expensive, intuition is weak,
+and a biased kernel can manufacture a plausible phase diagram.
+
+\section{What is not proved: gaps and how to close them}
+\label{sec:gaps}
+We list the boundaries of the formalised statement as sharply as we can,
+because overstating a verification result recreates the original error at a
+higher level.
+
+\paragraph{The production code is not verified.}
+The Lean kernel is noncomputable (classical finsets over proposition-valued
+relations) and shares no code with the C implementation. No refinement
+relation, extraction, or compiler-correctness argument connects them.
+Floating-point arithmetic, the random-number generator, and incremental
+action/count updates in production code are all outside the proof. Closing
+this gap would require either a verified implementation (e.g.\ an executable
+kernel in Lean with a proved refinement to \lean{kernelP}, plus a trusted
+extraction path) or a formal model of the C code; both are substantially
+larger projects than the present formalisation. Until then, layers 2--3 of
+Section~\ref{sec:validation} carry the implementation-correctness burden, and
+they should be strengthened toward transition-matrix comparison at the
+largest enumerable $N$ rather than mean comparison alone.
+
+\paragraph{Counting convention and state space differ.}
+The formalisation counts ordered addable pairs on all posets over a finite
+type; production restricts to naturally labelled posets and counts addable
+pairs with $i<j$. The proof template transfers---structural reversibility,
+connectivity via the empty poset, and the flow argument all survive the
+restriction, since a cover of a naturally labelled poset also has $i<j$---but
+``transfers'' is an informal claim until the labelled variant is formalised.
+This is the most concrete next formalisation step: specialise
+$\alpha=\mathrm{Fin}\,N$, add the label-order condition to the state space
+and to \lean{Addable}, and re-prove Theorem~\ref{thm:matrix} for that matrix,
+reusing the present development. We deliberately do not claim the present
+theorems already cover it.
+
+\paragraph{Aperiodicity, convergence, and mixing are not formalised.}
+Irreducibility plus stationarity do not give convergence of chain averages
+without aperiodicity, and give no rate in any case. The informal self-loop
+argument at the empty poset (Section~\ref{sec:theorems}) should be
+formalised if convergence is to be claimed as a theorem; mixing-time bounds
+for single-relation poset moves are a research problem, and the empirical
+evidence of Section~\ref{sec:illustration} is that mixing, not correctness,
+is now the binding constraint. Enhanced sampling (umbrella/Wang--Landau in an
+order parameter, replica exchange with demonstrated phase mixing, or
+nonlocal moves) needs its own correctness arguments; the present kernel is
+the base move set such methods would build on, and its formalisation is a
+prerequisite for trusting theirs, not a substitute.
+
+\paragraph{Measure and action are not justified by the proof.}
+Theorem~\ref{thm:matrix} holds for every $S$, including physically
+unmotivated ones, and for the uniform counting measure over the formalised
+state space. It therefore says nothing about whether the sampled ensemble is
+the physically correct one: natural-labelling multiplicity weighting, BDG
+dimension and sign conventions, and Lorentzian continuation are physics
+questions addressed (and left open) in the companion study \cite{companion}.
+A correct sampler for the wrong ensemble is still the wrong ensemble; the
+proof's contribution is to make that distinction impossible to blur.
+
+\paragraph{Generality limits.}
+The formalisation treats fixed finite $\alpha$ and single-relation moves. It
+does not cover variable-$N$ (grand-canonical) sampling, sequential-growth
+dynamics \cite{rideoutsorkin}, or quantum-enhanced MCMC proposals
+\cite{ferguson}, each of which would need its own reversibility and
+detailed-balance development. The abstract Metropolis--Hastings identity
+(\lean{mh\_detailed\_balance}) and stationarity lemma are reusable in those
+settings; the structural reversibility results are specific to
+addable/remove-cover moves.
+
+\section{Conclusion}
+We have formalised, in Lean~4 with no \lean{sorry}, the complete transition
+matrix of the addable/remove-cover MCMC kernel for finite causal sets and
+proved structural reversibility, move-graph connectivity,
+row-stochasticity with boundary cases, full-matrix detailed balance for
+$\pi\propto\exp(\beta S)$ with arbitrary action $S$, stationarity of the
+normalised target, and irreducibility. The formalisation was prompted by a
+disclosed kernel error whose stationary bias reached
+$\Delta\langle f_{\mathrm{ord}}\rangle=0.329$ at the largest enumerated size
+and invalidated a full set of dynamical results; exact enumeration
+cross-checks the corrected kernel to $4.1\times10^{-20}$ in detailed-balance
+residual, while the condensed production scan shows equilibration still
+undemonstrated in the transition region, with only an indicative Wang--Landau
+shoulder at $\beta_c\approx0.166\pm0.004$ ($N=64$). The remaining gaps---
+unverified production code, the naturally labelled counting convention,
+aperiodicity and mixing---are stated as open work, not absorbed into the
+claim. For exploratory causal-set numerics, where a wrong kernel can
+manufacture an entire phase diagram while passing self-consistency checks,
+we argue this division of labour should be standard: prove the kernel,
+enumerate the formulas, compare the code, and diagnose the mixing---and
+report each layer's verdict separately.
+
+\section*{Statements and Declarations}
+\textbf{Funding.} No funding was received for conducting this study.
+
+\textbf{Competing interests.} The author has no relevant financial or
+non-financial interests to disclose.
+
+\textbf{Author contributions.} Guorui Chen is the sole author and was
+responsible for the conception, analysis, formalisation, and writing of the
+manuscript.
+
+\textbf{Relationship to companion manuscript.} The physics programme,
+calibration, full corrected-kernel scan, and Wang--Landau analysis condensed
+in Section~\ref{sec:illustration} are reported in a companion manuscript
+\cite{companion} (companion manuscript, under review at
+\emph{The European Physical Journal Plus} at the time of writing). The present
+manuscript's contribution---the Lean formalisation, the kernel-error
+disclosure as a verification case study, and the layered-validation
+methodology---is distinct from the companion's, and the small overlap in
+numerical illustration is explicitly attributed where it occurs. This draft
+has not been submitted anywhere.
+
+\textbf{Data availability.} The Lean formalisation, corrected-kernel code,
+exact-enumeration validation, corrected scan series, and Wang--Landau records
+accompanying this work are available in the public repository
+\url{https://github.com/cgrjfk/causal-set-continuum}; the formalisation is in
+\lean{lean-kernel/} at commit \lean{99cdf3b}. Withdrawn closure-add-kernel
+results are explicitly marked as withdrawn in the repository and must not be
+used.
+
+\textbf{Code availability.} Code is available in the same public repository
+as above; build instructions for the formalisation are in
+Appendix~\ref{app:repro}.
+
+\textbf{Use of artificial intelligence.} During the preparation of this work,
+the author used ChatGPT (OpenAI) to assist with drafting the initial
+manuscript of the companion study, and Muse (Meta AI) to assist with the Lean
+formalisation, numerical benchmark implementation, data analysis, figure
+preparation, and manuscript drafting and revision, including this manuscript.
+The author reviewed, verified, and edited all output and takes full
+responsibility for the content of the publication. No AI tool is an author.
+The Lean kernel checker, not any AI system, is the authority for the theorems
+claimed here: they can be verified by building the formalisation as in
+Appendix~\ref{app:repro}.
+
+\textbf{Acknowledgments.} The author thanks independent cross-checkers whose
+exact-enumeration validation identified the kernel error disclosed in
+Section~\ref{sec:error}.
+
+\appendix
+\section{Complete theorem inventory}
+\label{app:inventory}
+The formalisation \lean{CausalSet/Kernel.lean} (982 lines) contains the
+following 50 theorems, grouped by role. There is no \lean{sorry} and no added
+axiom. Definitions are listed in Table~\ref{tab:defs}.
+
+\paragraph{Structural reversibility (6).}
+\lean{insertRel\_poset}, \lean{removeRel\_poset}, \lean{remove\_insert},
+\lean{insert\_remove}, \lean{addable\_insert\_cover},
+\lean{cover\_remove\_addable}.
+
+\paragraph{Move graph and connectivity (9).}
+\lean{Reach.trans}, \lean{Adj.symm}, \lean{Adj.poset}, \lean{Reach.symm},
+\lean{mem\_pairs}, \lean{pairs\_removeRel}, \lean{exists\_cover},
+\lean{reachable\_empty}, \lean{connected}. (\lean{mem\_pairs} and
+\lean{pairs\_removeRel} are the pair-count bookkeeping for the induction in
+\lean{reachable\_empty}.)
+
+\paragraph{Abstract detailed balance (3).}
+\lean{mh\_detailed\_balance}, \lean{add\_remove\_detailed\_balance},
+\lean{stationary\_of\_detailed\_balance}.
+
+\paragraph{Counts, acceptance, boundaries (13).}
+\lean{mem\_addablePairs}, \lean{mem\_coverPairs},
+\lean{naCount\_pos\_of\_addable}, \lean{coverCount\_pos\_of\_cover},
+\lean{naCount\_eq\_zero\_iff}, \lean{coverCount\_eq\_zero\_iff},
+\lean{acceptAdd\_nonneg}, \lean{acceptRemove\_nonneg},
+\lean{acceptAdd\_le\_one}, \lean{acceptRemove\_le\_one}, \lean{weight\_pos},
+\lean{addFlow\_eq\_zero\_of\_naCount\_eq\_zero},
+\lean{removeFlow\_eq\_zero\_of\_coverCount\_eq\_zero}.
+
+\paragraph{Flows and stochasticity (11).}
+\lean{addFlow\_nonneg}, \lean{removeFlow\_nonneg}, \lean{sum\_addFlow},
+\lean{sum\_removeFlow}, \lean{acceptedMass\_le\_one},
+\lean{acceptedMass\_nonneg}, \lean{kernelP\_nonneg}, \lean{kernelP\_row},
+\lean{addFlow\_self}, \lean{removeFlow\_self}, \lean{kernelP\_self}.
+
+\paragraph{Detailed balance, stationarity, irreducibility (8).}
+\lean{addFlow\_detailed\_balance}, \lean{removeFlow\_detailed\_balance},
+\lean{kernelP\_detailed\_balance}, \lean{weight\_stationary},
+\lean{targetDist\_nonneg}, \lean{sum\_targetDist},
+\lean{targetDist\_stationary}, \lean{kernelP\_pos\_of\_adj}.
+
+The group tallies sum to $6+9+3+13+11+8=50$, matching the 50
+\lean{theorem} declarations in \lean{CausalSet/Kernel.lean} at commit
+\lean{99cdf3b}, verifiable by inspection and by building
+(Appendix~\ref{app:repro}).
+
+\section{Reproducing the formalisation}
+\label{app:repro}
+The formalisation is in \lean{lean-kernel/} in the public repository
+\url{https://github.com/cgrjfk/causal-set-continuum} at commit
+\lean{99cdf3b}. The toolchain is pinned: \lean{lean-toolchain} specifies
+Lean~4.15.0 and \lean{lakefile.lean} requires Mathlib~v4.15.0. From the
+repository root:
+\begin{lstlisting}
+cd lean-kernel && lake exe cache get && lake build
+\end{lstlisting}
+A successful build with no errors and no \lean{sorry} warnings is the
+verification of every theorem claimed in Section~\ref{sec:theorems}; readers
+need not trust the author's or any AI system's account of the proofs. The
+counting-convention difference between the formalisation (ordered addable
+pairs, no label restriction) and the production C implementation (naturally
+labelled, $i<j$) is documented in the \lean{lean-kernel/README.md} and
+discussed in Sections~\ref{sec:kernel} and~\ref{sec:gaps}. Exact-enumeration
+validation ($N\in\{3,5,6,7\}$), the corrected scan, and Wang--Landau records
+are in the same repository, with withdrawn closure-add-kernel material
+explicitly marked as withdrawn.
+
+\begin{thebibliography}{0}
+\bibitem{companion} G. Chen, ``Target-Blind Continuum Emergence in Causal Set
+Quantum Gravity: A Falsifiable Phase, Crossover, and Renormalization-Group
+Program,'' companion manuscript, under review at
+\emph{The European Physical Journal Plus} (2026). Companion manuscript;
+physics protocol, calibration, corrected-kernel scan, and Wang--Landau
+analysis condensed in Section~\ref{sec:illustration}.
+\bibitem{bombelli} L. Bombelli, J. Lee, D. Meyer and R. D. Sorkin,
+\emph{Phys. Rev. Lett.} \textbf{59} (1987) 521--524.
+\bibitem{surya} S. Surya, \emph{Living Rev. Relativ.} \textbf{22} (2019) 5,
+arXiv:1903.11524.
+\bibitem{sorkindiscrete} R. D. Sorkin, in \emph{Lectures on Quantum Gravity},
+eds. A. Gomberoff and D. Marolf (Springer, New York, 2005), pp. 305--327,
+arXiv:gr-qc/0309009.
+\bibitem{benincasa} D. M. T. Benincasa and F. Dowker,
+\emph{Phys. Rev. Lett.} \textbf{104} (2010) 181301, arXiv:1001.2725.
+\bibitem{glaser} F. Dowker and L. Glaser, \emph{Class. Quantum Grav.}
+\textbf{30} (2013) 195016, arXiv:1305.2588.
+\bibitem{glaseretal} L. Glaser, D. O'Connor and S. Surya,
+\emph{Class. Quantum Grav.} \textbf{35} (2018) 045006, arXiv:1706.06432.
+\bibitem{surya2d} S. Surya, \emph{Class. Quantum Grav.} \textbf{29} (2012)
+132001, arXiv:1110.6244.
+\bibitem{metropolis} N. Metropolis, A. W. Rosenbluth, M. N. Rosenbluth,
+A. H. Teller and E. Teller, \emph{J. Chem. Phys.} \textbf{21} (1953)
+1087--1092.
+\bibitem{hastings} W. K. Hastings, \emph{Biometrika} \textbf{57} (1970)
+97--109.
+\bibitem{wanglandau} F. Wang and D. P. Landau, \emph{Phys. Rev. Lett.}
+\textbf{86} (2001) 2050.
+\bibitem{lean4} L. de Moura and S. Ullrich, ``The Lean 4 Theorem Prover and
+Programming Language,'' in \emph{Automated Deduction -- CADE 28}, Lecture
+Notes in Computer Science \textbf{12699} (Springer, 2021), pp. 625--635.
+\bibitem{mathlib} The Mathlib Community, ``The Lean Mathematical Library,''
+in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on
+Certified Programs and Proofs (CPP 2020)} (ACM, 2020), pp. 367--381.
+\bibitem{rideoutsorkin} D. P. Rideout and R. D. Sorkin, \emph{Phys. Rev. D}
+\textbf{61} (2000) 024002, arXiv:gr-qc/9904062.
+\bibitem{ferguson} S. Ferguson, A. Nasiri and P. Wallden, ``Dynamics of
+discrete spacetimes with Quantum-enhanced Markov Chain Monte Carlo,''
+arXiv:2506.19538 (2025).
+\end{thebibliography}
+\end{document}
