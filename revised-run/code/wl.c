@@ -191,7 +191,11 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[a], "--init")) init = argv[++a];
         else if (!strcmp(argv[a], "--action")) dim = atoi(argv[++a]);
         else if (!strcmp(argv[a], "--out")) out_path = argv[++a];
-        else if (!strcmp(argv[a], "--mode")) { const char*m=argv[++a]; MODE=!strcmp(m,"reject")?1:!strcmp(m,"addable")?2:0; }
+        else if (!strcmp(argv[a], "--mode")) { const char*m=argv[++a];
+            if (!strcmp(m,"addable")) MODE=2;
+            else if (!strcmp(m,"reject")) MODE=1;
+            else if (!strcmp(m,"orig")) MODE=0;
+            else { fprintf(stderr, "unknown mode %s (addable|reject|orig)\n", m); return 2; } }
         else if (!strcmp(argv[a], "--wl")) wl=1;
         else if (!strcmp(argv[a], "--wl-lo")) wl_lo=atof(argv[++a]);
         else if (!strcmp(argv[a], "--wl-hi")) wl_hi=atof(argv[++a]);

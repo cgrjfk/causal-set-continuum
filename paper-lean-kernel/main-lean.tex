@@ -883,7 +883,7 @@ Hastings log-acceptance formulas, with acceptance probability
 $\min(1,e^{\log a})$ in place of the RNG comparison. An independent
 enumeration builds the same matrix from the mathematical definition, and
 every entry is compared: identical state set, identical support in every
-row, and $\max|P_{\mathrm C}-P_{\mathrm{exact}}|\le2.2\times10^{-16}$
+row, and $\max|P_{\mathrm C}-P_{\mathrm{exact}}|\le2.3\times10^{-16}$
 over all entries at $\beta\in\{0,0.3,0.8\}$---at $N=7$, $96\,428$ states
 and up to $1\,348\,908$ nonzero entries ($1\,252\,482$ off-diagonal),
 row sums $1$ to $3.4\times10^{-16}$. There is no statistical
@@ -909,7 +909,7 @@ and is quoted here only as disclosure (Section~\ref{sec:error}).}
 Item & Setting & Record / caveat\\
 \midrule
 Enumeration & $N\in\{3,5,6,7\}$, $\beta\in\{0,0.3\}$, all naturally labelled posets (96\,428 at $N=7$) & exact matrix; max.\ detailed-balance residual $7\times10^{-18}$\\
-C-vs-exact matrix & $N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$, \lean{--dump-matrix} vs.\ independent enumeration & all entries: same support, $\max|\Delta P|\le2.2\times10^{-16}$; RNG/draw not exercised; means check at $N=7$ retained\\
+C-vs-exact matrix & $N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$, \lean{--dump-matrix} vs.\ independent enumeration & all entries: same support, $\max|\Delta P|\le2.3\times10^{-16}$; RNG/draw not exercised; means check at $N=7$ retained\\
 $\beta$ scan & $N=64$: $3\times10^6$ proposals/chain; $N=128$: $1.5\times10^6$; empty + chain initialisations & second-half means; ESS and drift in \cite{companion}; equilibration not demonstrated\\
 Wang--Landau & $N=64$, windowed in $S$, 26 windows, truncated $S<2176$ & $\beta_c\approx0.166\pm0.004$ indicative; smoothing $\Delta S=96$ disclosed; no seed repeat, no finite-size scaling\\
 Lean build & Lean 4.15.0, Mathlib v4.15.0 (pinned) & \lean{cd lean-kernel \&\& lake exe cache get \&\& lake build}; 2496 lines, 122 theorems, no \lean{sorry}; \lean{\#eval} executable checks\\
@@ -931,7 +931,7 @@ between the proved object and the code that produced the scan data.
 formalisation, and the production C implementation. ``Checked'' means
 the entry-by-entry transition-matrix comparison of layer 3
 ($N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$,
-$\max|P_{\mathrm C}-P_{\mathrm{exact}}|\le2.2\times10^{-16}$), which
+$\max|P_{\mathrm C}-P_{\mathrm{exact}}|\le2.3\times10^{-16}$), which
 exercises the production \lean{compute()} proposal lists, counts, action
 values, candidate construction, and Hastings log-acceptance formulas.}
 \label{tab:correspondence}
@@ -943,7 +943,7 @@ State space (naturally labelled posets, $i<j$) & Defined and proved directly in 
 Addable set & Defined; add/remove reversibility proved & Proposal list from \lean{compute()}; checked (identical support, every row)\\
 Cover set & Defined; removal returns to predecessor, proved & Cover list from \lean{compute()}; checked (identical support, every row)\\
 Counts $n_a$, $L$ in proposal ratio & Bound to addable/cover cardinalities, proved & Counts from \lean{compute()}; checked via matrix entries\\
-Proposal probabilities & Full matrix \lean{kernelNatP}; row-stochasticity proved & Checked entry-by-entry, $\max|\Delta P|\le2.2\times10^{-16}$\\
+Proposal probabilities & Full matrix \lean{kernelNatP}; row-stochasticity proved & Checked entry-by-entry, $\max|\Delta P|\le2.3\times10^{-16}$\\
 Acceptance probability & Oracle values; exact-oracle form vacuous when acceptance is irrational, approximate form proved with entrywise error $\le\varepsilon$ & Floating-point $\exp$ in Hastings log-acceptance; formula checked, rounding not proved\\
 Detailed balance / stationarity & Proved for $\pi\propto\exp(\beta S)$, arbitrary $S,\beta$ & Inherited only through matrix agreement at small $N$; not proved at production $N$\\
 Connectivity / aperiodicity & Proved; cover-free self-loop $\ge1/2$ witness & Not separately checked; follows from matrix support at small $N$\\
@@ -1117,7 +1117,7 @@ exact-enumeration validation, corrected scan series, and Wang--Landau records
 accompanying this work are available in the public repository
 \url{https://github.com/cgrjfk/causal-set-continuum} (formalisation and
 figures as described here at commit
-\lean{698587867874aa0b7580efa52430e4542867f756}); the formalisation is in
+\lean{9efa4affe31983ed400c722aa0b58f3c68233007}); the formalisation is in
 \lean{lean-kernel/} and this manuscript in \lean{paper-lean-kernel/}. Withdrawn closure-add-kernel
 results are explicitly marked as withdrawn in the repository and must not be
 used.
