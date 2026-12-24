@@ -1,49 +1,55 @@
-# Target-Blind Continuum Emergence in Causal Set Quantum Gravity
+# Causal-set research programme
 
-Paper, reproducible numerical benchmark, and parallel-tempering follow-up for
-*Target-Blind Continuum Emergence in Causal Set Quantum Gravity: A Falsifiable
-Phase, Crossover, and Renormalization-Group Program* (Guorui Chen).
+Manuscripts, formalisations, and reproducible numerical work by Guorui Chen
+on target-blind continuum emergence in causal set quantum gravity.
 
 ## ⚠️ Kernel correction (2026-12-22)
 
 The original MCMC kernel is irreversible (closure-add / cover-remove with
 count-ratio Hastings); detailed balance does not hold and **all dynamical
-numbers from the old kernel are withdrawn**, including the parallel-tempering
-conclusions below. The corrected addable kernel, exact-enumeration
-verification, re-measurement, and revised manuscript are in `fix-run/`,
-`revised-run/`, `paper-ijmpa-revised-v2/`, and `paper-epjplus/`. Calibration/protocol results
-are unaffected. The original dynamical numbers are superseded; the corrected
-version should be used.
+numbers from the old kernel are withdrawn**, including the
+parallel-tempering conclusions. The corrected addable kernel,
+exact-enumeration verification, and re-measurement are in `fix-run/` and
+`revised-run/`; the corrected manuscript is in `paper-epjplus/`.
+Calibration/protocol results are unaffected. Earlier drafts and withdrawn
+material were removed from the tree on 2026-12-24 and remain available in
+the git history for provenance; they must not be used.
 
-## Contents
+## Current manuscripts
 
-- `paper-revised/` — **withdrawn** earlier manuscript LaTeX sources
-  (`main.tex`, `main-revtex.tex`) and `changelog.md`. Its dynamical and
-  parallel-tempering numbers used the withdrawn kernel; do not use.
-- `paper-ijmpa/` — **withdrawn** earlier IJMPA-format manuscript
-  (`main-ijmpa.tex`); superseded by `paper-ijmpa-revised-v2/`.
-- `protocol.md` — preregistered benchmark protocol: all definitions and
-  choices fixed before the dynamical scan (BDG action dimension/sign,
-  natural-labeling measure, MCMC moves, observable panel, candidate rule).
-- `report.md` — **withdrawn** original Appendix A–E benchmark report
-  (dynamical sections used the withdrawn kernel).
-  `benchmark-readme.md` is the original benchmark description.
-- `code/` — benchmark code (Python observables/sprinklings/controls, C MCMC
-  with Hastings correction, figure generation).
+- `paper-epjplus/` — *Target-Blind Continuum Emergence in Causal Set
+  Quantum Gravity* (EPJ Plus submission version, manuscript
+  EPJP-D-26-09505, under review).
+- `paper-lean-pipeline/` — *Machine-Checked Components of a Target-Blind
+  Causal-Set Research Pipeline: Protocol, Screener, and Sampler in Lean 4*
+  (submission package prepared; replaces the earlier separate sampler and
+  protocol drafts, neither of which was submitted).
+- `paper-screening/` — *Screening Dynamics for a Manifold Phase in Causal
+  Sets: A Negative Result in the Naturally Labelled Ensemble* (submission
+  package prepared). Its data live in the companion repository
+  [causal-set-screening-data](https://github.com/cgrjfk/causal-set-screening-data).
+
+## Code and data
+
+- `lean-kernel/` — Lean 4 formalisation of the corrected sampler kernel
+  (detailed balance, stationarity), with CI.
+- `lean-protocol/` — Lean 4 formalisation of the protocol types and the
+  manifoldlikeness screener, including `violations/` regression tests.
+- `fix-run/` — kernel correction: irreversibility diagnosis, corrected
+  addable kernel, exact-enumeration verification, C-vs-exact matrix check.
+- `revised-run/` — corrected-kernel re-measurement (beta scan + windowed
+  Wang–Landau summary data) backing the main manuscript.
+- `code/` — benchmark code (Python observables/sprinklings/controls, C MCMC,
+  figure generation). `run_c.py` / `run_de.py` reproduce withdrawn
+  old-kernel results only.
 - `data/` — machine-readable benchmark outputs (calibration, layered
   negative controls, β-scan cube, raw series/snapshots, RG diagnostics).
-- `pt-run/` — parallel-tempering (replica-exchange) follow-up: code, data,
-  and `pt-report.md`. (Old kernel; conclusions withdrawn.)
-- `fix-run/` — kernel correction: irreversibility proof, corrected
-  addable kernel, exact-enumeration verification.
-- `revised-run/` — corrected-kernel re-measurement (beta scan + windowed
-  Wang–Landau summary data).
-- `paper-ijmpa-revised-v2/` — revised manuscript with corrected kernel
-  and replaced dynamical numbers.
-- `paper-epjplus/` — EPJ Plus (Springer Nature) formatting of the corrected
-  manuscript, same science/numbers, Statements and Declarations added.
+- `figures/` — benchmark figures (pre-correction dynamical content is
+  withdrawn; see above).
+- `protocol.md` — preregistered benchmark protocol: definitions and choices
+  fixed before the dynamical scan.
 
-## Main findings
+## Main findings (main manuscript)
 
 - Sprinkling calibration (Experiment A) and layered negative controls
   (Experiment B) pass cleanly: the observable panel recovers the input
@@ -61,8 +67,8 @@ version should be used.
   (Delta F~0.6-1.1 depending on 3-bin smoothing; see `revised-run/README.md`).
   Single window set, no independent-seed repeat, no finite-size scaling,
   truncated high-S tail: not evidence for a first-order transition.
-- Withdrawn in full: all old-kernel dynamical numbers, parallel tempering
-  (`pt-run/`), Experiments D/E coarse-graining displacements, and the
+- Withdrawn in full: all old-kernel dynamical numbers, parallel tempering,
+  Experiments D/E coarse-graining displacements, and the
   four-dimensional-action check.
 
 ## Reproduce
@@ -82,21 +88,4 @@ python3 revised-run/code/stitch_wl.py  # sequential mean-offset stitching
 
 See `revised-run/README.md` for exact per-job commands, seeds, and the
 smoothing disclosure. Calibration/controls (kernel-independent):
-`python3 code/run_ab.py`, master seed 20261212. The old
-`code/run_c.py`, `code/run_de.py`, `--sensitivity4d`, and `pt-run/`
-commands reproduce **withdrawn** old-kernel results only.
-
-## Note on binary files
-
-The revised manuscript figures are in `paper-ijmpa-revised-v2/figures/`
-(figC regenerable via `revised-run/code/make_fig.py`, repo-relative paths),
-so a clone compiles `paper-ijmpa-revised-v2/main-ijmpa.tex` directly.
-Older compiled PDFs (`paper-revised/main.pdf`, `paper-revised/main-revtex.pdf`,
-`paper-ijmpa/main-ijmpa.pdf`)
-and older PNG figures (`figures/`, `paper-revised/figures/`, `pt-run/figures/`)
-are included in the tree as historical record; they predate the kernel
-correction and their dynamical content is withdrawn (see above). The revised
-manuscript's compiled PDF is not committed; build it from
-`paper-ijmpa-revised-v2/main-ijmpa.tex`. Build artifacts (`.pyc`, compiled
-executables) are excluded.
-
+`python3 code/run_ab.py`, master seed 20261212.
