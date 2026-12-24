@@ -1,8 +1,17 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
+\usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{microtype}
 \usepackage{hyperref}
+\setlength{\emergencystretch}{2.5em}
+\widowpenalty=300 \clubpenalty=300
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.7}
 
 \title{The Protocol as Code: Machine-Checked Target-Blind Inference\\
 for Causal Set Quantum Gravity\\[4pt]
@@ -116,6 +125,21 @@ theorems, and their exact boundaries), an empirical demonstration that
 direct protocol violations fail to compile (and where that guarantee ends), and a case where formalization caught
 a real definitional bug that testing had missed.
 
+
+Figure~\ref{fig:chain} summarizes the four links and the level of
+guarantee attached to each.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig-chain.pdf}
+\caption{The four-link chain. Links~1 and~3 are formalized in this paper
+(20 protocol theorems and 36 screener theorems; 56 new theorems in total).
+Link~2 is the companion sampler proof (122 theorems, not counted here).
+Link~4, the physical execution result, is numerical evidence, not a
+theorem.}
+\label{fig:chain}
+\end{figure}
+
 \subsection{What exactly is guaranteed}
 
 A reviewer of an earlier draft put the central question sharply: have we
@@ -190,8 +214,9 @@ a research protocol are formalized, (ii)~how the screener is formalized,
 documented case of formalization exposing a definitional error in the
 numerical implementation.
 
-\begin{table}[t]
-\centering\small
+\begin{table}[htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llll@{}}
 \toprule
 Paper & Contribution & Status & First reported there \\
@@ -245,6 +270,44 @@ verdict \texttt{panelPass} combines mandatory finite $d_{\rm int}$ with
 height and link-fraction windows. The file \texttt{Screener.lean} is
 620 lines, uses only Lean core (no Mathlib), and compiles standalone under
 Lean 4.15.0, the same toolchain as the sampler proof.
+
+
+Algorithm~\ref{alg:panel} states the panel verdict in the same order as
+the Lean definition, with the corresponding definition names.
+
+\begin{algorithm}[htbp]
+\caption{Manifoldlikeness panel verdict (\texttt{panelPass})}
+\label{alg:panel}
+\begin{algorithmic}[1]
+\Require naturally labelled causal set $c$; panel thresholds $p$
+\Ensure \textbf{accept} or \textbf{reject}
+\State Count qualifying big intervals and form $f_{\rm int}=
+  \texttt{fIntNum}/\texttt{fIntDen}$ \hfill \texttt{bigIntervals, fIntNum, fIntDen}
+\If{fewer than 5 qualifying intervals, or $\texttt{fIntDen}=0$, or
+  $\texttt{fIntNum}=0$}
+  \State \Return \textbf{reject} \Comment{undefined $d_{\rm int}$;
+    \texttt{dIntDefined}}
+\EndIf
+\State Compute height $h$ by longest-chain rank DP
+  \hfill \texttt{heightDP = height}
+\If{$h<\texttt{p.hLo}$ or $h>\texttt{p.hHi}$}
+  \State \Return \textbf{reject} \Comment{height window}
+\EndIf
+\State Count relations $r$ and cover links $\ell$
+  \hfill \texttt{relCount, linkCount}
+\If{$r=0$, or $\texttt{p.lfLoNum}\cdot r>\ell\cdot\texttt{p.lfLoDen}$,
+  or $\ell\cdot\texttt{p.lfHiDen}>\texttt{p.lfHiNum}\cdot r$}
+  \State \Return \textbf{reject}
+    \Comment{link-fraction window; \texttt{linkFracGe, linkFracLe}}
+\EndIf
+\State \Return \textbf{accept}
+  \Comment{\texttt{panelPass}; DP form \texttt{panelPassDP}}
+\end{algorithmic}
+\end{algorithm}
+
+The full variant \texttt{panel\-Pass\-DInt} additionally imposes the inner
+rational $d_{\rm int}$ window \texttt{dInt\-Window\-Inner} discussed below;
+mandatory finiteness above is part of the base panel itself.
 
 The one genuinely analytic ingredient, the Myrheim--Meyer inversion
 $d_{\rm int}=d_{\rm mm}(f_{\rm int})$ \cite{myrheim1978,meyer1993}, is
@@ -307,7 +370,7 @@ in a language where every case must be decided forced the comparison.
 We regard this as the strongest practical argument in this paper:
 formalization is a second implementation with a proof obligation attached.
 
-\subsection{Cross-implementation agreement: samples and exhaustive small $N$}
+\subsection{Cross-implementation agreement: samples and exhaustive small \texorpdfstring{$N$}{N}}
 
 Three different claims must not be conflated: (a)~the Lean definitions
 satisfy their internal mathematical properties (proved, Section
@@ -390,8 +453,10 @@ data enter only through explicit labelling functions
 discussed in Section~\ref{sec:limits}. Outside the module the intended source of a \texttt{FrozenThreshold} is
 the smart constructor
 \[
-\texttt{freezeThreshold} : \texttt{CalibrationSet} \to
-(\texttt{List Causet} \to \texttt{Panel}) \to \texttt{FrozenThreshold}.
+\begin{aligned}
+\texttt{freezeThreshold} :\ &\texttt{CalibrationSet} \to {} \\
+&(\texttt{List Causet} \to \texttt{Panel}) \to \texttt{FrozenThreshold}.
+\end{aligned}
 \]
 The calibration procedure itself is arbitrary---a constant procedure
 typechecks---because what the protocol constrains is its \emph{input type}.
@@ -417,6 +482,26 @@ choosing a constant calibration procedure is a human information-flow
 channel that this type discipline does not close. A second theorem,
 \texttt{verdict\_false\_of\_dInt\_undefined}, ties the links together:
 the screener's mandatory finite-$d_{\rm int}$ rule survives freezing.
+
+
+Figure~\ref{fig:dataflow} summarizes the typed data flow, the direct
+violations rejected at the public interface, and the residual extraction
+route disclosed below.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig-dataflow.pdf}
+\caption{Typed data flow in \texttt{Protocol.lean}. Solid green arrows are
+the legal flow: only a \texttt{CalibrationSet} can be frozen into a
+\texttt{FrozenThreshold}; discovery data can only be explored and held-out
+data only evaluated under an already frozen threshold. Red dashed arrows
+are direct violations rejected by the type checker. The amber dashed arrow
+is the residual audit finding: explicit \texttt{delta} unfolding followed
+by \texttt{cases} extracts private fields, so extraction is reviewable but
+not prevented. Raw-data labelling through \texttt{declare*} remains the
+trusted boundary.}
+\label{fig:dataflow}
+\end{figure}
 
 \subsection{Violations that do not compile}
 \label{sec:violations}
@@ -465,7 +550,7 @@ encoding (for example, exposing only restricted-operation closures) or
 opaque types with axiomatized operations, changing the theorem/axiom
 profile; we report the boundary rather than claim it away.
 
-\subsection{$f_{\rm cont}$ and the zero-event bound: theorem versus application}
+\subsection{\texorpdfstring{$f_{\rm cont}$}{f-cont} and the zero-event bound: theorem versus application}
 
 The surviving-ensemble fraction is formalized on finite weighted ensembles
 as $f_{\rm cont}=\texttt{passWeight}/\texttt{totalWeight}$ with natural-number
@@ -688,7 +773,7 @@ reports only the formalization of the protocol rules and the screener and
 their integration; no text, figures, or results are duplicated.
 
 \textbf{Data and code availability.} All Lean code is public in the
-repository \texttt{cgrjfk/causal-set-continuum} (\texttt{lean-kernel/} and
+repository \texttt{cgrjfk/\allowbreak causal-set-continuum} (\texttt{lean-kernel/} and
 \texttt{lean-protocol/}), with continuous integration verifying compilation,
 absence of \texttt{sorry}, axiom dependencies, and the exhaustive
 $N\le7$ agreement check from a clean checkout.
