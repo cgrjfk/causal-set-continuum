@@ -24,8 +24,9 @@
 We ask whether a simple generalized action $S=\sum_{k=1}^{4}c_kN_k$, built from
 interval abundances $N_k$, can make four-dimensional manifoldlike causal sets
 typical rather than rare, with typicality surviving as $N$ grows. Working in
-the Euclideanized equilibrium ensemble over naturally labelled posets
-($N\le128$), with an exactly validated addable/cover Metropolis--Hastings
+the Euclideanized equilibrium ensemble over naturally labelled posets with
+uniform base measure ($N\le128$; all statements are for this measure, not
+the unlabelled isomorphism-class measure), with an exactly validated addable/cover Metropolis--Hastings
 sampler and a multi-observable screener calibrated against sprinklings and
 negative controls, we report four rounds of screening, a benchmark of
 dimension estimators, and a map of the Benincasa--Dowker--Glaser (BDG) phase
@@ -42,23 +43,32 @@ configurations do not even form a metastable branch. (3) In the conditional
 ensemble with $f$ pinned to the 4D sprinkling value $\approx0.09$, the typical
 configuration is still a height-$\approx2$ bipartite KR structure (at
 $N=128$: link fraction $1.000$ vs.\ calibration $0.651$, interval dimension
-undefined, strict pass $0/9600$ snapshots), drifting away from
-four-dimensionality as $N$ grows; even sprinkling initializations collapse
-back to KR. (4) Benchmarking dimension estimators, the Myrheim--Meyer
+undefined, strict pass $0/9600$ snapshots; effective sample size analysis gives a
+conservative 95\% upper bound $P_{\rm pass}\lesssim8\times10^{-4}$),
+drifting away from four-dimensionality between $N=64$ and $128$; even
+sprinkling initializations collapse back to KR within $\sim$60--140 sweeps.
+Fixing the four-dimensional ordering fraction does not imply
+four-dimensional manifold structure. (4) Benchmarking dimension estimators, the Myrheim--Meyer
 dimension is fooled by hard fakes (false-positive rate $0.91$, AUC $0.355$),
 while interval dimension, height, and link fraction each achieve AUC $1.00$
 and zero false positives; naive link-graph spectral dimension fails
 calibration (no plateau, peak non-monotonic in $d$). We recommend the minimal
-panel $d_{\rm int}$ + height + link fraction, with midpoint dimension held
-out. (5) Along the BDG2/BDG4 directions ($\beta\le1.5$, $N=64$--$128$) two
+screening panel $d_{\rm int}$ + height + link fraction \emph{with finite
+$d_{\rm int}$ mandatory} (adversarial controls not used in panel design
+show the bare panel can be fooled, FPR up to $0.71$, when undefined
+$d_{\rm int}$ is silently skipped; the mandatory rule restores FPR $0$),
+with midpoint dimension held out. (5) Along the BDG2/BDG4 directions ($\beta\le1.5$, $N=64$--$128$) two
 metastable branches coexist hysteretically over almost the whole range, with
 spinodal-like collapse at $\beta_{\rm sp}\approx0.045$ (BDG4) and
-$\approx0.16$ (BDG2), first-order signatures throughout, and no manifoldlike
-phase anywhere. We also report, and correct, a failure of our
+$\approx0.16$ (BDG2), first-order-like signatures throughout, and no manifoldlike
+phase in either sampled branch or its reachable region. We also report, and correct, a failure of our
 $\mu$-umbrella free-energy estimator: its quantitative $\Delta F$ values are
 unreliable and are used here only qualitatively. Within the explored action
-family, measure, and $N\le128$ there is no stable manifold phase, and the
-obstruction lies in configuration counting itself. Not excluded are the
+family, the naturally labelled uniform-base measure, and $N\le128$, we find
+no stable manifold phase; the evidence points to configuration counting
+under this measure --- interval-abundance actions do not overcome the KR
+entropy advantage --- as the obstruction. This is not a claim about
+causal set theory in general or about other measures. Not excluded are the
 strong-coupling equilibrium assignment, actions with $N_{5+}$ or non-interval
 terms, the unlabelled measure, layer-restricted ensembles, growth dynamics,
 and Lorentzian quantum summation.
@@ -73,6 +83,18 @@ above all Kleitman--Rothschild (KR) type layered orders --- vastly outnumber
 manifoldlike ones, so a dynamics must actively suppress them if a
 four-dimensional spacetime is to emerge as typical rather than as a rare,
 hand-picked configuration.
+
+\paragraph{Scope.} The core proposition tested is narrow and falsifiable:
+\emph{under the uniform base measure on naturally labelled posets, linear
+interval-abundance actions do not overcome the Kleitman--Rothschild entropy
+advantage enough to make manifoldlike configurations typical} at the sizes
+studied ($N\le128$). It is not the proposition that causal set theory
+cannot produce four-dimensional spacetime: the unlabelled
+(isomorphism-class) measure weights configurations differently (much of the
+KR advantage is label counting), and layer-restricted, growth, and
+Lorentzian-quantum dynamics are different theories of the ensemble, listed
+as not excluded in Sec.~\ref{sec:discussion}. $O(N^2)$ entropy-gap statements
+below refer to the naturally labelled measure only.
 
 This paper reports an attempt to attack the problem from the opposite
 direction. Instead of first proposing a dynamics and then asking what it
@@ -155,7 +177,14 @@ parallel-tempering implementation was separately validated at $N=7$ (target
 replica moments $|z|\le0.75$; MBAR/TI/BAR free-energy differences
 $6.098/6.101/6.101$ vs.\ exact $6.073$). This validates the target
 distribution; slow mixing at large $N$ is handled by explicit equilibration
-criteria, not assumed away.
+criteria, not assumed away. We stress the distinction, because it is
+load-bearing for Sec.~\ref{sec:conditional}: detailed balance (proved for
+this kernel in the Lean companion \cite{companion-lean}) certifies
+\emph{which} distribution the chain targets, not that a finite run at
+$N=128$ has mixed across basins. Every equilibrium claim below therefore
+rests on mixing diagnostics (dual initialization, autocorrelation times,
+effective sample sizes, interface/round-trip checks), and where those
+diagnostics cannot exclude an undiscovered basin we say so explicitly.
 
 \subsection{Screener, calibration, and equilibration}
 
@@ -237,8 +266,10 @@ conclusion here, which is independently supported by hysteresis, branch
 structure, and the mechanism below: \emph{the sparse (manifoldlike) branch
 that dominates or coexists at $N=64$ loses its equilibrium weight by
 $N=128$, for both the near-4D and near-3D directions, and $c\propto1/N$
-rescaling does not rescue it} (the critical scaling $\lambda_c(N)$ falls
-faster than $64/N$). At $N=128$ the equilibrium-typical configuration on the
+rescaling does not rescue it at $N=128$} (at these two sizes the critical
+scaling $\lambda_c(N)$ falls faster than $64/N$; with two sizes this is a
+two-point observation, not an established asymptotic scaling law, and we do
+not claim the thermodynamic limit is settled). At $N=128$ the equilibrium-typical configuration on the
 near-4D direction is the dense branch ($f=0.77$, $d_{\rm MM}=1.40$, height
 $27.9$), while the sparse branch's conditional observables
 ($f=0.122$, $d_{\rm MM}=3.76$) still ``look'' manifoldlike --- a concrete
@@ -250,8 +281,9 @@ collapses by $N=128$, its sparse branch drifting to $d_{\rm MM}=3.47$.
 The mechanism is transparent: all-negative coefficients penalize the sparse
 branch's interval count ($\sim N^2$), while the dense branch's count
 ($\sim N$) escapes the penalty. The larger $N$, the worse the sparse branch's
-ledger. Verdict: H1/H3 hold only as finite-size phenomena; H2 rejected; H0
-significantly strengthened for constant $c$ and $c\propto1/N$.
+ledger. Verdict: H1/H3 hold only as finite-size phenomena at the sizes studied; H2
+rejected within this range; H0 strengthened for constant $c$ and
+$c\propto1/N$ between $N=64$ and $128$.
 
 \subsection{Round 3: BDG-style cancelling actions}
 
@@ -329,10 +361,60 @@ calibration $0.358$), and interval structure all expose a KR bipartite
 structure, nearly coinciding with a matched-$f$ KR control (score $3.8$ vs.\
 $3.79$ at $N=128$). The trend drifts \emph{away} from four-dimensionality
 with $N$ (score median $1.97\to3.8$), and even true 4D sprinkling
-initializations collapse back to KR during burn-in: manifoldlike
-configurations are not even a metastable basin at fixed $f$. Our prior
+initializations collapse back to KR during burn-in (quantified below):
+the manifoldlike region as entered from sprinklings is not metastable at
+fixed $f$. Our prior
 subjective estimate (15--25\% that the conditional typical configuration
 would be manifoldlike) failed, and is recorded as such.
+
+\paragraph{How well is equilibrium established?} Convergence of three
+initializations does not by itself prove global equilibrium --- an
+undiscovered basin separated by a large barrier would be invisible to all
+three --- so we quantify what the stored chains do show. Each hard-window
+run used 4 replicas (identical target, swaps permute slots; we follow
+walker labels), 1000 discarded burn-in sweeps, then 5000 sweeps recorded
+every 10 sweeps, snapshots every 25 sweeps (800 snapshots per run;
+$12$ runs $=9{,}600$). Integrated autocorrelation times (Geyer initial
+positive sequence, label-following series) for height and link fraction are
+$\tau\approx14$--$21$ sweeps at $N=64$ and $\approx37$--$72$ sweeps at
+$N=128$, i.e.\ the discarded burn-in is $\gtrsim14\tau$ and production spans
+$\gtrsim70\tau$. Effective sample sizes (minimum over $f$, height, link
+fraction, $N_2$; summed over labels) are $\approx980$--$1180$ per run at
+$N=64$ and $\approx270$--$830$ at $N=128$ on the recorded series. Split-half
+height means agree to $\le0.03$, and the $\hat R$ statistic across all 12
+chains (3 initializations $\times$ 4 labels) is $1.000$--$1.015$ for height,
+link fraction, and $f$. Zero-burn-in reruns (same sampler and windows, new
+seeds, recorded every sweep) quantify the collapse directly: from the
+sprinkling initialization (height $5$, link fraction $0.69$ at $N=128$) all
+four labels reach sustained height $\le3$ with link fraction $>0.9$ within
+$57$--$77$ sweeps at $N=128$ ($19$--$137$ at $N=64$); random-DAG
+initialization (height $9$) collapses within $55$--$95$ sweeps. In
+production, no $N=128$ record (of $2000$ per run) ever leaves the KR region
+(height $\ge4$ or link fraction $<0.9$: zero records, zero transitions);
+at $N=64$ such excursions are $\le4$ records per run. What this does
+\emph{not} show is a KR$\leftrightarrow$manifold transition rate: no
+transition into a manifoldlike region was ever observed, so no such rate
+can be estimated, and a hypothetical basin that none of the three
+initializations enters and that is separated by a barrier large on
+$10^3$-sweep timescales is not excluded by these runs. Accordingly we
+distinguish three claims: (A) no passing configuration was observed ---
+established, with ESS-corrected bound below; (B) the equilibrium pass
+probability is very small --- supported, conditional on the sampled basin
+being the dominant one, which the collapse dynamics and cross-initialization
+agreement make plausible but do not prove; (C) no metastable manifoldlike
+basin exists at fixed $f$ --- \emph{not} established; sprinkling
+initializations leaving the manifoldlike region within $\sim10^2$ sweeps
+shows that region is not metastable \emph{as entered from sprinklings}, which
+is weaker than (C).
+
+\paragraph{Statistical meaning of $0/9{,}600$.} Snapshots are correlated, so
+the naive bound $3/9600\approx3.1\times10^{-4}$ overstates the evidence.
+Scaling each run's minimum-observable ESS by the snapshot/record ratio
+($800/2000$) gives a conservative total ESS $\approx3{,}700$ across the 12
+runs, hence a 95\% one-sided upper bound
+$P_{\rm pass}\lesssim3/3700\approx8\times10^{-4}$ for claim (A)/(B) above.
+The within-basin ESS is large because mixing inside the KR basin is fast;
+it does not measure basin-hopping, which is exactly the unobserved process.
 
 The obstruction is therefore not that the dynamics was chosen badly, but that
 natural-label counting itself does not favour the manifold: at fixed $f$,
@@ -414,9 +496,10 @@ only as a panel feature. Undefined $d_{\rm int}$/$d_{\rm mid}$ on KR-type
 structures is itself a rejection signal. Single features reaching AUC $1.0$
 against \emph{known} hard fakes overfit the fake taxonomy (height is fooled
 by layered $K=4$, link fraction partially so); the panel should be chosen
-for non-overlapping failure modes. We recommend the \textbf{minimal panel
-$d_{\rm int}$ + height + link fraction} (hard-fake AUC $1.0$, all-fake
-$0.996$, FPR $0$, TPR $1.00$), the old panel $+\ d_s^{\rm peak}$ as the full
+for non-overlapping failure modes. We recommend the \textbf{minimal screening panel
+$d_{\rm int}$ + height + link fraction with finite $d_{\rm int}$ mandatory}
+(hard-fake AUC $1.0$, all-fake $0.996$, FPR $0$, TPR $1.00$; the mandatory
+rule is load-bearing, see adversarial controls below), the old panel $+\ d_s^{\rm peak}$ as the full
 version, and $d_{\rm mid}$ as the held-out validator (independent mechanism,
 hard-fake AUC $0.999$). For the target-blind protocol we recommend: never
 certify dimension by $d_{\rm MM}$ alone; require at least one
@@ -424,10 +507,40 @@ interval-internal estimator plus one global-shape observable; treat undefined
 $d_{\rm int}$ as explicit rejection, not missing data to be skipped by a
 score; keep naive spectral dimension out of the dimension evidence chain
 ($d_s^{\rm peak}$ may serve as a labelled non-dimension feature); and write
-calibration/test threshold separation into the execution rules. Caveats:
+calibration/test threshold separation into the execution rules. \subsection{Adversarial controls not used in panel design}
+The fakes above are of known types, so panel FPRs could overfit the fake
+taxonomy. We therefore evaluated 20 additional ensembles (48 samples each,
+$N=64$ and $128$) that played no role in designing the panel or thresholds:
+layered orders with $K=3,5,6,12$ (complete and probabilistic inter-layer
+connection with transitive closure), nonuniform-density latent-coordinate
+orders (clustered and density-gradient $d=4$, latent $d=3$), interval
+orders, 2D dominance with noise, perturbed product-of-chains, three-layer
+KR-like orders, and transitive closures of random DAGs ($p=0.01,0.02,0.05$).
+Thresholds are frozen from the benchmark calibration ($N=128$; at $N=64$ a
+fresh $d=4$ calibration half with the same 90th-percentile rule, held-out
+TPR $0.83$). Two findings matter. First, the \emph{bare} minimal panel has
+a real hole: when $d_{\rm int}$ is undefined and silently skipped by the
+score, sparse DAG-closure orders (height $\approx5$, link fraction
+$\approx0.63$ at $N=128$ --- mimicking the height/link signature) pass at
+FPR $0.71$ ($0.65$ at $N=64$; layered $K=3$ at $N=64$: $0.31$). Applying the
+protocol rule already recommended above --- undefined $d_{\rm int}$ is
+explicit rejection --- reduces every adversarial FPR of the minimal panel
+to $\le0.10$ at $N=128$ and $\le0.25$ at $N=64$, with the residual cases
+being nonuniform-density latent-$d4$ orders (clustered/gradient), which are
+genuinely four-dimensional latent structures with nonuniform density and
+arguably borderline rather than pure fakes; the full old panel
+$+\ d_s^{\rm peak}$ has FPR $0$ on all adversarial ensembles except
+latent-$d4$ clustered ($0.06$ at $N=128$, $0.23$ at $N=64$). Second, height
+and link fraction individually are indeed fooled by constructed layered
+orders, as suspected; only the combination with an interval-internal
+estimator is robust. The panel is a \emph{manifoldlikeness screen}, not
+three independent dimension measurements: height in particular is a
+screening feature, not a dimension estimator (Sec.~above).
+
+Caveats:
 $N=128$ primary (spectral calibration to $512$); calibration/test halves of
-24 samples put the lower confidence bound on AUC $=1.0$ around $0.9$; fake
-ensembles are of known types.
+24 samples put the lower confidence bound on AUC $=1.0$ around $0.9$; even
+with adversarial controls, unknown fake types may exist.
 
 \section{BDG phase diagram}
 \label{sec:phasediagram}
@@ -451,8 +564,13 @@ initialization) is an intermediate layered structure at low $\beta$
 panel values superficially 3D-like but inconsistent with any sprinkling) and
 collapses past a spinodal-like point toward a near-total order
 ($f\to0.97$--$0.99$, height $\sim N/2$, $d_{\rm int}\approx1.04$) where it
-freezes (acceptance $\approx0$). \emph{No manifoldlike phase appears at any
-$\beta$, $N$, or initialization} (strict panel pass rate zero throughout).
+freezes (acceptance $\approx0$). \emph{Within the two sampled branches and their reachable region, no
+manifoldlike phase appears at any $\beta$, $N$, or initialization} (strict
+panel pass rate zero throughout). This is not a measurement of the full
+equilibrium phase diagram: with dual initialization agreeing at only
+$1/90$ points, the equilibrium branch assignment is mostly undetermined
+(Sec.~\ref{sec:deltaf}), and a further basin entered by neither
+initialization is not excluded.
 
 \begin{figure}[t]
 \centering
@@ -489,7 +607,10 @@ finds higher-action structures than the frozen near-total order.}
 \label{fig:deltaS}
 \end{figure}
 
-Evidence consistently indicates a \textbf{first-order} transition:
+The evidence is consistently \textbf{first-order-like} --- supporting, not
+proving, a first-order equilibrium transition, since hysteresis and branch
+jumps characterize the sampled metastable branches while the equilibrium
+free-energy ordering is unmeasured (Sec.~\ref{sec:deltaf}):
 hysteresis over $89/90$ points with a non-closing $f$ gap between branches;
 collapse as a jump ($\Delta f\approx0.3$ within one grid step) sharpening
 with $N$; interface swap acceptance suppressed to $0.004$--$0.02$ with zero
@@ -602,8 +723,10 @@ single-estimator ($d_{\rm MM}$) certification of four-dimensionality.
 \item \textbf{Stronger coefficient scaling $c(N)$}: only constant $c$ and
   $c\propto1/N$ were tested; the full scaling of $\lambda_c(N)$ (known to
   fall faster than $64/N$) is unmeasured.
-\item \textbf{$N>128$}: all trends move away from manifoldlikeness with $N$,
-  but strictly the results cover $N\le128$ plus trend extrapolation.
+\item \textbf{$N>128$}: between $N=64$ and $128$ trends move away from
+  manifoldlikeness, but two sizes do not establish an asymptotic law;
+  strictly the results cover $N\le128$, and $N=192$--$256$ checks remain
+  desirable before any thermodynamic-limit language is used.
 \end{enumerate}
 
 \paragraph{Implications for the target-blind protocol.} Three lessons carry
@@ -616,7 +739,8 @@ protocol explicitly allows, now with mechanism-level evidence ($N^2$ penalty,
 entropy--dense pincer, counting dominance) localizing the break at
 configuration counting and measure choice rather than at sampler or screener
 correctness. Nothing here negates the causal-set programme itself: what is
-excluded is one concrete dynamical corner, and the not-excluded list is
+excluded is one concrete dynamical corner under one measure (naturally
+labelled, uniform base), and the not-excluded list is
 precisely where the programme's other realizations live. Subjective odds,
 recorded as estimates: layer restriction most promising, then unlabelled
 measure, then growth dynamics; further action screening in the naturally
@@ -630,21 +754,33 @@ returns a clean negative result in the explored subspace. Finite-size
 near-4D and near-3D basins exist at $N=64$ and collapse by $N=128$;
 cancelling BDG-style actions trade the $N^2$ penalty for an entropy--dense
 pincer with no manifold window and no manifoldlike metastable branch; pinning
-the ordering fraction to its 4D value still yields KR entropy structure,
-because configuration counting itself is against the manifold. The estimator
+the ordering fraction to its 4D value still yields KR entropy structure:
+\emph{fixing the four-dimensional ordering fraction does not imply
+four-dimensional manifold structure}, because configuration counting under
+the naturally labelled measure is against the manifold. The estimator
 benchmark shows which observables can certify manifoldlikeness (interval
 dimension, height, link fraction; midpoint dimension held out) and which
 cannot (Myrheim--Meyer alone; naive spectral dimension). The BDG phase
 diagram is a two-branch first-order competition with spinodal collapse at
 $\beta_{\rm sp}\approx0.045$ (BDG4) and $\approx0.16$ (BDG2), no manifoldlike
-phase anywhere, and an equilibrium $\beta_c$ we honestly report as unmeasured
+phase in either sampled branch, and an equilibrium $\beta_c$ we honestly
+report as unmeasured
 after falsifying our own free-energy estimator. The exits that remain open
 --- measure, structure, growth, Lorentzian summation --- each require a new
 ingredient beyond tuning interval-abundance coefficients.
 
-\paragraph{Data availability.} \todo{decide data/code availability statement:
-internal reports and $\approx$375\,MB of run data/scripts currently in the
-author's workspace; public repository link to be added if released.}
+\paragraph{Data and code availability.} The manuscript source is in the
+public repository \texttt{github.com/cgrjfk/\allowbreak causal-set-continuum}
+(\texttt{paper-screening/}), alongside the companion protocol and Lean
+formalization. Analysis scripts for the ESS/autocorrelation and adversarial
+controls reported in this revision, with their result files, accompany the
+draft. The full run data ($\approx$375\,MB of snapshots, time series, and
+logs across the screening, benchmark, and phase-diagram runs) are retained
+by the author; \todo{decide public release format for the full data
+(repository release asset vs.\ archive DOI) and add the link before
+submission --- no commitment to release all raw data is made in this draft}.
+Sampler and analysis code sufficient to reproduce the headline numbers from
+the stored snapshots will be included in any public release.
 
 \begin{thebibliography}{9}
 \bibitem{cunningham-surya}
