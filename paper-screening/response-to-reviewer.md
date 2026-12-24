@@ -10,8 +10,9 @@
 > earlier pass-rate bounds (now the hard-window block-count bound
 > $P_{\rm pass}\lesssim2.5\times10^{-2}$ per size; see `main.tex`), the
 > 883-file / private-repository / TODO statements about the data
-> repository (now public, 887 files, including
-> `scripts/detection_power.py` and `summary/detection_power_results.json`),
+> repository (now public, 888 files, including
+> `scripts/detection_power.py`, `summary/detection_power_results.json`,
+> and the restored `scanB_N64.json`),
 > and the pre-merge Lean companion title (now "Machine-Checked Components
 > of a Target-Blind Causal-Set Research Pipeline: Protocol, Screener, and
 > Sampler in Lean 4"). Where this file and `main.tex` disagree, `main.tex`
