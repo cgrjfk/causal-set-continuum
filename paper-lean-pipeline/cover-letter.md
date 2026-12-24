@@ -6,7 +6,11 @@ Research Pipeline: Protocol, Screener, and Sampler in Lean 4"** by Guorui
 Chen (Independent Researcher, China; ORCID 0009-0009-8221-1963;
 corresponding email hjk256379@gmail.com).
 
-**What the manuscript does.** Numerical searches for a manifoldlike phase in
+**What the manuscript does.** The contribution is not a theorem count: it
+is formal verification applied to a live causal-set research pipeline,
+where it found and corrected real errors in the author's own work, with an
+explicit separation of mathematical proof, program checking, and empirical
+evidence. Numerical searches for a manifoldlike phase in
 causal set quantum gravity depend on three methodological components that are
 usually enforced only by the researcher's discipline: the inference protocol
 (calibrate before discovering, freeze thresholds before validating, never
