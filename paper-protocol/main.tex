@@ -1,8 +1,3 @@
-% Title A chosen by the author (2026-12-24):
-%  The Protocol as Code: Machine-Checked Target-Blind Inference
-%  for Causal Set Quantum Gravity
-% Revised after external review (2026-12-24): core claim narrowed to
-% the public-interface guarantee; see response-to-reviewer.md.
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
@@ -11,10 +6,10 @@
 
 \title{The Protocol as Code: Machine-Checked Target-Blind Inference\\
 for Causal Set Quantum Gravity\\[4pt]
-\large Data-role separation and threshold freezing enforced\\
-at the public module boundary}
+\large Data-role separation and threshold freezing at the public\\
+module boundary: direct-routing guarantees and their limits}
 \author{Guorui Chen\\ \small Independent Researcher}
-\date{24 December 2026\\ \small Draft --- not for citation}
+\date{24 December 2026}
 
 \begin{document}
 \maketitle
@@ -26,13 +21,14 @@ usually enforced by discipline. We report what happens when the
 \emph{data-flow constraints} of such a protocol are instead enforced by a
 type checker. Precisely: for a target-blind inference protocol for causal
 set quantum gravity, the data-role separation and the threshold-freezing
-interface are enforced at the public module boundary by Lean~4's type
-system. We do not claim that the type system enforces the whole research
+interface are enforced against direct typed routing at the public module
+boundary by Lean~4's type system. We do not claim that the type system enforces the whole research
 process: it cannot verify that data were honestly labelled, that a
 calibration procedure is scientifically sound, or that any physical
 conclusion holds. Within that boundary we formalize three links of the
 chain: (1)~the protocol rules (calibration/discovery/held-out role
-separation as distinct types with private constructors, threshold freezing
+separation as distinct opaque types (private implementation structures
+behind irreducible aliases), threshold freezing
 as a smart constructor whose only input type is a calibration set, the
 surviving-ensemble fraction $f_{\rm cont}$, and a zero-event bound
 $p\le 3/B$ proved without exponentials, under an explicit independence
@@ -42,13 +38,19 @@ in a companion manuscript and not counted among this paper's theorems);
 and (3)~the manifoldlikeness screener (36 theorems: computable panel
 definitions in exact integer arithmetic, including the theorem that an
 undefined interval dimension forces rejection). The new formalizations
-reported here comprise 55 theorems (41 public, 14 private auxiliary;
-36 screener $+$ 19 protocol) in 1,216 lines of Lean core code with no
+reported here comprise 56 theorems (42 public, 14 private auxiliary;
+36 screener $+$ 20 protocol) in 1,298 lines of Lean core code with no
 \texttt{sorry}, verified by continuous integration from a clean checkout.
-Five concrete protocol violations---freezing a threshold from held-out or
-discovery data, bypassing calibration with a bare panel, judging with an
-unfrozen panel, and reading held-out configurations out for
-relabelling---were each compiled and each rejected by the type checker.
+Five concrete direct protocol violations---freezing a threshold from
+held-out or discovery data, bypassing calibration with a bare panel,
+judging with an unfrozen panel, and reading held-out configurations out
+by projection for relabelling---were each compiled and each rejected by
+the type checker. An adversarial audit nevertheless found a residual
+extraction route: explicitly unfolding an alias with \texttt{delta} and
+then applying the \texttt{cases} tactic recovers the private fields and
+completes the relabelling chain. The guarantee is therefore against
+direct typed routing and ordinary public-API misuse, not against a
+determined downstream author; we report the audit and the exact boundary.
 Formalization also paid for itself immediately: aligning the screener
 definition with the reference Python implementation exposed a definitional
 mismatch (the $f_{\rm int}=0$ undefinedness condition) that numerical
@@ -59,11 +61,13 @@ $N\le7$ (0 mismatches). We state precisely what is not
 formalized: that the three data sets are genuinely disjoint, that blocks
 are independent, that data are honestly labelled, that calibration is
 sound, the numerical values of two Myrheim--Meyer thresholds (external
-certificates, bracketed to width $<10^{-9}$), and every physical
+certificates, bracketed to width $\le10^{-9}$), and every physical
 conclusion. The claim is narrow and, we argue, useful: the protocol's
 data-flow discipline---who may see what, and when thresholds stop
 moving---is machine-checked at the interface where violations would have
-to be written.
+to be written. The contribution is an application of established
+formal-methods ideas---dependent types and information-flow discipline---to
+a concrete causal-set research protocol, not a new type theory.
 \end{abstract}
 
 \section{Introduction}
@@ -109,7 +113,7 @@ and data-flow discipline, all of which a dependent type system expresses
 naturally. We formalize both, connect them to the existing sampler proof,
 and report three kinds of result: the formalization itself (definitions,
 theorems, and their exact boundaries), an empirical demonstration that
-protocol violations fail to compile, and a case where formalization caught
+direct protocol violations fail to compile (and where that guarantee ends), and a case where formalization caught
 a real definitional bug that testing had missed.
 
 \subsection{What exactly is guaranteed}
@@ -120,15 +124,23 @@ program interface is hard to violate? The honest answer is the second,
 and the distinction structures this paper. Three layers must be kept
 apart.
 \begin{enumerate}
-\item \textbf{Public-interface guarantee.} Through the public API of the
-formalized modules, the specified violations cannot be written: held-out
-or discovery data cannot be routed into threshold construction, a bare
-(unfrozen) panel cannot judge, held-out configurations cannot be read out
-for relabelling. This is what the type system enforces, and it is
+\item \textbf{Public-interface guarantee, precisely scoped.} Through the
+ordinary typed API of the formalized modules, the specified direct
+violations are rejected: held-out or discovery data cannot be passed
+directly into threshold construction, a bare (unfrozen) panel cannot be
+passed to \texttt{verdict}, and held-out configurations cannot be read
+out by projection, pattern matching, or a named eliminator. This is
 demonstrated by compiling the violations (Section~\ref{sec:violations}).
+It is not a security boundary against determined downstream code: an
+adversarial audit found that explicitly unfolding an opaque alias with
+\texttt{delta} (or transporting along its equation lemma) and then using
+the \texttt{cases} tactic recovers the private fields and completes the
+relabelling chain. The interface prevents direct routing and accidental
+misuse, and makes extraction an explicit, reviewable step; it does not
+make extraction impossible.
 \item \textbf{Trusted implementation boundary.} Lean's \texttt{private}
 is a module boundary. Code inside \texttt{Protocol.lean} can access the
-private constructors, and the initial labelling functions
+private implementation structures, and the initial labelling functions
 (\texttt{declareCalibration} and companions) must be trusted and audited:
 labelling held-out data as calibration data is not preventable by any type
 system. A researcher willing to edit the module itself can defeat the
@@ -142,7 +154,8 @@ experimental design and judgement. No theorem here speaks to them.
 Accordingly, the scope of ``target-blind'' in this paper is exactly:
 \begin{itemize}
 \item \emph{Formalized:} data-role isolation (calibration / discovery /
-held-out as distinct types with no cross-role conversion), the
+held-out as distinct opaque types with no direct cross-role conversion
+provided; residual extraction by explicit unfolding is disclosed below), the
 threshold-freezing interface (its only input type is a calibration set),
 and the screener rules (Section~\ref{sec:screener}).
 \item \emph{Not formalized:} pre-registration of the parameter grid and
@@ -154,7 +167,8 @@ set theory, or any dynamics within it, produces four-dimensional
 spacetime.
 \end{itemize}
 Readers should hold every claim below against this list. Where the
-shorthand ``the protocol is enforced'' appears, it means layer~1 only.
+shorthand ``the protocol is enforced'' appears, it means the precisely
+scoped layer~1 direct-routing guarantee only.
 
 \subsection{Relation to the companion manuscripts}
 
@@ -188,12 +202,12 @@ Paper & Contribution & Status & First reported there \\
  & detailed balance, stationarity & & balance, matrix check \\
 3. Execution & four-round screening, negative & prepared for & no manifold phase, \\
  & result, estimator benchmark & submission & $0/9600$, panel design \\
-4. This paper & formalization of protocol rules & draft & 55 theorems, violation \\
+4. This paper & formalization of protocol rules & this work & 56 theorems, violation \\
  & and screener; integration & & rejection, $f_{\rm int}=0$ bug \\
 \bottomrule
 \end{tabular}
 \caption{Contribution boundaries of the four companion manuscripts. Theorem
-counts are not additive across rows for this paper's claims: the 55 new
+counts are not additive across rows for this paper's claims: the 56 new
 theorems are rows~4 only; the sampler's 122 belong to row~2.}
 \label{tab:companions}
 \end{table}
@@ -353,23 +367,28 @@ strongest agreement evidence short of an equivalence theorem.
 
 \section{The protocol as code (link 1)}
 
-\texttt{Protocol.lean} (596 lines, Lean core only, importing
-\texttt{Screener.lean}) contains 19 theorems (12 public, 7 private
+\texttt{Protocol.lean} (678 lines, Lean core only, importing
+\texttt{Screener.lean}) contains 20 theorems (13 public, 7 private
 auxiliary), no \texttt{sorry}; the main theorem's axiom dependencies are
 the three standard ones. Together with the screener's 36, this paper
-reports 55 new theorems (41 public, 14 private auxiliary) in 1,216 lines;
+reports 56 new theorems (42 public, 14 private auxiliary) in 1,298 lines;
 the sampler's 122 theorems are a companion result and are not part of this
 count. The module formalizes three things.
 
 \subsection{Role separation and threshold freezing as types}
 
-\texttt{CalibrationSet}, \texttt{DiscoverySet}, and \texttt{HeldOutSet} are
-three distinct structures with private constructors and private fields. Raw
+\texttt{CalibrationSet}, \texttt{DiscoverySet}, and \texttt{HeldOutSet}
+(and \texttt{FrozenThreshold}) are public aliases, marked
+\texttt{irreducible}, for private implementation structures. This design
+replaced plain private structures after an adversarial audit showed that
+their generated eliminators (\texttt{HeldOutSet.casesOn} and companions)
+were public and could extract the held-out ensemble for relabelling.
+With private implementation types behind irreducible aliases, the
+eliminator names do not exist at the public interface. Raw
 data enter only through explicit labelling functions
 (\texttt{declareCalibration}, etc.)---the trusted boundary of layer~2,
-discussed in Section~\ref{sec:limits}. \texttt{FrozenThreshold} has a
-private constructor; outside the module its only source is the smart
-constructor
+discussed in Section~\ref{sec:limits}. Outside the module the intended source of a \texttt{FrozenThreshold} is
+the smart constructor
 \[
 \texttt{freezeThreshold} : \texttt{CalibrationSet} \to
 (\texttt{List Causet} \to \texttt{Panel}) \to \texttt{FrozenThreshold}.
@@ -383,11 +402,21 @@ nor that it was chosen without target knowledge. The verdict function
 accepts only a \texttt{FrozenThreshold}, never a bare \texttt{Panel}; a
 \texttt{HeldOutSet} can only be evaluated, a \texttt{DiscoverySet} only
 explored, and the module contains no conversion from held-out or discovery
-data to calibration data, nor from a bare panel to a frozen threshold. Two
-theorems tie the links together: \texttt{freezeThreshold\_panel} (the
-frozen panel is exactly the calibration procedure applied to the
-calibration set) and \texttt{verdict\_false\_of\_dInt\_undefined} (the
-screener's mandatory finite-$d_{\rm int}$ rule survives freezing).
+data to calibration data, nor a direct constructor from a bare panel to
+a frozen threshold. Three semantic caveats belong here, not in a footnote.
+(i) Any panel can still be frozen through a trivial calibration (empty
+calibration set plus a constant procedure):
+\texttt{verdict\_freezeThreshold\_const} proves the resulting verdict is
+exactly that panel's verdict, so threshold provenance and quality are not
+guaranteed. (ii) The screener's \texttt{Causet.panelPass} remains public,
+as it must for the screener's other uses; the bare-panel restriction
+applies to the \texttt{Protocol.verdict} entry point, not to judging
+outside the protocol interface. (iii) \texttt{evaluate}, \texttt{explore},
+and \texttt{verdict} are oracles: observing their outputs and then
+choosing a constant calibration procedure is a human information-flow
+channel that this type discipline does not close. A second theorem,
+\texttt{verdict\_false\_of\_dInt\_undefined}, ties the links together:
+the screener's mandatory finite-$d_{\rm int}$ rule survives freezing.
 
 \subsection{Violations that do not compile}
 \label{sec:violations}
@@ -403,16 +432,38 @@ in a separate file importing the module and each failed to compile:
   calibration: the constructor is private;
 \item judging a configuration with a bare panel: \texttt{Panel} where
   \texttt{FrozenThreshold} is expected;
-\item reading the configurations out of a held-out set for relabelling:
-  the field is private.
+\item reading the configurations out of a held-out set for relabelling by
+  projection: no public field exists;
+\item extracting them through a named eliminator
+  (\texttt{HeldOutSet.casesOn}, \texttt{.rec}, \texttt{.noConfusion}):
+  those constants do not exist at the public interface. This sixth test
+  is the regression test for the audit finding that forced the
+  private-implementation-plus-irreducible-alias design.
 \end{enumerate}
-The violations are not forbidden by convention; they are unwritable in the
-public interface. That---layer~1 of Section~1.1, no more---is the precise
-sense in which part of the protocol moved from self-discipline to type
-checking. Editing \texttt{Protocol.lean} itself, or mislabelling data at
-the \texttt{declare*} boundary, remains possible; both are visible,
-auditable acts rather than silent ones, and neither is claimed to be
-prevented.
+Direct violations are thus rejected by the type checker. But the audit
+also found the residual route, and honesty requires stating it in the
+same section: downstream code that explicitly unfolds an alias
+(\texttt{delta HeldOutSet at h}, or transport along
+\texttt{HeldOutSet.eq\_def}) and then applies the \texttt{cases} tactic
+recovers the private ensemble, relabels it as calibration data, and
+freezes a threshold from it. We verified the full chain compiles,
+computes, and that the extraction function depends on no axioms; the same
+route extracts calibration/discovery configurations and the frozen panel.
+Equation lemmas and Lean metaprogramming (environment enumeration) also
+reveal the private implementation names, and \texttt{unsafe}/custom-axiom
+escape hatches exist in downstream code, detectable by
+\texttt{\#print axioms} and by CI greps for \texttt{axiom}/\texttt{unsafe}.
+That---layer~1 of Section~1.1, no more---is the precise sense in which
+part of the protocol moved from self-discipline to type checking: direct
+routing is rejected and extraction requires an explicit, reviewable
+unfolding step, but extraction is not impossible. Editing
+\texttt{Protocol.lean} itself, or mislabelling data at the
+\texttt{declare*} boundary, likewise remains possible; all of these are
+visible, auditable acts rather than silent ones, and none is claimed to
+be prevented. Closing the residual route would require a different
+encoding (for example, exposing only restricted-operation closures) or
+opaque types with axiomatized operations, changing the theorem/axiom
+profile; we report the boundary rather than claim it away.
 
 \subsection{$f_{\rm cont}$ and the zero-event bound: theorem versus application}
 
@@ -459,7 +510,7 @@ experimenter's burden, exactly as it was before formalization.
 The three formalizations share one toolchain (Lean 4.15.0) and one public
 repository. The sampler proof (122 theorems, 2,496 lines, with Mathlib;
 companion paper~2) lives in \texttt{lean-kernel/}; the screener and
-protocol (55 theorems, 1,216 lines, Lean core only; this paper) in
+protocol (56 theorems, 1,298 lines, Lean core only; this paper) in
 \texttt{lean-protocol/}. Continuous integration builds both from a clean
 checkout, greps for \texttt{sorry}/\texttt{admit}/custom axioms, checks
 axiom dependencies of the sampler's main theorems, and runs the exhaustive
@@ -473,7 +524,7 @@ Sections~2--3 can be regenerated by cloning and running them. That
 checkability is the point of the exercise.
 
 For scale: the chain machine-checked at the interface level is protocol
-rules (19 theorems) $\to$ sampler (122, companion) $\to$ screener (36),
+rules (20 theorems) $\to$ sampler (122, companion) $\to$ screener (36),
 with the physical conclusion outside the formalized region. The execution
 study that ran this chain reported, among other things, that fixing the
 four-dimensional ordering fraction does not make four-dimensional structure
@@ -520,19 +571,25 @@ Honesty about the boundary is part of the method, so we list it fully,
 organized by the three layers of Section~1.1.
 \begin{itemize}
 \item \textbf{Layer 1 scope.} The public-interface guarantee covers the
-five violation classes of Section~\ref{sec:violations} and their
-compositions through the public API. It does not cover behaviour inside
-the modules, and \texttt{private} is a module boundary, not a security
-boundary against the module's own author.
+direct violation classes of Section~\ref{sec:violations}: direct typed
+routing, projection, pattern matching, and named eliminators. It does not
+cover explicit unfolding followed by \texttt{cases} (a verified residual
+extraction route), behaviour inside the modules, metaprogramming that
+enumerates private environment names, or \texttt{unsafe}/custom-axiom
+escape hatches in downstream code. \texttt{private} plus
+\texttt{irreducible} is a module boundary and a misuse barrier, not a
+security boundary against a determined downstream author or the module's
+own author.
 \item \textbf{Labelling honesty (layer 2).} The \texttt{declare*}
 functions are a trusted boundary: labelling held-out data as calibration
 data is not preventable by any type system. The guarantee is that
 \emph{after} labelling, downstream code cannot route held-out or discovery
-data into threshold construction.
+data into threshold construction by direct typed application; deliberate
+extraction via explicit unfolding remains possible, as disclosed above.
 \item \textbf{Disjointness and independence (layer 3).} That the
 calibration, discovery, and held-out sets are genuinely disjoint, and that
 MCMC blocks are approximately independent, are experimental-design facts.
-The type system enforces data flow after labelling; it cannot verify the
+The type system enforces direct data-flow typing after labelling; it cannot verify the
 world.
 \item \textbf{Calibration quality and scan pre-registration (layer 3).}
 That the frozen thresholds are \emph{good} thresholds, that the
@@ -542,7 +599,7 @@ formalization constrains inputs, not judgement.
 \item \textbf{External numerical certificates.} As detailed in
 Section~\ref{sec:certificates}: $mm_f$ antitonicity and the two threshold
 values are external; the window test is an inner/outer bracket of width
-$<10^{-9}$.
+$\le10^{-9}$.
 \item \textbf{Weights.} $f_{\rm cont}$ is defined on integer-weighted finite
 ensembles; how weights are extracted from MCMC output is not formalized,
 and no item-by-item agreement with the Python weighting is claimed.
@@ -558,15 +615,16 @@ formalized region, as they were for the sampler proof.
 \section{Discussion}
 
 Is this worth doing for a small field? The costs were modest: the screener
-and protocol formalizations are 1,216 lines of core Lean, written after the
+and protocol formalizations are 1,298 lines of core Lean, written after the
 numerical work, and they immediately returned one real bug and permanent
 regression tests (the 78-configuration suite and the exhaustive small-$N$
 check) that run against the definitions themselves. The benefit is not
 that the physics becomes more likely true---it does not---but that a whole
-class of methodological failure becomes impossible to commit quietly
-through the public interface. In a search where the temptation is
-precisely to tune until four dimensions appear, ``the violation does not
-compile'' is a stronger guarantee than ``the author promises not to'',
+class of methodological failure becomes impossible to commit by direct
+typed application, and deliberate extraction must take an explicit,
+reviewable unfolding step. In a search where the temptation is
+precisely to tune until four dimensions appear, ``the direct violation does not compile'' is a stronger guarantee than
+``the author promises not to'',
 provided one remembers exactly which violations, and at which boundary.
 We are not aware of a comparable end-to-end formalization of a research
 protocol---rules, sampler, and screener---in quantum gravity. The
@@ -575,9 +633,14 @@ enforcing data-flow discipline are standard in software verification,
 from security-type systems with noninterference guarantees
 \cite{volpano1996} to the language-based information-flow literature
 \cite{sabelfeld2003}; here dependent types play that role for data roles
-in a physics protocol, and their combination around a complete inference
-chain appears new. That claim is made cautiously and is not load-bearing:
-the artifact stands whether or not it is first.
+in a physics protocol. To be precise about the novelty claim: we do not
+propose a new type system or new information-flow theory. The contribution
+is the application of these established formal-methods ideas to a concrete
+causal-set quantum-gravity research protocol, yielding a compilable,
+reproducible verification artifact that caught a real definitional error
+in the numerical implementation; the combination around a complete
+inference chain appears new, but that claim is made cautiously and is not
+load-bearing: the artifact stands whether or not it is first.
 
 Natural extensions, in order of expected value: prove $mm_f$ antitonicity
 and the threshold brackets inside Lean using Mathlib, closing the screener
@@ -591,16 +654,17 @@ Section~\ref{sec:limits}; they move it.
 
 A target-blind protocol is a promise a researcher makes to themselves. We
 have shown which part of that promise a compiler can keep: the data-role
-separation and threshold-freezing interface are enforced at the public
-module boundary by Lean's type system; the screener's mandatory-finiteness
+separation and threshold-freezing interface are enforced against direct
+typed routing at the public module boundary by Lean's type system; the screener's mandatory-finiteness
 rule, the surviving-fraction bookkeeping, and the zero-event bound (under
 its independence hypothesis) are theorems; and these join the previously
 proved sampler to make the chain machine-checked at every interface except
 the physics, the honesty of the initial labelling, and the soundness of
 the calibration judgement. Formalization caught a bug that testing
 missed, agreement with the reference implementation is exhaustive at
-$N\le7$ and sampled at production sizes, and five canonical violations
-fail to compile. The protocol's data-flow discipline is code; the code is
+$N\le7$ and sampled at production sizes, and five canonical direct violations
+fail to compile, while a residual explicit-unfolding extraction route
+was found by adversarial audit and is disclosed rather than claimed away. The protocol's data-flow discipline is code; the code is
 public; the checks are green. The rest remains, as it should, the
 researcher's responsibility---now with the boundary between the two
 drawn exactly.

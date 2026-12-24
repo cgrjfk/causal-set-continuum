@@ -7,14 +7,20 @@ Formalizes the first ring of the screening protocol — the part that, until
 now, was only a convention in the Python scripts:
 
 * **Role separation by type.**  Calibration / discovery / held-out data are
-  three different types (`CalibrationSet`, `DiscoverySet`, `HeldOutSet`).
+  three different opaque types (`CalibrationSet`, `DiscoverySet`,
+  `HeldOutSet`: private implementation structures behind irreducible
+  aliases — see the role-separation section for why plain private
+  structures were not enough).
   A `FrozenThreshold` can only be produced by `freezeThreshold`, whose
   input type is `CalibrationSet`; the panel verdict function accepts only
   `FrozenThreshold`, not a raw `Screener.Causet.Panel`.  There is no
   function in this module converting a held-out (or discovery) set into a
-  calibration set or into a threshold, so "tune the thresholds on the
-  held-out set" does not typecheck (see the commented-out violations at
-  the end of the dataset section).
+  calibration set or into a threshold, and no eliminator/projection at
+  the public interface extracts their contents for relabelling, so
+  "tune the thresholds on the held-out set" does not typecheck as a
+  data-flow (see the commented-out violations at the end of the
+  dataset section; threshold *provenance* via a trivial constant
+  calibration procedure is explicitly not guaranteed).
 * **`f_cont`.**  The weight fraction of a finite weighted ensemble that
   passes the panel, as an exact rational (numerator/denominator pair,
   compared by cross-multiplication — Lean core 4.15 has no `Rat`/`Real`,
@@ -156,36 +162,78 @@ example :
 
 /-! ## Role separation: calibration / discovery / held-out
 
-The three dataset types are distinct structures with private
-constructors and private fields.  Raw data enters through the explicit
-`declare*` labelling functions (the trusted boundary); after that, the
-only operations are the ones below.  In particular:
+The three dataset types and `FrozenThreshold` are **opaque at the
+public interface**: each is a public type alias for a `private`
+implementation structure, and the alias is marked `irreducible` at the
+end of this section.  This design is the result of an adversarial API
+audit (see README.md): with plain structures having private
+constructors/fields, Lean still generates public eliminators
+(`HeldOutSet.casesOn`, `.rec`, …), and downstream code could use them
+to read the held-out ensemble back out, relabel it as calibration
+data, and freeze thresholds from it — a complete violation chain that
+compiled.  `private` hides names; it does not hide eliminators.
+With a private implementation type behind an irreducible alias, the
+eliminator names do not exist at the public interface at all.
+
+Raw data enters through the explicit `declare*` labelling functions
+(the trusted boundary); after that, the only operations are the ones
+below.  In particular:
 
 * `freezeThreshold` accepts only `CalibrationSet`;
-* `verdict` accepts only `FrozenThreshold` (not a raw `Panel`);
+* `verdict` accepts only `FrozenThreshold` (not a raw `Panel`) —
+  note this constrains the `verdict` entry point; the screener's own
+  `Causet.panelPass` remains public, as it must for the screener's
+  other uses, so judging with a raw panel is possible *outside* the
+  protocol interface and is not claimed otherwise;
 * `HeldOutSet` can only be *evaluated* against a frozen threshold;
 * no conversion `HeldOutSet → CalibrationSet`,
-  `DiscoverySet → CalibrationSet`, or `Panel → FrozenThreshold`
-  is provided anywhere in this module. -/
+  `DiscoverySet → CalibrationSet`, or direct `Panel → FrozenThreshold`
+  constructor is provided.  Two semantic caveats, stated plainly:
+  (i) any panel can still be frozen via a trivial calibration
+  (empty calibration set + constant procedure) — the guarantee is
+  about data-flow typing, not about threshold provenance or quality;
+  (ii) `evaluate`/`explore`/`verdict` are oracles: observing their
+  outputs and then choosing a constant calibration procedure is a
+  human information-flow channel that no type system here closes.
+  Both belong to the empirical-integrity layer, not the interface
+  guarantee. -/
+
+/-- Implementation of `CalibrationSet` (private: not nameable outside
+    this module, so its constructor, field and eliminators are all
+    unavailable downstream). -/
+private structure CalibrationImpl where
+  configs : List Causet
 
 /-- Data used to fix the panel thresholds (e.g. sprinklings).
-    The constructor and field are private to this module. -/
-structure CalibrationSet where
-  private mk ::
-  private configs : List Causet
+    Opaque alias; marked `irreducible` below. -/
+def CalibrationSet : Type := CalibrationImpl
+
+/-- Implementation of `DiscoverySet`. -/
+private structure DiscoveryImpl where
+  configs : List Causet
 
 /-- Data used for exploration (choosing directions, sanity checks).
     Cannot be used to freeze thresholds. -/
-structure DiscoverySet where
-  private mk ::
-  private configs : List Causet
+def DiscoverySet : Type := DiscoveryImpl
+
+/-- Implementation of `HeldOutSet`. -/
+private structure HeldOutImpl where
+  ensemble : List (Causet × Nat)
 
 /-- Data reserved for final validation: a weighted ensemble
     (the balanced ensemble whose passing weight fraction is `f_cont`).
     Can only be evaluated against an already-frozen threshold. -/
-structure HeldOutSet where
-  private mk ::
-  private ensemble : List (Causet × Nat)
+def HeldOutSet : Type := HeldOutImpl
+
+/-- Implementation of `FrozenThreshold`. -/
+private structure FrozenImpl where
+  panel : Causet.Panel
+
+/-- Panel thresholds after calibration: frozen.  Outside this module
+    the only source is `freezeThreshold` applied to a
+    `CalibrationSet` (modulo the trivial-calibration caveat above:
+    the *type* of the input is constrained, not the procedure). -/
+def FrozenThreshold : Type := FrozenImpl
 
 /-- Trusted boundary: label raw configurations as calibration data. -/
 def declareCalibration (configs : List Causet) : CalibrationSet :=
@@ -199,34 +247,31 @@ def declareDiscovery (configs : List Causet) : DiscoverySet :=
 def declareHeldOut (ensemble : List (Causet × Nat)) : HeldOutSet :=
   ⟨ensemble⟩
 
-/-- Panel thresholds after calibration: frozen.  The constructor is
-    private; the only way to obtain one (outside this module) is
-    `freezeThreshold` applied to a `CalibrationSet`. -/
-structure FrozenThreshold where
-  private mk ::
-  private panel : Causet.Panel
-
 /-- **Freeze thresholds from calibration data only.**
     `calibrate` is the calibration procedure (e.g. read off height /
     link-fraction windows from sprinklings); the protocol constrains
     its *input type*, not the procedure itself.  A constant procedure
-    is allowed — what is ruled out is feeding it held-out data. -/
+    is allowed — what is ruled out is feeding it held-out data
+    *as data* (directly, or extracted through an eliminator). -/
 def freezeThreshold (cal : CalibrationSet)
     (calibrate : List Causet → Causet.Panel) : FrozenThreshold :=
   ⟨calibrate cal.configs⟩
 
-/-- The frozen panel is exactly what the calibration procedure produced
-    from the calibration set — nothing else enters. -/
-theorem freezeThreshold_panel (cal : CalibrationSet)
-    (calibrate : List Causet → Causet.Panel) :
-    (freezeThreshold cal calibrate).panel = calibrate cal.configs :=
-  rfl
-
 /-- Panel verdict under a frozen threshold.  Note the argument type:
-    a raw `Causet.Panel` (e.g. hand-tuned after seeing held-out data)
-    cannot be passed here. -/
+    a raw `Causet.Panel` cannot be passed to *this* entry point.
+    (`Causet.panelPass` itself remains public in `Screener.lean`.) -/
 def verdict (t : FrozenThreshold) (c : Causet) : Bool :=
   Causet.panelPass c t.panel
+
+/-- A constant calibration procedure freezes exactly that panel:
+    the verdict under the frozen threshold is the panel verdict.
+    (This theorem also documents the trivial-calibration caveat:
+    provenance of the panel is *not* part of the guarantee.) -/
+theorem verdict_freezeThreshold_const (cal : CalibrationSet)
+    (p : Causet.Panel) (c : Causet) :
+    verdict (freezeThreshold cal (fun _ => p)) c
+      = Causet.panelPass c p :=
+  rfl
 
 /-- The mandatory-finite-`d_int` rule (ring 3) survives freezing:
     undefined `d_int` rejects under any frozen threshold. -/
@@ -235,20 +280,28 @@ theorem verdict_false_of_dInt_undefined (t : FrozenThreshold) (c : Causet)
   Causet.panelPass_false_of_dInt_undefined c t.panel h
 
 /-- Explore discovery data under a frozen threshold: per-configuration
-    verdicts.  Exploration cannot feed back into the threshold —
-    its output type (`List Bool`) has no path to `FrozenThreshold`. -/
+    verdicts.  Exploration output (`List Bool`) has no typed path back
+    to `FrozenThreshold`; using it to *choose* a later constant
+    calibration procedure is the oracle channel noted above. -/
 def explore (dis : DiscoverySet) (t : FrozenThreshold) : List Bool :=
   dis.configs.map (verdict t)
 
+/-- Total weight of a held-out ensemble.  This aggregate is the one
+    quantity exposed about a `HeldOutSet`, so that the positivity
+    hypothesis of `evaluate` can be stated at the public interface
+    without naming the private ensemble. -/
+def heldOutWeight (held : HeldOutSet) : Nat :=
+  totalWeight held.ensemble
+
 /-- Evaluate the held-out ensemble: its `f_cont` under the frozen
-    threshold.  This is the only thing a `HeldOutSet` can be used for. -/
+    threshold.  This is the only operation on a `HeldOutSet`. -/
 def evaluate (held : HeldOutSet) (t : FrozenThreshold)
-    (h : 0 < totalWeight held.ensemble) : Frac :=
+    (h : 0 < heldOutWeight held) : Frac :=
   fCont held.ensemble (verdict t) h
 
 /-- Held-out `f_cont` is a genuine fraction: `0 ≤ f_cont ≤ 1`. -/
 theorem evaluate_mem (held : HeldOutSet) (t : FrozenThreshold)
-    (h : 0 < totalWeight held.ensemble) :
+    (h : 0 < heldOutWeight held) :
     Frac.zero ≤ evaluate held t h ∧ evaluate held t h ≤ Frac.one :=
   ⟨zero_le_fCont _ _ _, fCont_le_one _ _ _⟩
 
@@ -282,20 +335,31 @@ def exampleThreshold : FrozenThreshold :=
 def exampleHeldOut : HeldOutSet :=
   declareHeldOut [(⟨3, fun i j => i < j⟩, 2), (⟨3, fun _ _ => false⟩, 3)]
 
+/-- The example held-out ensemble has positive total weight
+    (proved inside the module, where the ensemble is visible;
+    downstream code uses this lemma instead of `decide` on the
+    private ensemble). -/
+theorem exampleHeldOut_weight_pos : 0 < heldOutWeight exampleHeldOut := by
+  decide
+
 -- Runs: both toy configurations are too small for `d_int` to be defined,
 -- so the panel rejects both and held-out `f_cont = 0/5`.
-#eval (evaluate exampleHeldOut exampleThreshold (by decide)).num  -- 0
-#eval (evaluate exampleHeldOut exampleThreshold (by decide)).den  -- 5
+#eval (evaluate exampleHeldOut exampleThreshold
+  exampleHeldOut_weight_pos).num  -- 0
+#eval (evaluate exampleHeldOut exampleThreshold
+  exampleHeldOut_weight_pos).den  -- 5
 #eval verdict exampleThreshold ⟨3, fun i j => i < j⟩              -- false
 
-example : (evaluate exampleHeldOut exampleThreshold (by decide)).num = 0 := by
+example :
+    (evaluate exampleHeldOut exampleThreshold
+      exampleHeldOut_weight_pos).num = 0 := by
   decide
 
 /-! ### Violations that do not compile
 
 The following are commented out because they are type errors — that is
 the point.  (Verified by compiling them in a separate file importing
-this module; error messages quoted in README.md.)
+this module; see the adversarial audit in README.md / api-audit.md.)
 
 ```lean
 -- (1) Tune thresholds on the held-out set:
@@ -309,28 +373,46 @@ def cheat2 (dis : DiscoverySet) : FrozenThreshold :=
   freezeThreshold dis exampleCalibrate
 -- error: type mismatch — `DiscoverySet` vs `CalibrationSet`.
 
--- (3) Bypass calibration with a hand-made panel:
+-- (3) Bypass calibration with a hand-made panel (direct construction):
 def cheat3 (p : Causet.Panel) : FrozenThreshold := ⟨p⟩
--- error: `FrozenThreshold.mk` is private to module `Protocol`;
---        there is no public constructor from a raw panel.
+-- error: no public constructor.  (Freezing `p` via a constant
+--        calibration procedure *is* possible — see the caveat in
+--        the section header; provenance is not guaranteed.)
 
--- (4) Judge with a raw (unfrozen) panel:
+-- (4) Judge with a raw (unfrozen) panel through the protocol entry:
 def cheat4 (p : Causet.Panel) (c : Causet) : Bool := verdict p c
--- error: type mismatch — `verdict` expects `FrozenThreshold`,
---        not `Causet.Panel`.
+-- error: type mismatch — `verdict` expects `FrozenThreshold`.
+--        (`Causet.panelPass c p` itself is public screener API.)
 
 -- (5) Read the held-out configurations back out to relabel them:
 def cheat5 (held : HeldOutSet) : CalibrationSet :=
   declareCalibration (held.ensemble.map Prod.fst)
--- error: `HeldOutSet.ensemble` is private to module `Protocol`.
+-- error: no field `ensemble` at the public interface.
+
+-- (6) Extract via the structure eliminator (the audit finding that
+--     forced this design; with plain private structures this
+--     compiled and completed the violation chain):
+def cheat6 (held : HeldOutSet) : List (Causet × Nat) :=
+  HeldOutSet.casesOn held (fun e => e)
+-- error: `HeldOutSet.casesOn` does not exist — `HeldOutSet` is an
+--        irreducible alias for a private implementation type.
 ```
 
-Caveat, stated plainly: `private` in Lean is module-scoped, so code
-*inside* this file could still cheat, and whoever labels raw data with
-`declare*` must label it honestly.  What the types guarantee is that
-downstream code using this module's public interface cannot route
-held-out or discovery data into threshold construction — the violation
-is unwritable, not merely discouraged. -/
+Caveats, stated plainly: code *inside* this file is trusted, and
+whoever labels raw data with `declare*` must label it honestly.
+Downstream, the guarantee is exactly this: direct typed routing of
+held-out/discovery data into threshold construction is rejected, and
+the eliminator/projection routes that would extract the data for
+relabelling do not exist at the public interface.  It is not a
+guarantee about threshold provenance (trivial calibration), about
+human use of oracle outputs, or about `unsafe`/axiom escape hatches
+in downstream code (the latter are detectable: `#print axioms` and
+CI greps for `axiom`/`unsafe`). -/
+
+-- Seal the four opaque types: from here on (including downstream
+-- modules) the aliases do not unfold during elaboration.
+attribute [irreducible] CalibrationSet DiscoverySet HeldOutSet
+  FrozenThreshold
 
 /-! ## Zero-event bound: `P_pass ≤ 3/B` with no `exp`
 
