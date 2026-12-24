@@ -10,8 +10,6 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{hyperref}
-\usepackage{xcolor}
-\newcommand{\todo}[1]{\textcolor{red}{[TODO-verify: #1]}}
 
 \title{Screening Dynamics for a Manifold Phase in Causal Sets:\\ A Negative Result}
 \author{Guorui Chen\\ \small Independent Researcher}
@@ -43,9 +41,10 @@ configurations do not even form a metastable branch. (3) In the conditional
 ensemble with $f$ pinned to the 4D sprinkling value $\approx0.09$, the typical
 configuration is still a height-$\approx2$ bipartite KR structure (at
 $N=128$: link fraction $1.000$ vs.\ calibration $0.651$, interval dimension
-undefined, strict pass $0/9600$ snapshots; a block-count analysis gives a
-conservative 95\% upper bound $P_{\rm pass}\lesssim6\times10^{-3}$, with an
-observable-ESS approximation of $\approx8\times10^{-4}$),
+undefined, strict pass $0/9600$ snapshots; a block-count analysis gives
+conservative 95\% upper bounds $P_{\rm pass}\lesssim1.3\times10^{-2}$ at
+each of $N=64$ and $N=128$ separately, with an observable-ESS
+approximation of $\approx8\times10^{-4}$),
 drifting away from four-dimensionality between $N=64$ and $128$; even
 sprinkling initializations collapse back to KR within $\sim$60--140 sweeps.
 Fixing the four-dimensional ordering fraction does not imply
@@ -80,7 +79,8 @@ and Lorentzian quantum summation.
 Causal set theory posits that spacetime is fundamentally a locally finite
 partial order. The central open problem for its dynamics is the entropy
 problem: in the unrestricted ensemble, non-manifoldlike configurations ---
-above all Kleitman--Rothschild (KR) type layered orders --- vastly outnumber
+above all Kleitman--Rothschild (KR) type layered orders
+\cite{kleitman-rothschild} --- vastly outnumber
 manifoldlike ones, so a dynamics must actively suppress them if a
 four-dimensional spacetime is to emerge as typical rather than as a rare,
 hand-picked configuration.
@@ -114,7 +114,8 @@ fraction
   manifoldlikeness screen}\,]
 \end{equation}
 remaining $O(1)$ as $N$ grows and the parameter region not shrinking to a
-fine-tuned point. The BDG action is one point in this space
+fine-tuned point. The BDG action \cite{benincasa-dowker,dowker-glaser} is
+one point in this space
 (BDG2 $=(-2,4,-2,0)$, BDG4 $=(-1,9,-16,8)$, up to an irrelevant constant).
 Screening individual configurations would be trivial and explanatorily weak
 --- conditioning on a rare set does not explain why dynamics would produce
@@ -190,7 +191,8 @@ diagnostics cannot exclude an undiscovered basin we say so explicitly.
 \subsection{Screener, calibration, and equilibration}
 
 The observable panel comprises the ordering fraction $f$, Myrheim--Meyer
-dimension $d_{\rm MM}$, interval dimension $d_{\rm int}$ (inversion of the
+dimension $d_{\rm MM}$ \cite{myrheim,meyer}, interval dimension
+$d_{\rm int}$ (inversion of the
 mean ordering fraction inside large intervals), height, Mirsky-rank width
 fraction, link fraction, and a nonlocality diagnostic. The panel score is the
 standardized RMS $z$-distance from calibration means. The strict pass
@@ -430,13 +432,18 @@ bound to the indicator itself: splitting each label chain's 5000-sweep
 production into blocks of length $L$ and assuming blocks are approximately
 independent ($L\gg\tau$) with pass events counted at block level, zero
 passing blocks out of $B$ bounds $P_{\rm pass}\le3/B$ at 95\% one-sided
-confidence under that assumption. This gives $3.1\times10^{-3}$ at
-$L=250$ sweeps ($B=960$), $6.3\times10^{-3}$ at $L=500$ ($B=480$;
-$L/\tau\approx7$--$13$ at $N=128$), and $1.3\times10^{-2}$ at $L=1000$
-($B=240$), pooling sizes and windows under a common-$P_{\rm pass}$
-assumption ($1.3\times10^{-2}$ per size at $L=500$). We therefore quote
-$P_{\rm pass}\lesssim6\times10^{-3}$ as the defensible bound for claims
-(A)/(B) above and $\approx8\times10^{-4}$ only as the observable-ESS
+confidence under that assumption. Reported per size at $L=500$ sweeps
+($L/\tau\approx7$--$13$ at $N=128$), this gives
+$P_{\rm pass}\lesssim1.3\times10^{-2}$ at $N=64$ and
+$P_{\rm pass}\lesssim1.3\times10^{-2}$ at $N=128$ separately; these are
+the defensible bounds for claims (A)/(B) above, since the two sizes are
+different distributions and need not share a pass probability. Pooling
+sizes and windows under an additional common-$P_{\rm pass}$ assumption
+gives $3.1\times10^{-3}$ at $L=250$ sweeps ($B=960$),
+$6.3\times10^{-3}$ at $L=500$ ($B=480$), and $1.3\times10^{-2}$ at
+$L=1000$ ($B=240$); we quote the pooled $6\times10^{-3}$ only as a
+pooled estimate under that assumption, not as a bound holding at each
+size, and $\approx8\times10^{-4}$ only as the observable-ESS
 approximation. The within-basin ESS is large because mixing inside the KR
 basin is fast; neither bound measures basin-hopping, which is exactly the
 unobserved process.
@@ -486,8 +493,10 @@ $f(d)=\Gamma(d+1)\Gamma(d/2)/(2\Gamma(3d/2))$); $d_{\rm int}$ (same inversion
 applied to aggregated ordering fractions inside intervals with
 $\ge\max(4,N/16)$ interior elements; undefined if no such intervals);
 midpoint dimension $d_{\rm mid}=-\log_2 r$ from the largest interval's
-midpoint ratio $r$; height (single-sample feature; height \emph{scaling}
+midpoint ratio $r$ \cite{sorkin-notes,reid}; height (single-sample
+feature; height \emph{scaling}
 $\langle h\rangle\sim N^{1/d}$ as an estimator); naive spectral dimension
+\cite{ambjorn-jurkiewicz-loll}
 $d_s(t)=-2\,d\ln P(t)/d\ln t$ from lazy random walks on the undirected link
 graph (computed exactly from the normalized adjacency spectrum), summarized
 by plateau median ($t\in[4,40]$) and peak $d_s^{\rm peak}$ ($t\in[2,40]$);
@@ -680,8 +689,9 @@ Comparison with dimensionally restricted ensembles is instructive.
 Cunningham and Surya \cite{cunningham-surya} find, in $d=2$/$d=3$ restricted
 sample spaces, a transition between an action-dominated layered phase and an
 entropy-dominated phase that is manifoldlike \emph{within the restricted
-space} (abstract-level conclusions; we have not verified every detail of the
-full text \todo{check full-text details before submission}). The similarity
+space} (conclusions as stated by the authors; sample spaces generated by
+causal embeddings into flat-background latticisations with spatial topology
+$S^1$ in $d=2$ and $T^2$ in $d=3$). The similarity
 is the entropy$\leftrightarrow$layered first-order competition; the key
 difference is that here the entropy phase is KR/non-manifoldlike
 ($d_{\rm int}$ undefined, height $2$--$4$). The reason is counting, not
@@ -836,13 +846,44 @@ history; they are regenerable from the released scripts with the recorded
 parameters and seeds, and the summary tables suffice to reproduce every
 headline number quoted here.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
+\bibitem{kleitman-rothschild}
+  D.~J. Kleitman and B.~L. Rothschild, ``Asymptotic enumeration of partial
+  orders on a finite set,'' \emph{Trans.\ Amer.\ Math.\ Soc.} \textbf{205},
+  205--220 (1975). doi:10.1090/S0002-9947-1975-0369090-9.
+\bibitem{benincasa-dowker}
+  D.~M.~T. Benincasa and F.~Dowker, ``The scalar curvature of a causal
+  set,'' \emph{Phys.\ Rev.\ Lett.} \textbf{104}, 181301 (2010).
+  arXiv:1001.2725.
+\bibitem{dowker-glaser}
+  F.~Dowker and L.~Glaser, ``Causal set d'Alembertians for various
+  dimensions,'' \emph{Class.\ Quantum Grav.} \textbf{30}, 195016 (2013).
+  arXiv:1305.2588.
+\bibitem{myrheim}
+  J.~Myrheim, ``Statistical geometry,'' CERN preprint TH-2538 (1978).
+\bibitem{meyer}
+  D.~A. Meyer, ``Spherical containment and the Minkowski dimension of
+  partial orders,'' \emph{Order} \textbf{10}, 227--237 (1993); \emph{The
+  Dimension of Causal Sets}, Ph.D.\ thesis, Massachusetts Institute of
+  Technology.
+\bibitem{sorkin-notes}
+  R.~D. Sorkin, ``Causal sets: discrete gravity (notes for the Valdivia
+  summer school),'' in \emph{Lectures on Quantum Gravity}, edited by
+  A.~Gomberoff and D.~Marolf (Springer, New York, 2005), pp.\ 305--327.
+  arXiv:gr-qc/0309009.
+\bibitem{reid}
+  D.~D. Reid, ``Manifold dimension of a causal set: tests in conformally
+  flat spacetimes,'' \emph{Phys.\ Rev.\ D} \textbf{67}, 024034 (2003).
+  arXiv:gr-qc/0207103.
+\bibitem{ambjorn-jurkiewicz-loll}
+  J.~Ambj\o rn, J.~Jurkiewicz, and R.~Loll, ``Spectral dimension of the
+  universe,'' \emph{Phys.\ Rev.\ Lett.} \textbf{95}, 171301 (2005).
+  arXiv:hep-th/0505113.
 \bibitem{cunningham-surya}
-  W.~Cunningham and S.~Surya,
-  ``Dimensionally Restricted Causal Set Quantum Gravity: Examples in Two and
-  Three Dimensions,''
-  arXiv:1908.11647; \emph{Class.\ Quantum Grav.} \textbf{37}, 054002 (2020).
-  \todo{verify bibliographic details against the published version}
+  W.~J. Cunningham and S.~Surya, ``Dimensionally restricted causal set
+  quantum gravity: examples in two and three dimensions,''
+  \emph{Class.\ Quantum Grav.} \textbf{37}, 054002 (2020).
+  arXiv:1908.11647. doi:10.1088/1361-6382/ab60b7.
 \bibitem{companion-main}
   G.~Chen, ``Target-Blind Continuum Emergence in Causal Set Quantum
   Gravity,'' manuscript EPJP-D-26-09505, under review at \emph{EPJ Plus}
@@ -851,10 +892,6 @@ headline number quoted here.
   G.~Chen, ``Proving the Sampler Correct: Machine-Checked Detailed Balance
   for a Causal-Set Markov Chain Monte Carlo Kernel in Lean 4,'' companion
   manuscript (2026), not yet submitted.
-% TODO-verify: add primary references for BDG action, Kleitman--Rothschild,
-% Myrheim--Meyer dimension, midpoint scaling, and spectral dimension in CDT
-% from source reports / literature check before any submission. None are
-% cited numerically above beyond what the source reports state.
 \end{thebibliography}
 
 \end{document}

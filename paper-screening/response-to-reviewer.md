@@ -153,3 +153,35 @@ drafting and to be made public at submission; raw ~375 MB snapshots are
 regenerable from scripts/parameters and not in git history. The availability
 paragraph is updated and its TODO removed (reference TODO-verify items
 remain). The BDG section is retitled "metastable-branch atlas" throughout.
+
+## Round 3
+
+### 1. Per-size pass-rate bounds
+Agreed: N=64 and N=128 are different distributions and need not share a
+pass probability. The abstract and §3.4 now quote the block-count bound
+per size (P_pass ≲ 1.3×10⁻² at each of N=64 and N=128 separately,
+L=500 sweeps) as the defensible bound; the pooled 6×10⁻³ is retained
+only as a pooled estimate under an explicit common-P_pass assumption,
+not as a bound holding at each size.
+
+### 2. Global equilibrium at N=128
+Acknowledged as the main scientific limitation, not fixable by wording:
+detailed balance, small-N connectivity, and within-basin diagnostics do
+not prove global ergodicity or bound a hidden basin's weight. Claims
+(A)/(B)/(C) grading retained; (C) not established. No further parameter
+scanning added; a cross-basin method is future work.
+
+### 3. References and data
+All TODO-verify items resolved against publisher/arXiv records:
+Cunningham & Surya, Class. Quantum Grav. 37, 054002 (2020),
+arXiv:1908.11647, doi:10.1088/1361-6382/ab60b7 (sample-space description
+now stated explicitly). Primary references added and cited in text:
+Kleitman–Rothschild (Trans. AMS 205, 205–220, 1975); Benincasa–Dowker
+(PRL 104, 181301, 2010) and Dowker–Glaser (CQG 30, 195016, 2013) for
+BDG; Myrheim (CERN TH-2538, 1978) and Meyer (Order 10, 227–237, 1993)
+for Myrheim–Meyer; Sorkin (Lectures on Quantum Gravity, Springer 2005,
+pp. 305–327; gr-qc/0309009) and Reid (PRD 67, 024034, 2003) for
+midpoint scaling; Ambjørn–Jurkiewicz–Loll (PRL 95, 171301, 2005) for
+spectral dimension. Data repository remains private during drafting and
+will be made public at submission; raw ~375 MB snapshots regenerable
+from released scripts/parameters.
