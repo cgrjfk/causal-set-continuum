@@ -123,3 +123,8 @@ jobs:
           lean --version
           lean -o Screener.olean Screener.lean
           LEAN_PATH=. lean Protocol.lean
+      - name: Exhaustive N<=7 Lean/Python agreement check
+        working-directory: lean-protocol
+        run: |
+          python3 -m pip install --quiet numpy
+          python3 exhaustive_check.py
