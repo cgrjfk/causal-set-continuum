@@ -75,14 +75,31 @@ R, _ = sprinkling(4, 256, rng)
 perm = rng.permutation(256)
 p1, p2 = panel(R), panel(R[np.ix_(perm, perm)])
 keys = ["ordering_fraction", "d_mm", "d_interval", "height", "width_rank",
-        "heterogeneity", "nonlocal_C", "action_bdg2", "m1"]
+        "heterogeneity", "nonlocal_C", "action_bdg2", "action_bdg2_density",
+        "action_bdg4", "action_bdg4_density", "m1"]
 def _eq(a, b):
     return (np.isnan(a) and np.isnan(b)) or abs(a - b) < 1e-9
 check("panel relabeling invariant",
       all(_eq(p1[k], p2[k]) for k in keys),
       {k: (p1[k], p2[k]) for k in keys if abs(p1[k] - p2[k]) >= 1e-9})
 
-# --- Brute-force detailed balance of MCMC kernel, all natural posets N=4 ---
+# --- Brute-force detailed balance, all natural posets N=4 ---
+# Three kernels, each mirroring the *production* acceptance formula of the
+# C code it names (not an idealized Hastings ratio):
+#   orig    = code/mcmc.c (WITHDRAWN closure-add kernel): add closure of a
+#             uniform incomparable pair, log_acc = beta*dS + log(n_incomp)
+#             - log(n_links'); remove a uniform cover, log_acc = beta*dS
+#             + log(n_links) - log(n_incomp').  This does NOT satisfy
+#             detailed balance; it is the negative control below and must
+#             show a clearly nonzero DB residual.  (An earlier version of
+#             this test silently used exact reverse-proposal ratios, which
+#             turns orig into the reject variant and falsely passed.)
+#   reject  = fix-run/code/fix.c --mode reject: same proposals/formulas as
+#             orig, but closure adds creating >=2 relations are rejected.
+#   addable = fix-run/code/fix.c --mode addable (corrected production
+#             kernel): add a uniform addable pair (single relation),
+#             log_acc = beta*dS + log(n_addable) - log(n_links'); remove
+#             log_acc = beta*dS + log(n_links) - log(n_addable').
 def all_natural_posets(N):
     pairs = [(i, j) for i in range(N) for j in range(i + 1, N)]
     states = []
@@ -90,68 +107,104 @@ def all_natural_posets(N):
         R = np.zeros((N, N), dtype=bool)
         for b, (i, j) in zip(bits, pairs):
             R[i, j] = bool(b)
-        # transitive?
         Rf = R.astype(int)
         if np.all((Rf @ Rf > 0) <= R):
             states.append(R)
     return states
 
-def links_and_incomp(R):
+def pair_lists(R):
+    """(links, incomparable, addable) pair lists, as in fix.c compute()."""
     N = R.shape[0]
     M, rel = interval_counts(R)
-    links = [(i, j) for i in range(N) for j in range(i + 1, N)
-             if rel[i, j] and M[i, j] == 0]
-    incomp = [(i, j) for i in range(N) for j in range(i + 1, N) if not rel[i, j]]
-    return links, incomp
+    links, incomp, addable = [], [], []
+    for i in range(N):
+        for j in range(i + 1, N):
+            if rel[i, j]:
+                if M[i, j] == 0:
+                    links.append((i, j))
+            else:
+                incomp.append((i, j))
+                # past(i) subset past(j) and future(j) subset future(i)
+                if not np.any(R[:, i] & ~R[:, j]) and \
+                        not np.any(R[j, :] & ~R[i, :]):
+                    addable.append((i, j))
+    return links, incomp, addable
 
-def transitions(R):
-    """Yield (R_new, q_forward) for add/remove-cover kernel, type prob 1/2."""
-    links, incomp = links_and_incomp(R)
+def closure_add(R, i, j):
     N = R.shape[0]
-    if incomp:
-        for (i, j) in incomp:
-            Rn = R.copy()
-            A = [a for a in range(N) if a == i or R[a, i]]
-            B = [b for b in range(N) if b == j or R[j, b]]
-            for a in A:
-                for b in B:
-                    Rn[a, b] = True
-            yield Rn, 0.5 / len(incomp)
-    if links:
+    Rn = R.copy()
+    A = [a for a in range(N) if a == i or R[a, i]]
+    B = [b for b in range(N) if b == j or R[j, b]]
+    for a in A:
+        for b in B:
+            Rn[a, b] = True
+    return Rn
+
+def transition_matrix(states, index, mode, beta):
+    """P for one kernel, acceptance exactly as in the named C code."""
+    if mode not in ("orig", "reject", "addable"):
+        raise ValueError(mode)
+    P = np.zeros((len(states), len(states)))
+    for a, R in enumerate(states):
+        Sa = action_bdg(R, 2)[0]
+        links, incomp, addable = pair_lists(R)
+        row = 0.0
+        # add half (move type prob 1/2; empty list = stay)
+        props = addable if mode == "addable" else incomp
+        for (i, j) in props:
+            Rn = closure_add(R, i, j)
+            if mode == "reject" and int(Rn.sum()) - int(R.sum()) > 1:
+                continue  # rejected outright: mass stays on diagonal
+            clinks, cincomp, caddable = pair_lists(Rn)
+            log_acc = (beta * (action_bdg(Rn, 2)[0] - Sa)
+                       + np.log(len(props)) - np.log(len(clinks)))
+            acc = min(1.0, np.exp(log_acc))
+            P[a, index[Rn.tobytes()]] += 0.5 / len(props) * acc
+            row += 0.5 / len(props) * acc
+        # remove half
         for (i, j) in links:
             Rn = R.copy()
             Rn[i, j] = False
-            yield Rn, 0.5 / len(links)
+            clinks, cincomp, caddable = pair_lists(Rn)
+            rev = len(caddable) if mode == "addable" else len(cincomp)
+            log_acc = (beta * (action_bdg(Rn, 2)[0] - Sa)
+                       + np.log(len(links)) - np.log(rev))
+            acc = min(1.0, np.exp(log_acc))
+            P[a, index[Rn.tobytes()]] += 0.5 / len(links) * acc
+            row += 0.5 / len(links) * acc
+        P[a, a] += 1.0 - row
+    return P
 
 states = all_natural_posets(4)
 index = {R.tobytes(): k for k, R in enumerate(states)}
 print(f"natural labeled posets N=4: {len(states)}")
 for beta in [0.0, 0.4]:
     w = np.array([np.exp(beta * action_bdg(R, 2)[0]) for R in states])
-    # transition matrix with Hastings acceptance as in protocol
-    P = np.zeros((len(states), len(states)))
-    for a, R in enumerate(states):
-        Sa = action_bdg(R, 2)[0]
-        row = 0.0
-        for Rn, qf in transitions(R):
-            b = index[Rn.tobytes()]
-            # reverse proposal prob
-            qr = sum(q for Rr, q in transitions(Rn) if np.array_equal(Rr, R))
-            acc = min(1.0, np.exp(beta * (action_bdg(Rn, 2)[0] - Sa)) * qr / qf)
-            P[a, b] += qf * acc
-            row += qf * acc
-        P[a, a] += 1.0 - row
-    # detailed balance pi_a P_ab = pi_b P_ba, pi prop to w
-    lhs = w[:, None] * P
-    err = np.max(np.abs(lhs - lhs.T))
-    check(f"detailed balance N=4 beta={beta}", err < 1e-10, f"max err {err:.2e}")
-    check(f"transition rows sum to 1 beta={beta}",
-          np.max(np.abs(P.sum(axis=1) - 1)) < 1e-12)
-    # connectivity (ergodicity): P + I powers reach all
-    reach = (P > 0) | np.eye(len(states), dtype=bool)
-    for _ in range(6):
-        reach = reach | (reach.astype(int) @ reach.astype(int) > 0)
-    check(f"kernel connected N=4 beta={beta}", bool(np.all(reach)))
+    for mode in ["orig", "reject", "addable"]:
+        P = transition_matrix(states, index, mode, beta)
+        lhs = w[:, None] * P
+        err = np.max(np.abs(lhs - lhs.T)) / w.sum()  # pi-normalized residual
+        check(f"transition rows sum to 1 {mode} beta={beta}",
+              np.max(np.abs(P.sum(axis=1) - 1)) < 1e-12)
+        if mode == "orig":
+            # Negative control: withdrawn kernel must FAIL detailed balance
+            # by a wide margin; a pass here means the test is not testing
+            # the production orig formula.
+            check(f"detailed balance FAILS for withdrawn orig beta={beta} "
+                  f"(negative control)", err > 1e-3,
+                  f"max pi-normalized DB residual {err:.3e}")
+            asym = int(np.sum((P > 0) & (P.T == 0)
+                              & ~np.eye(len(states), dtype=bool)))
+            check(f"orig support asymmetric beta={beta}", asym > 0,
+                  f"{asym} directed edges without reverse")
+        else:
+            check(f"detailed balance {mode} beta={beta}", err < 1e-10,
+                  f"max pi-normalized DB residual {err:.2e}")
+            reach = (P > 0) | np.eye(len(states), dtype=bool)
+            for _ in range(6):
+                reach = reach | (reach.astype(int) @ reach.astype(int) > 0)
+            check(f"kernel connected {mode} beta={beta}",
+                  bool(np.all(reach)))
 
 print("\n%d failures" % len(fails))
 sys.exit(1 if fails else 0)

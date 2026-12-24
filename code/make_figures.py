@@ -1,12 +1,23 @@
-"""Figures for Experiments A-E from saved CSVs."""
+"""WITHDRAWN: this script drives the original closure-add kernel
+(code/mcmc.c), which is irreversible and does NOT satisfy detailed
+balance.  Its dynamical results are withdrawn; do not use for
+production and do not overwrite current artifacts with its output.
+Refuses to run unless --allow-withdrawn-kernel is passed explicitly;
+every artifact it then writes is labelled kernel=orig-withdrawn.
+Corrected kernel: fix-run/code/fix.c --mode addable.
+
+Figures for Experiments A-E from saved CSVs (C/D/E panels show
+withdrawn-kernel data and are titled kernel=orig-withdrawn)."""
+import argparse
 import os
+import sys
 import numpy as np
 import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-os.makedirs("figures", exist_ok=True)
+OUT_DIR = "figures"  # set from --out-dir in main guard below
 plt.rcParams.update({"figure.dpi": 150, "font.size": 9})
 
 
@@ -34,7 +45,7 @@ def fig_calibration():
         ax.legend()
     axes[0].set_ylabel("estimated dimension")
     fig.tight_layout()
-    fig.savefig("figures/figA_calibration.png")
+    fig.savefig(os.path.join(OUT_DIR, "figA_calibration.png"))
     plt.close(fig)
 
 
@@ -59,7 +70,7 @@ def fig_layered():
         ax.grid(alpha=0.3, axis="y")
     axes[2].set_yscale("log")
     fig.tight_layout()
-    fig.savefig("figures/figB_layered_vs_sprinkling.png")
+    fig.savefig(os.path.join(OUT_DIR, "figB_layered_vs_sprinkling.png"))
     plt.close(fig)
 
 
@@ -81,6 +92,7 @@ def fig_beta_scan():
                         color="black", label=f"N=256 {init}-init")
     axes[0, 0].set_ylabel("action density S/N")
     axes[0, 0].set_title("BDG(2) action density (pooled seeds)")
+    fig.suptitle("Experiment C (kernel=orig-withdrawn)")
     axes[0, 1].set_ylabel("ordering fraction")
     axes[0, 1].set_title("Ordering fraction")
     axes[1, 0].set_ylabel("snapshot MM dimension")
@@ -94,7 +106,7 @@ def fig_beta_scan():
         ax.grid(alpha=0.3)
         ax.legend(fontsize=7, ncol=2)
     fig.tight_layout()
-    fig.savefig("figures/figC_beta_scan.png")
+    fig.savefig(os.path.join(OUT_DIR, "figC_beta_scan.png"))
     plt.close(fig)
 
 
@@ -116,19 +128,36 @@ def fig_rg():
     axes[0].set_title("Delta ordering fraction")
     axes[1].set_title("Delta MM dimension")
     axes[2].set_title("Normalized displacement norm")
+    fig.suptitle("Experiments D/E (kernel=orig-withdrawn)")
     for ax in axes:
         ax.set_xlabel("beta")
         ax.grid(alpha=0.3)
         ax.legend()
     fig.tight_layout()
-    fig.savefig("figures/figDE_rg_displacement.png")
+    fig.savefig(os.path.join(OUT_DIR, "figDE_rg_displacement.png"))
     plt.close(fig)
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--allow-withdrawn-kernel", action="store_true",
+                    help="required: C/D/E figures plot withdrawn-kernel "
+                         "data (titled kernel=orig-withdrawn)")
+    ap.add_argument("--out-dir", default="figures",
+                    help="output directory (default: figures/; point "
+                         "elsewhere to avoid overwriting current figures)")
+    args = ap.parse_args()
+    if not args.allow_withdrawn_kernel:
+        ap.error("WITHDRAWN kernel data: refusing to overwrite figures; "
+                 "pass --allow-withdrawn-kernel (and preferably "
+                 "--out-dir <scratch>) to reproduce explicitly")
+    OUT_DIR = args.out_dir
+    os.makedirs(OUT_DIR, exist_ok=True)
+    print("WARNING: plotting WITHDRAWN orig-kernel data "
+          "(kernel=orig-withdrawn)", file=sys.stderr)
     fig_calibration()
     fig_layered()
     if os.path.exists("data/c_cube_pooled.csv"):
         fig_beta_scan()
     fig_rg()
-    print(sorted(os.listdir("figures")))
+    print(sorted(os.listdir(OUT_DIR)))

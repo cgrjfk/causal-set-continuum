@@ -2,7 +2,15 @@
 """Exact enumeration of naturally labeled posets + sparse transition checks.
 State = tuple of future bitmasks F[i]. Transitive iff j in F[i] => F[j] subset F[i].
 """
-import json, math, sys
+import json, math, os, sys
+
+MODES = ("orig", "reject", "addable")
+DIMS = (2, 4)
+
+def require(cond, msg):
+    """Explicit check (not assert: must survive python -O)."""
+    if not cond:
+        raise AssertionError(msg)
 from collections import deque
 from collections import defaultdict
 import numpy as np
@@ -21,23 +29,26 @@ def enumerate_posets(N):
         F[i]=0
     rec(N-1); return states
 
-def stats(F,N):
+def stats(F,N,dim=2):
+    require(dim in DIMS, f'dim must be one of {DIMS}, got {dim!r}')
     rel=sum(bin(x).count('1') for x in F); past=[0]*N
     for i in range(N):
         m=F[i]
         while m:
             lsb=m&-m; j=lsb.bit_length()-1; past[j]|=1<<i; m^=lsb
-    Nk=[0,0,0]; links=[]; incomp=[]; addable=[]
+    Nk=[0,0,0,0]; links=[]; incomp=[]; addable=[]
     for i in range(N):
         for j in range(i+1,N):
             if F[i]>>j & 1:
                 cnt=bin(F[i]&past[j]).count('1')
-                if cnt<3: Nk[cnt]+=1
+                if cnt<4: Nk[cnt]+=1
                 if cnt==0: links.append((i,j))
             else:
                 incomp.append((i,j))
                 if past[i] & ~past[j]==0 and F[j] & ~F[i]==0: addable.append((i,j))
-    return dict(rel=rel,f=2*rel/(N*(N-1)),S=N-2*Nk[0]+4*Nk[1]-2*Nk[2],
+    S=(N-2*Nk[0]+4*Nk[1]-2*Nk[2]) if dim==2 else \
+      (N-Nk[0]+9*Nk[1]-16*Nk[2]+8*Nk[3])
+    return dict(rel=rel,f=2*rel/(N*(N-1)),S=S,Nk=Nk,dim=dim,
                 links=links,incomp=incomp,addable=addable)
 
 def add_closure(F,N,i,j):
@@ -51,6 +62,7 @@ def add_closure(F,N,i,j):
     return tuple(G),added
 
 def build(states,st,N,mode,beta):
+    require(mode in MODES, f'mode must be one of {MODES}, got {mode!r}')
     idx={s:k for k,s in enumerate(states)}
     trans=[defaultdict(float) for _ in states]
     irrev=tot=0
@@ -94,7 +106,7 @@ def stationary(trans):
     for it in range(100000):
         w=np.bincount(dst,weights=v[src]*val,minlength=n)
         if np.max(np.abs(w-v))<1e-13:
-            assert abs(w.sum()-1)<1e-10, f"stationary mass {w.sum()}"
+            require(abs(w.sum()-1)<1e-10, f"stationary mass {w.sum()}")
             return w,it
         v=w
     raise AssertionError(f"stationary() did not converge in 100000 iterations (max change {np.max(np.abs(w-v)):.3e})")
@@ -113,6 +125,8 @@ def bfs_components(trans):
     return len(seen)
 
 def main():
+    if len(sys.argv)!=2:
+        sys.exit('usage: exact.py <output.json>')
     out={}
     for N in [3,5,6,7]:
         states=enumerate_posets(N); st=[stats(s,N) for s in states]
@@ -127,11 +141,13 @@ def main():
                 trans,irrev,tot=build(states,st,N,mode,beta)
                 # row-sum and support-symmetry assertions (all directed pairs)
                 for k,d in enumerate(trans):
-                    assert abs(sum(d.values())-1)<1e-10, f"row {k} sums to {sum(d.values())}"
+                    require(abs(sum(d.values())-1)<1e-10,
+                            f"row {k} sums to {sum(d.values())}")
                 support_asym=sum(1 for k,d in enumerate(trans) for g,p in d.items()
                                  if p>0 and g!=k and trans[g].get(k,0.0)==0.0)
                 if mode in ('reject','addable'):
-                    assert support_asym==0, f"{mode} support asymmetric on {support_asym} directed edges"
+                    require(support_asym==0,
+                            f"{mode} support asymmetric on {support_asym} directed edges")
                 # DB residual over ALL directed pairs: max |pi_i P_ij - pi_j P_ji|
                 db=0.0
                 for k,d in enumerate(trans):
@@ -139,13 +155,22 @@ def main():
                         db=max(db,abs(w[k]*p-w[g]*trans[g].get(k,0.0)))
                 reached=bfs_components(trans)
                 if mode in ('reject','addable'):
-                    assert reached==len(states), f"{mode} BFS reached {reached}/{len(states)}" 
+                    require(reached==len(states),
+                            f"{mode} BFS reached {reached}/{len(states)}")
                 v,it=stationary(trans)
                 print(f"    {mode:8s} b={beta} stat<S>={v@S:.6f} <f>={v@f:.6f} dS={v@S-w@S:+.6f} df={v@f-w@f:+.6f} "
                       f"maxDB={db:.3e} L1={np.abs(v-w).sum():.2e} irrev_frac={irrev/tot:.4f} iters={it} bfs_reached={reached}/{len(states)} support_asym={support_asym}",flush=True)
                 out[f'N{N}'][f'{mode}_b{beta}']={'stat_S':float(v@S),'stat_f':float(v@f),
                     'dS':float(v@S-w@S),'df':float(v@f-w@f),'maxDB':float(db),
                     'L1':float(np.abs(v-w).sum()),'irrev_frac':irrev/tot,'bfs_reached':reached,'support_asym':support_asym}
-    json.dump(out,open(sys.argv[1],'w'),indent=1)
+    if len(sys.argv)!=2:
+        sys.exit('usage: exact.py <output.json>')
+    tmp=f'{sys.argv[1]}.tmp{os.getpid()}'
+    try:
+        with open(tmp,'w') as fh: json.dump(out,fh,indent=1)
+        os.replace(tmp,sys.argv[1])
+    except BaseException:
+        if os.path.exists(tmp): os.unlink(tmp)
+        raise
 
 if __name__=='__main__': main()

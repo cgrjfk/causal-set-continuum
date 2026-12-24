@@ -19,10 +19,9 @@
  *   fix --n N --beta B --mode addable --seed S --proposals P
  *       --record-every R --init empty|chain --action 2|4
  *       --out series.csv [--snapshots snap.txt --snapshot-every SE]
- *   wl  --n 64 --beta 0 --mode addable --seed S --proposals P
- *       --init empty --init-file init.txt --wl --wl-lo LO --wl-hi HI
- *       --wl-width 32 --lnf0 0.01 --lnf-target 0.00001
- *       --logg-out logg.csv --out series.csv
+ *       [--wl --wl-lo LO --wl-hi HI --lnf0 F]   (fixed bin width 32,
+ *       64 bins; windowed WL with --init-file/--wl-width/--logg-out is
+ *       revised-run/code/wl.c, not this binary)
  *   fix --selftest
  *   fix --n N --beta B --mode addable --dump-matrix --out matrix.csv
  *       (2<=N<=7; full sparse transition matrix, verification only)
@@ -34,6 +33,8 @@
 #include <string.h>
 #include <stdint.h>
 #include <math.h>
+#include <errno.h>
+#include <limits.h>
 
 #define MAXN 256
 #define W 4
@@ -70,6 +71,63 @@ static void rng_seed(uint64_t seed) {
     for (int i = 0; i < 4; i++) rng_state[i] = splitmix64(&x);
 }
 static double rng_double(void) { return (rng_next() >> 11) * (1.0 / 9007199254740992.0); }
+/* ---- CLI parsing helpers: every value is checked; bad input exits 2,
+ * never segfaults (atoi/atof on a missing or garbage value did). ---- */
+static const char *need_value(int argc, char **argv, int *a) {
+    if (*a + 1 >= argc) {
+        fprintf(stderr, "missing value for %s\n", argv[*a]);
+        exit(2);
+    }
+    return argv[++(*a)];
+}
+static long parse_long(const char *arg, const char *s) {
+    char *end; errno = 0;
+    long v = strtol(s, &end, 10);
+    if (errno || end == s || *end) {
+        fprintf(stderr, "invalid integer for %s: %s\n", arg, s); exit(2);
+    }
+    return v;
+}
+static double parse_double(const char *arg, const char *s) {
+    char *end; errno = 0;
+    double v = strtod(s, &end);
+    if (errno || end == s || *end || !isfinite(v)) {
+        fprintf(stderr, "invalid finite number for %s: %s\n", arg, s);
+        exit(2);
+    }
+    return v;
+}
+static uint64_t parse_seed(const char *arg, const char *s) {
+    char *end; errno = 0;
+    if (s[0] == '-') { fprintf(stderr, "invalid seed for %s: %s\n", arg, s); exit(2); }
+    uint64_t v = strtoull(s, &end, 10);
+    if (errno || end == s || *end) {
+        fprintf(stderr, "invalid seed for %s: %s\n", arg, s); exit(2);
+    }
+    return v;
+}
+static int same_path(const char *a, const char *b) {
+    if (!a || !b) return 0;
+    while (a[0] == '.' && a[1] == '/') a += 2;
+    while (b[0] == '.' && b[1] == '/') b += 2;
+    if (!strcmp(a, b)) return 1;
+    char *ra = realpath(a, NULL), *rb = realpath(b, NULL);
+    int same = ra && rb && !strcmp(ra, rb);
+    free(ra); free(rb);
+    return same;
+}
+static void check_distinct_paths(const char *a_name, const char *a,
+                                 const char *b_name, const char *b) {
+    if (same_path(a, b)) {
+        fprintf(stderr, "%s and %s must not be the same path (%s)\n",
+                a_name, b_name, a);
+        exit(2);
+    }
+}
+/* log of a uniform in (0,1]: rng_double() is [0,1), so log1p(-u) is
+ * finite (log(0) = -inf would auto-accept). */
+static double log_uniform(void) { return log1p(-rng_double()); }
+
 static int rng_below(int n) { /* Lemire */
     uint64_t x = rng_next();
     __uint128_t m = (__uint128_t)x * (uint64_t)n;
@@ -183,7 +241,7 @@ static int selftest(void) {
  * construction (closure A x B on add, single-bit clear on remove) and the
  * log-acceptance formulas are the same expressions as in the main loop,
  * with acceptance probability min(1,exp(log_acc)) in place of the RNG
- * comparison log(rng_double()) < log_acc.  No sampling is performed, so
+ * comparison log_uniform() < log_acc.  No sampling is performed, so
  * the RNG and the accept/reject draw are NOT exercised by this mode. */
 static int pair_index(int i, int j) { /* lexicographic over i<j */
     int p = 0;
@@ -211,8 +269,8 @@ static int dump_matrix(double beta, int dim, const char *out_path) {
     if (N < 2 || N > 7) { fprintf(stderr, "--dump-matrix requires 2<=N<=7\n"); return 2; }
     int npairs = N * (N - 1) / 2;
     FILE *out = out_path ? fopen(out_path, "w") : stdout;
-    if (!out) { fprintf(stderr, "cannot open output\n"); return 2; }
-    fprintf(out, "src,dst,prob\n");
+    if (!out) { fprintf(stderr, "cannot open --out %s\n", out_path); return 2; }
+    int io_error = fprintf(out, "src,dst,prob\n") < 0;
     long nstates = 0, nentries = 0;
     for (uint64_t mask = 0; mask < (1ULL << npairs); mask++) {
         memset(FUT, 0, sizeof(FUT)); memset(PAST, 0, sizeof(PAST));
@@ -269,14 +327,25 @@ static int dump_matrix(double beta, int dim, const char *out_path) {
             diag += 0.5 / nl * (1.0 - acc);
         }
         uint64_t src = state_mask();
-        if (diag > 0) { fprintf(out, "%llu,%llu,%.17g\n",
-            (unsigned long long)src, (unsigned long long)src, diag); nentries++; }
-        for (int t = 0; t < nd; t++)
-            if (probs[t] > 0) { fprintf(out, "%llu,%llu,%.17g\n",
-                (unsigned long long)src, (unsigned long long)dsts[t], probs[t]);
-                nentries++; }
+        if (diag > 0) {
+            if (fprintf(out, "%llu,%llu,%.17g\n",
+                        (unsigned long long)src,
+                        (unsigned long long)src, diag) < 0)
+                io_error = 1;
+            nentries++;
+        }
+        for (int t = 0; t < nd; t++) {
+            if (probs[t] > 0) {
+                if (fprintf(out, "%llu,%llu,%.17g\n",
+                            (unsigned long long)src,
+                            (unsigned long long)dsts[t], probs[t]) < 0)
+                    io_error = 1;
+                nentries++;
+            }
+        }
     }
-    if (out != stdout) fclose(out);
+    if (out != stdout && fclose(out) != 0) io_error = 1;
+    if (io_error) { fprintf(stderr, "output write/close failed\n"); return 1; }
     fprintf(stderr, "dump-matrix N=%d beta=%g mode=%d states=%ld entries=%ld\n",
             N, beta, MODE, nstates, nentries);
     return 0;
@@ -290,51 +359,78 @@ int main(int argc, char **argv) {
     int wl=0, dump=0; double wl_lo=-256, wl_hi=1408, lnf0=1.0;
     N = 64;
     for (int a = 1; a < argc; a++) {
-        if (!strcmp(argv[a], "--selftest")) return selftest();
-        else if (strcmp(argv[a], "--wl") && strcmp(argv[a], "--dump-matrix") && a + 1 >= argc) {
-            fprintf(stderr, "missing value for %s\n", argv[a]); return 2;
+        if (!strcmp(argv[a], "--selftest")) {
+            if (argc != 2) { fprintf(stderr, "--selftest takes no other args\n"); return 2; }
+            return selftest();
         }
-        else if (!strcmp(argv[a], "--n")) N = atoi(argv[++a]);
-        else if (!strcmp(argv[a], "--beta")) beta = atof(argv[++a]);
-        else if (!strcmp(argv[a], "--seed")) seed = strtoull(argv[++a], NULL, 10);
-        else if (!strcmp(argv[a], "--proposals")) proposals = atol(argv[++a]);
-        else if (!strcmp(argv[a], "--burnin")) burnin = atol(argv[++a]);
-        else if (!strcmp(argv[a], "--record-every")) record_every = atol(argv[++a]);
-        else if (!strcmp(argv[a], "--snapshot-every")) snapshot_every = atol(argv[++a]);
-        else if (!strcmp(argv[a], "--init")) init = argv[++a];
-        else if (!strcmp(argv[a], "--action")) dim = atoi(argv[++a]);
-        else if (!strcmp(argv[a], "--out")) out_path = argv[++a];
-        else if (!strcmp(argv[a], "--mode")) { const char*m=argv[++a];
-            if (!strcmp(m,"addable")) MODE=2;
-            else if (!strcmp(m,"reject")) MODE=1;
-            else if (!strcmp(m,"orig")) MODE=0;
+        else if (!strcmp(argv[a], "--n")) N = (int)parse_long("--n", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--beta")) beta = parse_double("--beta", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--seed")) seed = parse_seed("--seed", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--proposals")) proposals = parse_long("--proposals", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--burnin")) burnin = parse_long("--burnin", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--record-every")) record_every = parse_long("--record-every", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--snapshot-every")) snapshot_every = parse_long("--snapshot-every", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--init")) init = need_value(argc, argv, &a);
+        else if (!strcmp(argv[a], "--action")) dim = (int)parse_long("--action", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--out")) out_path = need_value(argc, argv, &a);
+        else if (!strcmp(argv[a], "--mode")) { const char *m = need_value(argc, argv, &a);
+            if (!strcmp(m, "addable")) MODE = 2;
+            else if (!strcmp(m, "reject")) MODE = 1;
+            else if (!strcmp(m, "orig")) MODE = 0;
             else { fprintf(stderr, "unknown mode %s (addable|reject|orig)\n", m); return 2; } }
-        else if (!strcmp(argv[a], "--wl")) wl=1;
-        else if (!strcmp(argv[a], "--dump-matrix")) dump=1;
-        else if (!strcmp(argv[a], "--wl-lo")) wl_lo=atof(argv[++a]);
-        else if (!strcmp(argv[a], "--wl-hi")) wl_hi=atof(argv[++a]);
-        else if (!strcmp(argv[a], "--lnf0")) lnf0=atof(argv[++a]);
-        else if (!strcmp(argv[a], "--snapshots")) snap_path = argv[++a];
+        else if (!strcmp(argv[a], "--wl")) wl = 1;
+        else if (!strcmp(argv[a], "--dump-matrix")) dump = 1;
+        else if (!strcmp(argv[a], "--wl-lo")) wl_lo = parse_double("--wl-lo", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--wl-hi")) wl_hi = parse_double("--wl-hi", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--lnf0")) lnf0 = parse_double("--lnf0", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--snapshots")) snap_path = need_value(argc, argv, &a);
         else { fprintf(stderr, "unknown arg %s\n", argv[a]); return 2; }
     }
-    if (N < 2 || N > MAXN) { fprintf(stderr, "N out of range\n"); return 2; }
+    if (N < 2 || N > MAXN) { fprintf(stderr, "N out of range [2,%d]\n", MAXN); return 2; }
+    if (dim != 2 && dim != 4) { fprintf(stderr, "--action must be 2 or 4\n"); return 2; }
+    if (proposals < 0) { fprintf(stderr, "--proposals must be >= 0\n"); return 2; }
+    if (burnin < 0 || burnin > proposals) { fprintf(stderr, "--burnin must be in [0, proposals]\n"); return 2; }
+    if (record_every <= 0) { fprintf(stderr, "--record-every must be > 0\n"); return 2; }
+    if (snapshot_every < 0) { fprintf(stderr, "--snapshot-every must be >= 0\n"); return 2; }
+    if (strcmp(init, "empty") && strcmp(init, "chain")) {
+        fprintf(stderr, "--init must be empty|chain\n"); return 2;
+    }
+    if (wl) {
+        /* fixed bin width 32, 64 bins: window must fit the arrays */
+        if (!(wl_lo < wl_hi)) { fprintf(stderr, "--wl-lo must be < --wl-hi\n"); return 2; }
+        if (wl_hi - wl_lo > 64 * 32) {
+            fprintf(stderr, "WL window wider than 64 bins x width 32\n"); return 2;
+        }
+        if (!(lnf0 > 0)) { fprintf(stderr, "--lnf0 must be > 0\n"); return 2; }
+    }
+    check_distinct_paths("--out", out_path, "--snapshots", snap_path);
     if (dump) return dump_matrix(beta, dim, out_path);
     rng_seed(seed);
     init_state(init);
-    FILE *out = out_path ? fopen(out_path, "w") : stdout;
-    FILE *snap = snap_path ? fopen(snap_path, "w") : NULL;
-    if (!out || (snap_path && !snap)) { fprintf(stderr, "cannot open output\n"); return 2; }
-    fprintf(out, "proposal,action,action_density,ordering_fraction,n_related,n_links,height,accepted_cum,proposed_add,accepted_add,proposed_remove,accepted_remove\n");
-
     long rel; int nl, ni, na;
     double S = compute(FUT, PAST, dim, &rel, &nl, &ni, &na, links_list, incomp_list, addable_list);
+    if (wl && (S < wl_lo || S >= wl_hi)) {
+        fprintf(stderr, "initial S=%g outside WL window [%g,%g)\n", S, wl_lo, wl_hi);
+        return 2;
+    }
+    FILE *out = out_path ? fopen(out_path, "w") : stdout;
+    if (!out) { fprintf(stderr, "cannot open --out %s\n", out_path); return 2; }
+    FILE *snap = snap_path ? fopen(snap_path, "w") : NULL;
+    if (snap_path && !snap) {
+        fprintf(stderr, "cannot open --snapshots %s\n", snap_path);
+        if (out != stdout) fclose(out);
+        return 2;
+    }
+    int io_error = 0;
+    if (fprintf(out, "proposal,action,action_density,ordering_fraction,n_related,n_links,height,accepted_cum,proposed_add,accepted_add,proposed_remove,accepted_remove\n") < 0)
+        io_error = 1;
     long acc = 0, prop_add = 0, acc_add = 0, prop_rem = 0, acc_rem = 0;
     /* WL state: bins width32 S in [-256,1408) */
     static double logg[64]; static long hist[64]; static int visited[64];
     double lnf=lnf0; long wl_rounds=0, first_flat=-1;
     #define BIN(x) ((int)(((x)-wl_lo)/32))
 
-    for (long step = 1; step <= proposals; step++) {
+    for (long step = 1; step <= proposals && !io_error; step++) {
         int do_add = rng_double() < 0.5;
         if (do_add && (MODE==2?na:ni) > 0) {
             prop_add++;
@@ -354,8 +450,8 @@ int main(int argc, char **argv) {
             double cS = compute(CFUT, CPAST, dim, &crel, &cnl, &cni, &cna, clinks_list, cincomp_list, caddable_list);
             double log_acc = beta * (cS - S) + log((double)(MODE==2?na:ni)) - log((double)cnl);
             if(MODE==1 && crel-rel>1) log_acc=-1e100;
-            if(wl){ if(cS<wl_lo||cS>=wl_hi) log_acc=-1e100; else log_acc += logg[BIN(S)]-logg[BIN(cS)]; }
-            if (log(rng_double()) < log_acc) {
+            if(wl){ int bS=BIN(S), bc=BIN(cS); if(cS<wl_lo||cS>=wl_hi||bS<0||bS>=64||bc<0||bc>=64) log_acc=-1e100; else log_acc += logg[bS]-logg[bc]; }
+            if (log_uniform() < log_acc) {
                 memcpy(FUT, CFUT, sizeof(FUT)); memcpy(PAST, CPAST, sizeof(PAST));
                 memcpy(links_list, clinks_list, sizeof(int) * cnl);
                 memcpy(incomp_list, cincomp_list, sizeof(int) * cni);
@@ -371,8 +467,8 @@ int main(int argc, char **argv) {
             long crel; int cnl, cni, cna;
             double cS = compute(CFUT, CPAST, dim, &crel, &cnl, &cni, &cna, clinks_list, cincomp_list, caddable_list);
             double log_acc = beta * (cS - S) + log((double)nl) - log((double)(MODE==2?cna:cni));
-            if(wl){ if(cS<wl_lo||cS>=wl_hi) log_acc=-1e100; else log_acc += logg[BIN(S)]-logg[BIN(cS)]; }
-            if (log(rng_double()) < log_acc) {
+            if(wl){ int bS=BIN(S), bc=BIN(cS); if(cS<wl_lo||cS>=wl_hi||bS<0||bS>=64||bc<0||bc>=64) log_acc=-1e100; else log_acc += logg[bS]-logg[bc]; }
+            if (log_uniform() < log_acc) {
                 memcpy(FUT, CFUT, sizeof(FUT)); memcpy(PAST, CPAST, sizeof(PAST));
                 memcpy(links_list, clinks_list, sizeof(int) * cnl);
                 memcpy(incomp_list, cincomp_list, sizeof(int) * cni);
@@ -393,20 +489,24 @@ int main(int argc, char **argv) {
         }
         if (step % record_every == 0 || step == proposals) {
             double f = 2.0 * rel / ((double)N * (N - 1));
-            fprintf(out, "%ld,%.6f,%.8f,%.8f,%ld,%d,%d,%ld,%ld,%ld,%ld,%ld\n",
-                    step, S, S / N, f, rel, nl, height_of(FUT),
-                    acc, prop_add, acc_add, prop_rem, acc_rem);
+            if (fprintf(out, "%ld,%.6f,%.8f,%.8f,%ld,%d,%d,%ld,%ld,%ld,%ld,%ld\n",
+                        step, S, S / N, f, rel, nl, height_of(FUT),
+                        acc, prop_add, acc_add, prop_rem, acc_rem) < 0)
+                io_error = 1;
         }
         if (snap && snapshot_every > 0 && step > burnin && step % snapshot_every == 0) {
-            fprintf(snap, "SNAP %ld\n", step);
-            for (int i = 0; i < N; i++) {
-                for (int w = 0; w < W; w++) fprintf(snap, "%016llx", (unsigned long long)FUT[i][w]);
-                fprintf(snap, "\n");
+            if (fprintf(snap, "SNAP %ld\n", step) < 0) io_error = 1;
+            for (int i = 0; i < N && !io_error; i++) {
+                for (int w = 0; w < W; w++)
+                    if (fprintf(snap, "%016llx", (unsigned long long)FUT[i][w]) < 0)
+                        io_error = 1;
+                if (fprintf(snap, "\n") < 0) io_error = 1;
             }
         }
     }
-    if (out != stdout) fclose(out);
-    if (snap) fclose(snap);
+    if (out != stdout && fclose(out) != 0) io_error = 1;
+    if (snap && fclose(snap) != 0) io_error = 1;
+    if (io_error) { fprintf(stderr, "output write/close failed\n"); return 1; }
     fprintf(stderr, "done N=%d beta=%g init=%s mode=%d wl=%d acc=%ld/%ld finalS=%g rel=%ld wl_rounds=%ld first_flat=%ld lnf=%g\n",
             N, beta, init, MODE, wl, acc, proposals, S, rel, wl_rounds, first_flat, lnf);
     return 0;

@@ -16,8 +16,23 @@ look and fixes the original's defects only:
 
 Presentation only: every plotted value comes from the same CSVs as
 the original and v2 figures; key numbers are printed for checking.
+
+HISTORICAL / NOT RUNNABLE AS-IS: this redraw targeted deleted paths
+(~/workspace/causal-set-benchmark, paper-revised/, pt-run/) and its
+C/D/E/PT panels plot WITHDRAWN orig-kernel data.  It refuses to run
+unless --allow-historical-withdrawn is passed; then BASE is this
+repository (override with --base <dir> or $CAUSAL_SET_REPO), outputs go
+to <BASE>/figures-historical-v3/ (never over figures/), the
+deleted pt-run figure is skipped if its CSV is absent, and withdrawn
+panels are titled kernel=orig-withdrawn.
 """
 import os
+import sys
+if "--allow-historical-withdrawn" not in sys.argv:
+    sys.exit("HISTORICAL/WITHDRAWN: refusing to run; pass "
+             "--allow-historical-withdrawn to reproduce explicitly "
+             "(outputs to figures-historical-v3, titled "
+             "kernel=orig-withdrawn)")
 import shutil
 import numpy as np
 import pandas as pd
@@ -26,9 +41,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
-BASE = os.path.expanduser("~/workspace/causal-set-benchmark")
-OUT = os.path.join(BASE, "paper-revised", "figures")
+_argv = sys.argv[1:]
+BASE = (_argv[_argv.index("--base") + 1] if "--base" in _argv
+        else os.environ.get(
+            "CAUSAL_SET_REPO",
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+OUT = os.path.join(BASE, "figures-historical-v3")
 os.makedirs(OUT, exist_ok=True)
+print("WARNING: historical redraw of WITHDRAWN orig-kernel data "
+      f"(kernel=orig-withdrawn); BASE={BASE} OUT={OUT}", file=sys.stderr)
 
 # Original style: matplotlib default tab10, panel titles, grid alpha 0.3,
 # framed legends -- but larger type and heavier lines than the original.
@@ -182,6 +203,7 @@ def fig_beta_scan():
         ax.set_xlim(-0.02, 0.82)
         ax.legend(fontsize=10, ncol=2, loc="best")
     fig.tight_layout(w_pad=1.6, h_pad=1.2)
+    fig.suptitle("Experiment C (kernel=orig-withdrawn)")
     save(fig, "figC_beta_scan.png")
     g = chain[(chain.N == 256) & (chain.beta == 0.8)]
     print("C N=256 beta=0.8 f by init:",
@@ -219,13 +241,19 @@ def fig_rg():
         ax.legend(loc="best")
     axes[0].legend(loc="center", bbox_to_anchor=(0.42, 0.40))
     fig.tight_layout(w_pad=1.6)
+    fig.suptitle("Experiments D/E (kernel=orig-withdrawn)")
     save(fig, "figDE_rg_displacement.png")
     print("DE delta_f range:", df.delta_ordering_fraction.min(),
           df.delta_ordering_fraction.max())
 
 
 def fig_pt():
-    summ = pd.read_csv(f"{BASE}/pt-run/data/pt_summary_by_init.csv")
+    _pt = f"{BASE}/pt-run/data/pt_summary_by_init.csv"
+    if not os.path.exists(_pt):
+        print(f"skipping figPT: {_pt} absent (deleted historical path)",
+              file=sys.stderr)
+        return
+    summ = pd.read_csv(_pt)
     Ns = sorted(summ.N.unique())
     fig, axes = plt.subplots(2, len(Ns), figsize=(10.5, 5.6),
                              sharex=True, sharey="row", squeeze=False)
@@ -259,6 +287,7 @@ def fig_pt():
     fig.legend(handles=handles, loc="upper center", ncol=3,
                bbox_to_anchor=(0.5, 1.055))
     fig.tight_layout(w_pad=1.0, h_pad=1.0)
+    fig.suptitle("PT scan (kernel=orig-withdrawn)")
     save(fig, "figPT_beta_scan.png")
     g = summ[(summ.N == 256) & (summ.beta == 0.8)]
     print("PT N=256 beta=0.8 f by init:",
@@ -271,12 +300,5 @@ if __name__ == "__main__":
     fig_beta_scan()
     fig_rg()
     fig_pt()
-    # keep the other copies in sync
-    for name in ["figA_calibration.png", "figB_layered_vs_sprinkling.png",
-                 "figC_beta_scan.png", "figDE_rg_displacement.png"]:
-        shutil.copy(os.path.join(OUT, name),
-                    os.path.join(BASE, "figures", name))
-    shutil.copy(os.path.join(OUT, "figPT_beta_scan.png"),
-                os.path.join(BASE, "pt-run", "figures",
-                             "figPT_beta_scan.png"))
-    print("synced copies")
+    print("historical outputs in", OUT,
+          "(not synced over figures/: withdrawn data)")

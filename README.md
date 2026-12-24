@@ -18,15 +18,18 @@ the git history for provenance; they must not be used.
 ## Current manuscripts
 
 - `paper-epjplus/` — *Target-Blind Continuum Emergence in Causal Set
-  Quantum Gravity* (EPJ Plus submission version, manuscript
-  EPJP-D-26-09505, under review).
+  Quantum Gravity: A Falsifiable Phase, Crossover, and
+  Renormalization-Group Program* (EPJ Plus submission version,
+  manuscript EPJP-D-26-09505, under review).
 - `paper-lean-pipeline/` — *Machine-Checked Components of a Target-Blind
   Causal-Set Research Pipeline: Protocol, Screener, and Sampler in Lean 4*
-  (submission package prepared; replaces the earlier separate sampler and
-  protocol drafts, neither of which was submitted).
+  (submission package prepared; **not yet submitted**, no manuscript
+  number; replaces the earlier separate sampler and protocol drafts,
+  neither of which was submitted).
 - `paper-screening/` — *Screening Dynamics for a Manifold Phase in Causal
   Sets: A Negative Result in the Naturally Labelled Ensemble* (submission
-  package prepared). Its data live in the companion repository
+  package prepared; **not yet submitted**, no manuscript number). Its
+  data live in the companion repository
   [causal-set-screening-data](https://github.com/cgrjfk/causal-set-screening-data).
 
 ## Code and data
@@ -42,10 +45,18 @@ the git history for provenance; they must not be used.
 - `code/` — benchmark code (Python observables/sprinklings/controls, C MCMC,
   figure generation). `run_c.py` / `run_de.py` reproduce withdrawn
   old-kernel results only.
-- `data/` — machine-readable benchmark outputs (calibration, layered
-  negative controls, β-scan cube, raw series/snapshots, RG diagnostics).
-- `figures/` — benchmark figures (pre-correction dynamical content is
-  withdrawn; see above).
+- `data/` — machine-readable benchmark outputs. ⚠️ **Mixed status:**
+  calibration (A) and layered negative controls (B) are valid, but
+  the β-scan cube, raw series/snapshots, 4D-action sensitivity, and
+  RG diagnostics (C/D/E) are **withdrawn old-kernel material** kept
+  for provenance only. See `data/README.md` for the per-file
+  classification and data dictionary before using anything here.
+- `figures/` — benchmark figures. ⚠️ figA/figB are valid and are the
+  manuscript figures; `figures/figC_beta_scan.png` and
+  `figures/figDE_rg_displacement.png` are **withdrawn**. Note the
+  same-name fork: the current corrected-kernel figC is
+  `paper-epjplus/figC_beta_scan.png`, a different file. See
+  `figures/README.md`.
 - `protocol.md` — preregistered benchmark protocol: definitions and choices
   fixed before the dynamical scan.
 
@@ -89,3 +100,22 @@ python3 revised-run/code/stitch_wl.py  # sequential mean-offset stitching
 See `revised-run/README.md` for exact per-job commands, seeds, and the
 smoothing disclosure. Calibration/controls (kernel-independent):
 `python3 code/run_ab.py`, master seed 20261212.
+
+Python dependencies (locally verified versions) are pinned in
+`requirements.txt`. CI (`.github/workflows/`): `lean.yml` builds both
+Lean formalisations, runs the protocol violation regression tests and
+the exhaustive N≤7 check, and enforces an axiom whitelist
+(propext/Classical.choice/Quot.sound) on the main theorems;
+`checks.yml` compiles the C samplers, runs their selftests, the
+C-vs-exact transition-matrix check, and the mpmath certificates;
+`tex.yml` compiles the EPJ Plus manuscript (path-triggered).
+
+## License
+
+MIT (`LICENSE`, copyright Guorui Chen) for the author's own material
+(manuscript text, Lean formalisations, code, data, figures). The
+vendored Springer Nature template files (`sn-jnl.cls`,
+`sn-mathphys-num.bst` in `paper-epjplus/` and `paper-lean-pipeline/`)
+are third-party material under their own license statements and are
+not relicensed by the MIT license; see `THIRD_PARTY_NOTICES.md` for
+provenance, hashes, and the one recorded local modification.

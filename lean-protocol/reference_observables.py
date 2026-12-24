@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Reference Python observables for the screener agreement checks.
 
-Vendored verbatim (mm_f, d_mm, observables) from the screening pilot
+Vendored verbatim (mm_f, d_mm, observables, and the calibration-ensemble
+generators sprinkling/layered/kr_bipartite/random_dag) from the screening pilot
 implementation (causal-set-screening-data repository, scripts/pilot.py,
 2026-12-24) so that exhaustive_check.py is self-contained in a clean
 checkout / CI.  Do not edit independently: any change here must be made
@@ -68,3 +69,43 @@ def observables(A):
     )
 
 OBS_KEYS = ["f", "d_mm", "d_int", "height", "width_frac", "link_frac", "nonlocal_"]
+
+
+# ---------- calibration ensembles (vendored verbatim from pilot.py) ----------
+def sprinkling(N, d, rng):
+    u = rng.random(N)
+    s = 1 - (1 - u) ** (1.0 / d)          # |t|
+    t = s * rng.choice([-1, 1], size=N)
+    R = 1 - s
+    if d == 2:
+        x = (rng.random(N) * 2 - 1)[:, None] * R[:, None]
+    else:
+        g = rng.normal(size=(N, d - 1))
+        g /= np.linalg.norm(g, axis=1, keepdims=True)
+        x = g * (R * rng.random(N) ** (1.0 / (d - 1)))[:, None]
+    order = np.argsort(t)
+    t, x = t[order], x[order]
+    dt = t[None, :] - t[:, None]
+    dx2 = ((x[None, :, :] - x[:, None, :]) ** 2).sum(axis=2)
+    A = (dt > 0) & (dt ** 2 > dx2)
+    return np.triu(A, 1)
+
+def layered(N, K):
+    bounds = [round(i * N / K) for i in range(K + 1)]
+    layer = np.zeros(N, dtype=int)
+    for k in range(K): layer[bounds[k]:bounds[k + 1]] = k
+    return np.triu(layer[:, None] < layer[None, :], 1)
+
+def kr_bipartite(N, p, rng):
+    A = np.zeros((N, N), dtype=bool)
+    h = N // 2
+    A[:h, h:] = rng.random((h, N - h)) < p
+    return A
+
+def random_dag(N, p, rng):
+    A = np.triu(rng.random((N, N)) < p, 1)
+    # transitive closure, labels are topological
+    for i in range(N - 2, -1, -1):
+        js = np.where(A[i])[0]
+        if len(js): A[i] |= A[js].any(axis=0)
+    return np.triu(A, 1)

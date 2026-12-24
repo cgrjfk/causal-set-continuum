@@ -1,5 +1,16 @@
-"""Experiments D (random thinning RG) and E (rank-stratified blocking)."""
+"""WITHDRAWN: this script drives the original closure-add kernel
+(code/mcmc.c), which is irreversible and does NOT satisfy detailed
+balance.  Its dynamical results are withdrawn; do not use for
+production and do not overwrite current artifacts with its output.
+Refuses to run unless --allow-withdrawn-kernel is passed explicitly;
+every artifact it then writes is labelled kernel=orig-withdrawn.
+Corrected kernel: fix-run/code/fix.c --mode addable.
+
+Experiments D (random thinning RG) and E (rank-stratified blocking),
+applied to snapshots sampled by the withdrawn orig kernel."""
+import argparse
 import json
+import os
 import sys
 from multiprocessing import Pool
 import numpy as np
@@ -8,8 +19,21 @@ sys.path.insert(0, "code")
 from causal import panel, thin, rank_stratified_block, MASTER_SEED
 from run_c import parse_snapshots
 
+KERNEL = "orig-withdrawn"
 OBS = ["ordering_fraction", "d_mm", "d_interval", "m1", "m2", "height_width",
-       "heterogeneity", "nonlocal_C", "link_fraction", "action_density"]
+       "heterogeneity", "nonlocal_C", "link_fraction",
+       "action_bdg2_density", "action_bdg4_density"]
+
+
+def _atomic_csv(df, path):
+    tmp = f"{path}.tmp{os.getpid()}"
+    try:
+        df.to_csv(tmp, index=False)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
 
 
 def candidate_betas():
@@ -43,7 +67,8 @@ def process_snapshot(args):
                        ("E_rank_stratified", lambda r: rank_stratified_block(R, r)[0])]:
         for rep in range(4):
             after = panel(fn(rng))
-            row = {"beta": beta, "init": init, "snapshot_step": step,
+            row = {"beta": beta, "init": init, "kernel": KERNEL,
+                   "snapshot_step": step,
                    "method": method, "rep": rep, "N_before": R.shape[0],
                    "N_after": after["N"]}
             for k in OBS:
@@ -55,6 +80,18 @@ def process_snapshot(args):
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--allow-withdrawn-kernel", action="store_true",
+                    help="required: acknowledge inputs are withdrawn-kernel "
+                         "snapshots and outputs overwrite data/de_* "
+                         "(labelled kernel=orig-withdrawn)")
+    args = ap.parse_args()
+    if not args.allow_withdrawn_kernel:
+        ap.error("WITHDRAWN kernel: refusing to run/overwrite current "
+                 "artifacts; pass --allow-withdrawn-kernel to reproduce "
+                 "withdrawn results explicitly")
+    print("WARNING: running on WITHDRAWN orig-kernel snapshots; outputs "
+          "labelled kernel=orig-withdrawn", file=sys.stderr)
     retained, reasons = candidate_betas()
     diagnostic = len(retained) == 0
     betas = retained if retained else [0.0, 0.2, 0.4, 0.6, 0.8]
@@ -73,7 +110,8 @@ def main():
         results = pool.map(process_snapshot, args)
     raw = pd.DataFrame([r for rows in results for r in rows])
     raw["candidate_retained"] = not diagnostic
-    raw.to_csv("data/de_rg_raw.csv", index=False)
+    raw["kernel"] = KERNEL
+    _atomic_csv(raw, "data/de_rg_raw.csv")
     # beta_eff projection: closest scan f at N=128
     pooled = pd.read_csv("data/c_cube_pooled.csv")
     scan128 = pooled[pooled.N == 128].sort_values("beta")
@@ -82,7 +120,8 @@ def main():
     monotonic = bool(np.all(np.diff(f_scan) >= 0) or np.all(np.diff(f_scan) <= 0))
     rows = []
     for (beta, method), g in raw.groupby(["beta", "method"]):
-        row = {"beta": beta, "method": method, "n_replicates": len(g),
+        row = {"beta": beta, "method": method, "kernel": KERNEL,
+               "n_replicates": len(g),
                "candidate_retained": not diagnostic,
                "N_after_mean": g.N_after.mean()}
         norm_terms = []
@@ -104,9 +143,10 @@ def main():
         row["projection_scan_monotonic"] = monotonic
         rows.append(row)
     summ = pd.DataFrame(rows)
-    summ.to_csv("data/de_rg_summary.csv", index=False)
+    _atomic_csv(summ, "data/de_rg_summary.csv")
     with open("data/de_candidate_record.json", "w") as fh:
-        json.dump({"retained_betas": retained, "diagnostic_mode": diagnostic,
+        json.dump({"kernel": KERNEL, "retained_betas": retained,
+                   "diagnostic_mode": diagnostic,
                    "betas_used": betas, "checks_by_beta": reasons,
                    "scan_f_N128": dict(zip(map(str, beta_grid), map(float, f_scan))),
                    "scan_f_monotonic": monotonic}, fh, indent=1)

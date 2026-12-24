@@ -179,8 +179,7 @@ def main():
             grid_1_to_12=grid_wide,
             grid_3p1_to_4p9=grid_window,
             endpoints=endpoints))
-    with open(os.path.join(HERE, "certificates.json"), "w") as fh:
-        json.dump(result, fh, indent=1)
+    # (written below, only after every check has passed)
 
     print(f"mpmath dps={DPS_MAIN} (cross-check dps={DPS_CHECK}, "
           f"threshold diffs {float(agree_49):.3e} / {float(agree_31):.3e})")
@@ -205,8 +204,24 @@ def main():
         grid_wide["all_finite_differences_negative"] and \
         grid_window["all_log_deriv_negative"] and \
         grid_window["all_finite_differences_negative"]
-    print("OK: sandwich directions correct" if ok else "CHECK FAILED")
-    sys.exit(0 if ok else 1)
+    if not ok:
+        # Decide before writing: a failed run must not overwrite the
+        # previous (passing) certificate.
+        print("CHECK FAILED: certificates.json left unchanged",
+              file=sys.stderr)
+        sys.exit(1)
+    out_path = os.path.join(HERE, "certificates.json")
+    tmp = f"{out_path}.tmp{os.getpid()}"
+    try:
+        with open(tmp, "w") as fh:
+            json.dump(result, fh, indent=1)
+        os.replace(tmp, out_path)  # atomic
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+    print("OK: sandwich directions correct")
+    sys.exit(0)
 
 
 if __name__ == "__main__":

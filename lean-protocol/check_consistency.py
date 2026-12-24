@@ -14,14 +14,29 @@ inner => Python window => outer, and count exact agreement.  A case
 with inner != outer is in the explicit 1e-9 indeterminate band, not a
 mismatch; a violated implication is a mismatch.
 """
-import json, math, os, subprocess, sys
+import json, math, os, shutil, subprocess, sys, tempfile
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.expanduser(
-    "~/workspace/screening-data-repo/scripts"))
-from estimators import (observables, sprinkling, layered,  # noqa
-                        kr_bipartite, random_dag)
+sys.path.insert(0, HERE)
+# Self-contained in a clean checkout: observables + ensemble generators
+# are vendored in reference_observables.py (see its header).
+# SCREENING_SCRIPTS_DIR can point at a live screening-data-repo scripts/
+# directory instead, in which case estimators.* is used; that replaces
+# the reference implementation, so it is announced loudly.  CI/default
+# uses the vendored copy.
+_ext = os.environ.get("SCREENING_SCRIPTS_DIR")
+if _ext:
+    print(f"WARNING: SCREENING_SCRIPTS_DIR={_ext} set: using external "
+          "estimators.py instead of vendored reference_observables.py; "
+          "the reference implementation under comparison has been "
+          "replaced", file=sys.stderr)
+    sys.path.insert(0, _ext)
+    from estimators import (observables, sprinkling, layered,  # noqa
+                            kr_bipartite, random_dag)
+else:
+    from reference_observables import (observables, sprinkling, layered,  # noqa
+                                       kr_bipartite, random_dag)
 
 rng = np.random.default_rng(20261224)
 
@@ -128,10 +143,17 @@ def main : IO Unit := do
   for (name, c) in cases do
     IO.println s!"{{name}} {{heightDP c}} {{relCount c}} {{linkCount c}} {{dIntDefined c}} {{dIntWindowInner c}} {{dIntWindowOuter c}} {{panelPassDP c panel}} {{panelPassDInt c panel}} {{panelPassDIntOuter c panel}} {{fIntNum c}} {{fIntDen c}}"
 '''
-    open(os.path.join(HERE, "Check.lean"), "w").write(check)
-    r = subprocess.run([os.path.expanduser("~/.elan/bin/lean"), "--run",
-                        os.path.join(HERE, "Check.lean")],
-                       capture_output=True, text=True, timeout=1800)
+    lean = shutil.which(os.environ.get("LEAN", "lean"))
+    if not lean:
+        print("ERROR: lean executable not found on PATH "
+              "(set $LEAN or put lean on PATH)", file=sys.stderr)
+        sys.exit(2)
+    with tempfile.TemporaryDirectory(prefix="lean-consistency-") as td:
+        check_path = os.path.join(td, "Check.lean")
+        with open(check_path, "w") as fh:
+            fh.write(check)
+        r = subprocess.run([lean, "--run", check_path],
+                           capture_output=True, text=True, timeout=1800)
     if r.returncode != 0:
         print(r.stderr[-3000:]); sys.exit(1)
     lean_rows = {}
@@ -147,6 +169,9 @@ def main : IO Unit := do
                   "fIntNum", "fIntDen")
     bad, band, window_exact, panel_full_exact = [], [], 0, 0
     for row in rows:
+        if row["name"] not in lean_rows:
+            bad.append((row["name"], "missing_lean_row", True, False))
+            continue
         lr = lean_rows[row["name"]]
         for k in exact_keys:
             if row[k] != lr[k]:
@@ -181,9 +206,22 @@ def main : IO Unit := do
         window_true=sum(r["window"] for r in rows),
         panel_pass=sum(r["panel"] for r in rows),
         panel_full_pass=sum(r["panelFull"] for r in rows))
-    json.dump(dict(summary=summary, python=rows, lean=lean_rows),
-              open(os.path.join(HERE, "consistency.json"), "w"), indent=1)
+    out_path = os.path.join(HERE, "consistency.json")
+    tmp = f"{out_path}.tmp{os.getpid()}"
+    try:
+        with open(tmp, "w") as fh:
+            json.dump(dict(summary=summary, python=rows, lean=lean_rows),
+                      fh, indent=1)
+        os.replace(tmp, out_path)  # atomic: no torn consistency.json
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
     print(json.dumps(summary, indent=1))
+    if bad:
+        print(f"MISMATCH: {len(bad)} exact/window mismatch(es); "
+              "see consistency.json", file=sys.stderr)
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()

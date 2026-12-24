@@ -1,4 +1,12 @@
-"""Experiment C: BDG dynamical scan via C MCMC + analysis cube.
+"""WITHDRAWN: this script drives the original closure-add kernel
+(code/mcmc.c), which is irreversible and does NOT satisfy detailed
+balance.  Its dynamical results are withdrawn; do not use for
+production and do not overwrite current artifacts with its output.
+Refuses to run unless --allow-withdrawn-kernel is passed explicitly;
+every artifact it then writes is labelled kernel=orig-withdrawn.
+Corrected kernel: fix-run/code/fix.c --mode addable.
+
+Experiment C: BDG dynamical scan via C MCMC + analysis cube.
 
 Primary: 2D BDG, weight exp(+beta S). --sensitivity4d: 4D action, N=128,
 empty init only, fewer proposals (labelled sensitivity check).
@@ -15,6 +23,19 @@ sys.path.insert(0, "code")
 from causal import panel, mm_dimension, MASTER_SEED
 
 BETAS = [round(0.1 * i, 1) for i in range(9)]
+KERNEL = "orig-withdrawn"
+
+
+def atomic_write(path, write_fn):
+    """Write via a temp file in the same directory, then rename."""
+    tmp = f"{path}.tmp{os.getpid()}"
+    try:
+        write_fn(tmp)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
 
 
 def tau_ess(x):
@@ -92,6 +113,9 @@ def analyze_chain(cfg):
     row = {k: cfg[k] for k in ["N", "beta", "init", "action_dim", "proposals",
                                "burnin", "seed"]}
     row["tag"] = tag
+    row["kernel"] = KERNEL
+    # series action_density is S_dim/N for this chain's action_dim
+    row["action_density_dim"] = cfg["action_dim"]
     for col in ["action_density", "ordering_fraction", "height", "n_links"]:
         v = post[col].astype(float)
         tau, ess = tau_ess(v.values)
@@ -117,12 +141,13 @@ def analyze_chain(cfg):
         p = panel(R)
         p.update({"tag": tag, "N": cfg["N"], "beta": cfg["beta"],
                   "init": cfg["init"], "action_dim": cfg["action_dim"],
-                  "snapshot_step": step})
+                  "kernel": KERNEL, "snapshot_step": step})
         snap_rows.append(p)
     if snap_rows:
         sdf = pd.DataFrame(snap_rows)
         for k in ["d_mm", "d_interval", "ordering_fraction", "m1", "m2",
-                  "height_width", "heterogeneity", "nonlocal_C", "link_fraction"]:
+                  "height_width", "heterogeneity", "nonlocal_C", "link_fraction",
+                  "action_bdg2_density", "action_bdg4_density"]:
             row[f"snap_{k}_mean"] = sdf[k].astype(float).mean()
             row[f"snap_{k}_sd"] = sdf[k].astype(float).std(ddof=1)
         row["n_snapshots"] = len(snap_rows)
@@ -131,9 +156,19 @@ def analyze_chain(cfg):
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--sensitivity4d", action="store_true")
+    ap.add_argument("--allow-withdrawn-kernel", action="store_true",
+                    help="required: acknowledge this reruns the withdrawn "
+                         "orig kernel and overwrites data/c_* artifacts "
+                         "(labelled kernel=orig-withdrawn)")
     args = ap.parse_args()
+    if not args.allow_withdrawn_kernel:
+        ap.error("WITHDRAWN kernel: refusing to run/overwrite current "
+                 "artifacts; pass --allow-withdrawn-kernel to reproduce "
+                 "withdrawn results explicitly")
+    print("WARNING: running WITHDRAWN orig kernel; outputs labelled "
+          "kernel=orig-withdrawn", file=sys.stderr)
     subprocess.run(["gcc", "-O3", "-march=native", "-o", "code/mcmc",
                     "code/mcmc.c", "-lm"], check=True)
     cfgs = []
@@ -156,20 +191,29 @@ def main():
                          "seed": int(seeds[i].generate_state(1, dtype=np.uint64)[0]),
                          "tag": f"N{N}_b{beta:.1f}_{init}"})
         prefix = "c"
-    with open(f"data/{prefix}_chain_configs.json", "w") as fh:
-        json.dump(cfgs, fh, indent=1)
+    for cfg in cfgs:
+        cfg["kernel"] = KERNEL
+    def _write_configs(tmp):
+        with open(tmp, "w") as fh:
+            json.dump(cfgs, fh, indent=1)
+    atomic_write(f"data/{prefix}_chain_configs.json", _write_configs)
     with Pool(4) as pool:
         pool.map(run_chain, cfgs)
     with Pool(4) as pool:
         results = pool.map(analyze_chain, cfgs)
     chain_df = pd.DataFrame([r[0] for r in results])
-    chain_df.to_csv(f"data/{prefix}_cube_by_chain.csv", index=False)
+    atomic_write(f"data/{prefix}_cube_by_chain.csv",
+                 lambda tmp: chain_df.to_csv(tmp, index=False))
     snap_df = pd.DataFrame([s for r in results for s in r[1]])
-    snap_df.to_csv(f"data/{prefix}_snapshot_panel.csv", index=False)
+    atomic_write(f"data/{prefix}_snapshot_panel.csv",
+                 lambda tmp: snap_df.to_csv(tmp, index=False))
     if args.sensitivity4d:
-        print(chain_df[["N", "beta", "action_density_mean",
-                        "ordering_fraction_mean", "snap_d_mm_mean",
-                        "acceptance_postburn"]].to_string(index=False))
+        cols = ["N", "beta", "kernel", "action_density_dim",
+                "action_density_mean", "snap_action_bdg2_density_mean",
+                "snap_action_bdg4_density_mean", "ordering_fraction_mean",
+                "snap_d_mm_mean", "acceptance_postburn"]
+        print(chain_df[[c for c in cols if c in chain_df]]
+              .to_string(index=False))
         return
     # pooled per (N,beta) diagnostics
     rows, hist_rows = [], []
@@ -181,7 +225,8 @@ def main():
     for (N, beta), g in chain_df.groupby(["N", "beta"]):
         e = g[g.init == "empty"].iloc[0]
         c = g[g.init == "chain"].iloc[0]
-        row = {"N": N, "beta": beta}
+        row = {"N": N, "beta": beta, "kernel": KERNEL,
+               "action_density_dim": 2}
         for col in ["action_density", "ordering_fraction"]:
             row[f"{col}_mean_pooled"] = np.mean([e[f"{col}_mean"], c[f"{col}_mean"]])
             diff = e[f"{col}_mean"] - c[f"{col}_mean"]
@@ -203,12 +248,15 @@ def main():
         row["bimodality_coefficient"] = (sk ** 2 + 1) / ku if ku > 0 else np.nan
         counts, edges = np.histogram(v, bins=20)
         for i in range(20):
-            hist_rows.append({"N": N, "beta": beta, "bin_lo": edges[i],
+            hist_rows.append({"N": N, "beta": beta, "kernel": KERNEL,
+                              "bin_lo": edges[i],
                               "bin_hi": edges[i + 1], "count": counts[i]})
         rows.append(row)
     pooled = pd.DataFrame(rows)
-    pooled.to_csv("data/c_cube_pooled.csv", index=False)
-    pd.DataFrame(hist_rows).to_csv("data/c_action_histograms.csv", index=False)
+    atomic_write("data/c_cube_pooled.csv",
+                 lambda tmp: pooled.to_csv(tmp, index=False))
+    atomic_write("data/c_action_histograms.csv",
+                 lambda tmp: pd.DataFrame(hist_rows).to_csv(tmp, index=False))
     pd.set_option("display.width", 250)
     print(pooled[["N", "beta", "action_density_mean_pooled",
                   "ordering_fraction_mean_pooled", "snap_d_mm_mean",

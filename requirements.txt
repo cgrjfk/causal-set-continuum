@@ -1,0 +1,20 @@
+# Python dependencies for the numerical / checking scripts in this
+# repository (code/, fix-run/code/, revised-run/code/, lean-protocol/).
+#
+# Versions below are the ones verified locally on 2026-12-24
+# (Python 3.12.3, Ubuntu 24.04 system packages).  CI installs the
+# subset each job needs, at these exact versions, on Python 3.11
+# (see .github/workflows/lean.yml and checks.yml); keep the two in
+# sync when bumping.
+#
+#   numpy      observables, sprinklings, exact enumeration, checks
+#   scipy      Myrheim-Meyer dimension inversion (brentq, gammaln)
+#   pandas     benchmark tables / figure data assembly
+#   matplotlib figures
+#   mpmath     high-precision d_int-window certificates
+#              (lean-protocol/certificates.py)
+numpy==1.26.4
+scipy==1.11.4
+pandas==2.1.4
+matplotlib==3.6.3
+mpmath==1.2.1

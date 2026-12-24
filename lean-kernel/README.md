@@ -107,4 +107,10 @@ Build-time `#eval` sanity checks are included (empty state at `N = 3`:
 `naExec = 3`; a 3-chain: `coverExec = 2`; unit-oracle kernel entry
 `1 / 6`).
 
-No `sorry` (2496 lines, 122 theorems in `CausalSet/Kernel.lean`). Not submitted anywhere; local verification artifact.
+No `sorry` (2496 lines, 122 theorems in `CausalSet/Kernel.lean`).
+CI (`.github/workflows/lean.yml`) builds this formalisation and
+enforces an axiom whitelist (propext/Classical.choice/Quot.sound)
+on the main theorems. This formalisation is written up as part of
+the merged Lean pipeline manuscript in `../paper-lean-pipeline/`
+(submission package prepared, not yet submitted, no manuscript
+number); it has not been submitted separately anywhere.

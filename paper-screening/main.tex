@@ -1,9 +1,5 @@
-% Title candidates (aily to choose):
-%  A. Screening Dynamics for a Manifold Phase in Causal Sets: A Negative Result
-%  B. Configuration Counting Against the Manifold: Interval-Abundance Actions,
-%     Dimension Estimators, and the BDG Phase Diagram in the Unrestricted Causal-Set Ensemble
-%  C. No Manifold Phase in the Explored Interval-Abundance Action Family:
-%     Screening, Estimator Benchmarks, and Phase Structure of Causal Sets
+% Title (chosen 2026-12-24): Screening Dynamics for a Manifold Phase in
+% Causal Sets: A Negative Result in the Naturally Labelled Ensemble
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
@@ -207,11 +203,12 @@ conditional (within-branch) observables are never presented as typicality.
 \paragraph{Relation to companion work (overlap disclosure).}
 This draft is a companion to a target-blind continuum-emergence protocol
 manuscript currently under review at \emph{EPJ Plus}
-(EPJP-D-\allowbreak 26-\allowbreak 09505) \cite{companion-main} and to a Lean~4 formalization of the
-corrected sampler kernel used here \cite{companion-lean}. The present work is
+(EPJP-D-\allowbreak 26-\allowbreak 09505) \cite{companion-main} and to a merged Lean~4 companion
+manuscript \cite{companion-lean} whose sampler component formalizes the
+corrected sampler kernel used here. The present work is
 an execution of that protocol on a concrete action family; it does not
 duplicate the protocol paper's content, and the sampler's correctness proof
-is in the Lean companion. All numbers here come from the corrected kernel;
+is in the sampler component of the merged Lean companion. All numbers here come from the corrected kernel;
 an earlier closure-addition kernel that violated detailed balance was
 identified and withdrawn in the companion work, and none of its dynamical
 numbers are used.
@@ -258,7 +255,8 @@ $6.098/6.101/6.101$ vs.\ exact $6.073$). This validates the target
 distribution; slow mixing at large $N$ is handled by explicit equilibration
 criteria, not assumed away. We stress the distinction, because it is
 load-bearing for Sec.~\ref{sec:conditional}: detailed balance (proved for
-this kernel in the Lean companion \cite{companion-lean}) certifies
+this kernel in the sampler component of the merged Lean companion
+\cite{companion-lean}) certifies
 \emph{which} distribution the chain targets, not that a finite run at
 $N=128$ has mixed across basins. Every equilibrium claim below therefore
 rests on mixing diagnostics (dual initialization, autocorrelation times,
@@ -1094,8 +1092,11 @@ Physical Journal Plus} (manuscript EPJP-D-\allowbreak 26-\allowbreak 09505); it 
 target-blind discovery/validation protocol within which the screening
 reported here was carried out, but reports none of the screening,
 benchmark, or phase-diagram results in the present paper. A second
-companion manuscript \cite{companion-lean}, not yet submitted, proves
-detailed balance for the sampler used here; the present paper uses that
+companion manuscript, ``Machine-Checked Components of a Target-Blind
+Causal-Set Research Pipeline: Protocol, Screener, and Sampler in Lean 4''
+\cite{companion-lean}, not yet submitted, merges the protocol, screener,
+and sampler formalizations; its sampler component proves
+detailed balance for the sampler used here. The present paper uses that
 sampler as a tool and reports independent numerical results. Overlap is
 limited to the shared sampler, calibration conventions, and the disclosed
 history of the withdrawn earlier kernel; no text, figures, or results are
@@ -1106,13 +1107,15 @@ public repository \texttt{github.com/\allowbreak cgrjfk/\allowbreak causal-set-\
 (\texttt{paper-\allowbreak screening/}), alongside the companion protocol and Lean
 formalization. Sampler and analysis scripts, per-run summary tables
 (CSV/JSON), and the internal round reports underlying this manuscript
-(885 files) are collected in the dedicated repository
+(887 files) are collected in the dedicated repository
 \texttt{github.com/\allowbreak cgrjfk/\allowbreak causal-set-\allowbreak screening-\allowbreak data} (MIT
 licence), which is publicly available. The raw configuration snapshots and logs ($\approx$375\,MB
 across the screening, benchmark, and atlas runs) are not stored in git
 history; they are regenerable from the released scripts with the recorded
 parameters and seeds, and the summary tables suffice to reproduce every
-headline number quoted here.\par}
+headline number quoted here, including the screener detection-power rates
+(\texttt{scripts/detection\_power.py}, fixed seed 20261226, writing
+\texttt{summary/detection\_power\_results.json}).\par}
 
 \textbf{Use of artificial intelligence.} During the preparation of this
 work, the author used Muse (Meta AI) to assist with code implementation,
@@ -1168,9 +1171,10 @@ is an author.
   Gravity,'' manuscript EPJP-D-\allowbreak 26-\allowbreak 09505, under review at \emph{EPJ Plus}
   (2026).
 \bibitem{companion-lean}
-  G.~Chen, ``Proving the Sampler Correct: Machine-Checked Detailed Balance
-  for a Causal-Set Markov Chain Monte Carlo Kernel in Lean 4,'' companion
-  manuscript (2026), not yet submitted.
+  G.~Chen, ``Machine-Checked Components of a Target-Blind Causal-Set
+  Research Pipeline: Protocol, Screener, and Sampler in Lean 4,'' companion
+  manuscript (2026), not yet submitted; its sampler component contains the
+  detailed-balance proof for the kernel used here.
 \end{thebibliography}}
 
 \end{document}

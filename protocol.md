@@ -7,6 +7,13 @@
 > with it are withdrawn. The corrected addable kernel is in `fix-run/`,
 > corrected results in `revised-run/`, and the revised manuscript in
 > `paper-epjplus/`.
+>
+> **Path note (2026-12-24):** references below to `report.md` (and to
+> recording file hashes in a README, from the pre-git delivery) point
+> to files that are **not in the current repository tree**; they
+> survive, if at all, only in git history. Current status and data
+> classification live in the root `README.md` and `data/README.md`.
+> The protocol text below is otherwise unchanged.
 
 # Protocol — Appendix A minimal benchmark (fixed before dynamical scan)
 

@@ -87,16 +87,31 @@ example :
 """
 
 
-def run(cmd: list[str], *, cwd: Path, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        cmd,
-        cwd=cwd,
-        env=env,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        check=False,
-    )
+# Legal flow must evaluate to f_cont = 0/5 (see Protocol.lean example:
+# both toy configurations are rejected, weights 2+3).  Compiling is not
+# enough; the printed #eval values are checked.
+LEGAL_FLOW_EXPECTED = ["0", "5"]
+
+
+def run(cmd: list[str], *, cwd: Path, env: dict[str, str],
+        timeout: float) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(
+            cmd,
+            cwd=cwd,
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            check=False,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        out = exc.output.decode() if isinstance(exc.output, bytes) \
+            else (exc.output or "")
+        return subprocess.CompletedProcess(
+            cmd, returncode=124,
+            stdout=out + f"\nTIMEOUT after {timeout}s: {' '.join(cmd)}\n")
 
 
 def first_error_line(output: str) -> str:
@@ -114,6 +129,12 @@ def main() -> int:
         type=Path,
         default=None,
         help="lean-protocol directory (default: parent of this script's directory)",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=float(os.environ.get("LEAN_TIMEOUT", "600")),
+        help="per-invocation Lean timeout in seconds (default: 600)",
     )
     parser.add_argument(
         "--lean",
@@ -151,6 +172,7 @@ def main() -> int:
                 [lean, "-o", str(tmp / f"{module}.olean"), f"{module}.lean"],
                 cwd=root,
                 env=env,
+                timeout=args.timeout,
             )
             if result.returncode != 0:
                 print(f"FAIL build {module}.lean")
@@ -160,17 +182,26 @@ def main() -> int:
 
         legal_path = tmp / "LegalFlow.lean"
         legal_path.write_text(LEGAL_FLOW, encoding="utf-8")
-        legal = run([lean, str(legal_path)], cwd=root, env=env)
+        legal = run([lean, str(legal_path)], cwd=root, env=env,
+                    timeout=args.timeout)
         if legal.returncode != 0:
             failures.append("legal flow failed to compile")
             print("FAIL legal flow")
+            print(legal.stdout)
+        elif legal.stdout.split() != LEGAL_FLOW_EXPECTED:
+            failures.append(
+                f"legal flow values {legal.stdout.split()} != "
+                f"expected {LEGAL_FLOW_EXPECTED} (f_cont = 0/5)")
+            print(f"FAIL legal flow values: got "
+                  f"{legal.stdout.split()}, expected {LEGAL_FLOW_EXPECTED}")
             print(legal.stdout)
         else:
             print(f"PASS legal flow (output: {' '.join(legal.stdout.split())})")
 
         for filename, patterns in EXPECTED.items():
             path = violations_dir / filename
-            result = run([lean, str(path)], cwd=root, env=env)
+            result = run([lean, str(path)], cwd=root, env=env,
+                         timeout=args.timeout)
             output = result.stdout
 
             if result.returncode == 0:

@@ -1,5 +1,19 @@
 # Audit Report — Merged Lean Pipeline Manuscript
 
+> **Historical snapshot (2026-12-24), updated after repository audit.**
+> This report records the audit trail as it happened; page counts, commit
+> citations, and sync status below describe the state at each stage and
+> are superseded where they conflict with `submission-checklist.md`.
+> Current state: submission 32 pages / article 26 pages; Amani's
+> independent recheck is complete and its findings are fixed; checked
+> Lean code is pinned at `0a51350` (Lean CI run #10 passed; the earlier
+> `3be5492` pin had a red CI run #9 from a comment-grep false positive);
+> predecessor directories `paper-lean-kernel/` and `paper-protocol/` have
+> been removed from the repository (history retained in git); the
+> framing sentence was added to the introduction and cover letter after
+> this audit. Zip hashes below identify the package versions audited at
+> the time, not the current package.
+
 Date: 2026-12-24. Scope: format and content detection of the merged
 manuscript in this directory. Sources (read-only, unmodified):
 paper 2 `lean-kernel-paper-2026-12-24/main-lean.tex` (27 pp) and

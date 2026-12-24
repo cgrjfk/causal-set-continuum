@@ -1,0 +1,34 @@
+# Text files: normalize line endings to LF in the repository.
+# NOTE: sn-jnl.cls as vendored uses CR-only line endings; it is marked
+# binary below so git never rewrites the third-party template file.
+* text=auto eol=lf
+
+*.md text eol=lf
+*.tex text eol=lf
+*.py text eol=lf
+*.c text eol=lf
+*.lean text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.txt text eol=lf
+*.sh text eol=lf
+*.bst text eol=lf
+
+# Evidence data: never rewrite line endings (some retained CSVs
+# contain CRLF; renormalizing them would alter the scientific record)
+data/** -text
+fix-run/data/** -text
+revised-run/data/** -text
+
+# Binary / do-not-rewrite
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.zip binary
+*.tar.gz binary
+sn-jnl.cls binary
+**/sn-jnl.cls binary

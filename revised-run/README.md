@@ -66,6 +66,22 @@ barriers 1.10/0.85.
   width-256 windows `wlfull_w{1792_2048,1920_2176,2048_2304,2176_2432}_*`
   are unused and excluded from stitching;
   `data/wl_stitched_logg.csv` — stitched log g(S), truncated at S<2176.
+- `data/wlhigh_jobs.txt` lists **six** high windows
+  (`wh1792_1984`, `wh1888_2080`, `wh1984_2176`, `wh2080_2272`,
+  `wh2176_2368`, `wh2272_2464`), and init snapshots for all six are
+  retained (`data/init_wh*.txt`). Retained outputs
+  (`wlhigh_<name>.csv/.log/_logg.csv`) exist only for the first
+  three, which are the 3 width-192 windows used in stitching
+  (covering [1792,2176]). For the last three
+  (`wh2080_2272`, `wh2176_2368`, `wh2272_2464`) there is **no
+  retained output in this repository**; the repository record alone
+  does not establish whether they were run and discarded or never
+  run, and no result in the manuscript uses them. Note that
+  `bash code/run_wlhigh.sh` as written iterates the whole jobs file,
+  so rerunning it would also run those three windows and overwrite
+  the retained outputs of the first three.
+  `data/init_low.txt` / `data/init_high.txt` are retained N=64 init
+  snapshots not referenced by the current job lists or scripts.
 - `data/init_*.txt`, `data/wlfull_jobs.txt`, `data/wlhigh_jobs.txt` —
   window initial snapshots and job lists. Inits were selected by
   `code/pick_inits.py` as the pool snapshot nearest each window center

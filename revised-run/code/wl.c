@@ -16,14 +16,13 @@
  * (corrected); --mode orig reproduces the withdrawn kernel only.
  *
  * Usage:
- *   fix --n N --beta B --mode addable --seed S --proposals P
- *       --record-every R --init empty|chain --action 2|4
- *       --out series.csv [--snapshots snap.txt --snapshot-every SE]
  *   wl  --n 64 --beta 0 --mode addable --seed S --proposals P
- *       --init empty --init-file init.txt --wl --wl-lo LO --wl-hi HI
+ *       --record-every R --init empty|chain --action 2|4
+ *       [--init-file init.txt] --wl --wl-lo LO --wl-hi HI
  *       --wl-width 32 --lnf0 0.01 --lnf-target 0.00001
  *       --logg-out logg.csv --out series.csv
- *   fix --selftest
+ *       [--snapshots snap.txt --snapshot-every SE --burnin BURN]
+ *   wl --selftest
  * Snapshot file: blocks "SNAP <proposal>" then N lines of hex future-bitsets
  * (word 0 first, bit j of word w = relation to element 64w+j).
  */
@@ -32,6 +31,8 @@
 #include <string.h>
 #include <stdint.h>
 #include <math.h>
+#include <errno.h>
+#include <limits.h>
 
 #define MAXN 256
 #define W 4
@@ -68,6 +69,63 @@ static void rng_seed(uint64_t seed) {
     for (int i = 0; i < 4; i++) rng_state[i] = splitmix64(&x);
 }
 static double rng_double(void) { return (rng_next() >> 11) * (1.0 / 9007199254740992.0); }
+/* ---- CLI parsing helpers: every value is checked; bad input exits 2,
+ * never segfaults (atoi/atof on a missing or garbage value did). ---- */
+static const char *need_value(int argc, char **argv, int *a) {
+    if (*a + 1 >= argc) {
+        fprintf(stderr, "missing value for %s\n", argv[*a]);
+        exit(2);
+    }
+    return argv[++(*a)];
+}
+static long parse_long(const char *arg, const char *s) {
+    char *end; errno = 0;
+    long v = strtol(s, &end, 10);
+    if (errno || end == s || *end) {
+        fprintf(stderr, "invalid integer for %s: %s\n", arg, s); exit(2);
+    }
+    return v;
+}
+static double parse_double(const char *arg, const char *s) {
+    char *end; errno = 0;
+    double v = strtod(s, &end);
+    if (errno || end == s || *end || !isfinite(v)) {
+        fprintf(stderr, "invalid finite number for %s: %s\n", arg, s);
+        exit(2);
+    }
+    return v;
+}
+static uint64_t parse_seed(const char *arg, const char *s) {
+    char *end; errno = 0;
+    if (s[0] == '-') { fprintf(stderr, "invalid seed for %s: %s\n", arg, s); exit(2); }
+    uint64_t v = strtoull(s, &end, 10);
+    if (errno || end == s || *end) {
+        fprintf(stderr, "invalid seed for %s: %s\n", arg, s); exit(2);
+    }
+    return v;
+}
+static int same_path(const char *a, const char *b) {
+    if (!a || !b) return 0;
+    while (a[0] == '.' && a[1] == '/') a += 2;
+    while (b[0] == '.' && b[1] == '/') b += 2;
+    if (!strcmp(a, b)) return 1;
+    char *ra = realpath(a, NULL), *rb = realpath(b, NULL);
+    int same = ra && rb && !strcmp(ra, rb);
+    free(ra); free(rb);
+    return same;
+}
+static void check_distinct_paths(const char *a_name, const char *a,
+                                 const char *b_name, const char *b) {
+    if (same_path(a, b)) {
+        fprintf(stderr, "%s and %s must not be the same path (%s)\n",
+                a_name, b_name, a);
+        exit(2);
+    }
+}
+/* log of a uniform in (0,1]: rng_double() is [0,1), so log1p(-u) is
+ * finite (log(0) = -inf would auto-accept). */
+static double log_uniform(void) { return log1p(-rng_double()); }
+
 static int rng_below(int n) { /* Lemire */
     uint64_t x = rng_next();
     __uint128_t m = (__uint128_t)x * (uint64_t)n;
@@ -180,58 +238,147 @@ int main(int argc, char **argv) {
     int wl=0; double wl_lo=-256, wl_hi=1408, lnf0=1.0;
     N = 64;
     for (int a = 1; a < argc; a++) {
-        if (!strcmp(argv[a], "--selftest")) return selftest();
-        else if (!strcmp(argv[a], "--n")) N = atoi(argv[++a]);
-        else if (!strcmp(argv[a], "--beta")) beta = atof(argv[++a]);
-        else if (!strcmp(argv[a], "--seed")) seed = strtoull(argv[++a], NULL, 10);
-        else if (!strcmp(argv[a], "--proposals")) proposals = atol(argv[++a]);
-        else if (!strcmp(argv[a], "--burnin")) burnin = atol(argv[++a]);
-        else if (!strcmp(argv[a], "--record-every")) record_every = atol(argv[++a]);
-        else if (!strcmp(argv[a], "--snapshot-every")) snapshot_every = atol(argv[++a]);
-        else if (!strcmp(argv[a], "--init")) init = argv[++a];
-        else if (!strcmp(argv[a], "--action")) dim = atoi(argv[++a]);
-        else if (!strcmp(argv[a], "--out")) out_path = argv[++a];
-        else if (!strcmp(argv[a], "--mode")) { const char*m=argv[++a];
-            if (!strcmp(m,"addable")) MODE=2;
-            else if (!strcmp(m,"reject")) MODE=1;
-            else if (!strcmp(m,"orig")) MODE=0;
+        if (!strcmp(argv[a], "--selftest")) {
+            if (argc != 2) { fprintf(stderr, "--selftest takes no other args\n"); return 2; }
+            return selftest();
+        }
+        else if (!strcmp(argv[a], "--n")) N = (int)parse_long("--n", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--beta")) beta = parse_double("--beta", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--seed")) seed = parse_seed("--seed", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--proposals")) proposals = parse_long("--proposals", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--burnin")) burnin = parse_long("--burnin", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--record-every")) record_every = parse_long("--record-every", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--snapshot-every")) snapshot_every = parse_long("--snapshot-every", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--init")) init = need_value(argc, argv, &a);
+        else if (!strcmp(argv[a], "--action")) dim = (int)parse_long("--action", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--out")) out_path = need_value(argc, argv, &a);
+        else if (!strcmp(argv[a], "--mode")) { const char *m = need_value(argc, argv, &a);
+            if (!strcmp(m, "addable")) MODE = 2;
+            else if (!strcmp(m, "reject")) MODE = 1;
+            else if (!strcmp(m, "orig")) MODE = 0;
             else { fprintf(stderr, "unknown mode %s (addable|reject|orig)\n", m); return 2; } }
-        else if (!strcmp(argv[a], "--wl")) wl=1;
-        else if (!strcmp(argv[a], "--wl-lo")) wl_lo=atof(argv[++a]);
-        else if (!strcmp(argv[a], "--wl-hi")) wl_hi=atof(argv[++a]);
-        else if (!strcmp(argv[a], "--lnf0")) lnf0=atof(argv[++a]);
-        else if (!strcmp(argv[a], "--snapshots")) snap_path = argv[++a];
-        else if (!strcmp(argv[a], "--init-file")) init_file = argv[++a];
-        else if (!strcmp(argv[a], "--logg-out")) logg_path = argv[++a];
-        else if (!strcmp(argv[a], "--lnf-target")) lnf_target = atof(argv[++a]);
-        else if (!strcmp(argv[a], "--wl-width")) wl_width = atof(argv[++a]);
+        else if (!strcmp(argv[a], "--wl")) wl = 1;
+        else if (!strcmp(argv[a], "--wl-lo")) wl_lo = parse_double("--wl-lo", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--wl-hi")) wl_hi = parse_double("--wl-hi", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--lnf0")) lnf0 = parse_double("--lnf0", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--snapshots")) snap_path = need_value(argc, argv, &a);
+        else if (!strcmp(argv[a], "--init-file")) init_file = need_value(argc, argv, &a);
+        else if (!strcmp(argv[a], "--logg-out")) logg_path = need_value(argc, argv, &a);
+        else if (!strcmp(argv[a], "--lnf-target")) lnf_target = parse_double("--lnf-target", need_value(argc, argv, &a));
+        else if (!strcmp(argv[a], "--wl-width")) wl_width = parse_double("--wl-width", need_value(argc, argv, &a));
         else { fprintf(stderr, "unknown arg %s\n", argv[a]); return 2; }
     }
-    if (N < 2 || N > MAXN) { fprintf(stderr, "N out of range\n"); return 2; }
+    if (N < 2 || N > MAXN) { fprintf(stderr, "N out of range [2,%d]\n", MAXN); return 2; }
+    if (dim != 2 && dim != 4) { fprintf(stderr, "--action must be 2 or 4\n"); return 2; }
+    if (proposals < 0) { fprintf(stderr, "--proposals must be >= 0\n"); return 2; }
+    if (burnin < 0 || burnin > proposals) { fprintf(stderr, "--burnin must be in [0, proposals]\n"); return 2; }
+    if (record_every <= 0) { fprintf(stderr, "--record-every must be > 0\n"); return 2; }
+    if (snapshot_every < 0) { fprintf(stderr, "--snapshot-every must be >= 0\n"); return 2; }
+    if (strcmp(init, "empty") && strcmp(init, "chain")) {
+        fprintf(stderr, "--init must be empty|chain\n"); return 2;
+    }
+    if (!(wl_width > 0)) { fprintf(stderr, "--wl-width must be > 0\n"); return 2; }
+    if (wl) {
+        if (!(wl_lo < wl_hi)) { fprintf(stderr, "--wl-lo must be < --wl-hi\n"); return 2; }
+        if (wl_width > wl_hi - wl_lo) {
+            fprintf(stderr, "--wl-width wider than WL window\n"); return 2;
+        }
+        if ((wl_hi - wl_lo) / wl_width > 256) {
+            fprintf(stderr, "WL window needs more than 256 bins at width %g\n",
+                    wl_width);
+            return 2;
+        }
+        if (!(lnf0 > 0)) { fprintf(stderr, "--lnf0 must be > 0\n"); return 2; }
+        if (lnf_target < 0) { fprintf(stderr, "--lnf-target must be >= 0\n"); return 2; }
+    }
+    check_distinct_paths("--out", out_path, "--snapshots", snap_path);
+    check_distinct_paths("--out", out_path, "--logg-out", logg_path);
+    check_distinct_paths("--snapshots", snap_path, "--logg-out", logg_path);
+    check_distinct_paths("--init-file", init_file, "--out", out_path);
+    check_distinct_paths("--init-file", init_file, "--snapshots", snap_path);
+    check_distinct_paths("--init-file", init_file, "--logg-out", logg_path);
     rng_seed(seed);
     init_state(init);
-    if(init_file){ FILE*f=fopen(init_file,"r"); if(!f){fprintf(stderr,"cannot open init file\n");return 2;}
-      char line[4096]; memset(FUT,0,sizeof(FUT)); memset(PAST,0,sizeof(PAST));
-      /* skip to first hex line of length >=16 */
-      int got=0; while(got<N && fgets(line,sizeof(line),f)){ int L=strlen(line); while(L>0&&(line[L-1]=='\n'||line[L-1]=='\r'))line[--L]=0;
-        if(L<16) continue; for(int w=0;w<W;w++){ char tmp[17]; memcpy(tmp,line+16*w,16); tmp[16]=0; FUT[got][w]=strtoull(tmp,NULL,16);} got++; }
-      fclose(f); if(got<N){fprintf(stderr,"init file short %d\n",got);return 2;}
-      for(int i=0;i<N;i++)for(int j=0;j<N;j++) if((FUT[i][j>>6]>>(j&63))&1ULL) PAST[j][i>>6]|=1ULL<<(i&63);
+    if (init_file) {
+        FILE *f = fopen(init_file, "r");
+        if (!f) { fprintf(stderr, "cannot open init file %s\n", init_file); return 2; }
+        char line[4096];
+        memset(FUT, 0, sizeof(FUT)); memset(PAST, 0, sizeof(PAST));
+        /* Strict format: optional "SNAP <step>" header lines, then N
+         * rows of exactly W*16=64 hex chars (future bitsets).  Anything
+         * else is an error, not silently skipped/short-read. */
+        int got = 0, bad = 0;
+        while (got < N && fgets(line, sizeof(line), f)) {
+            int L = (int)strlen(line);
+            while (L > 0 && (line[L-1] == '\n' || line[L-1] == '\r'))
+                line[--L] = 0;
+            if (!strncmp(line, "SNAP ", 5)) continue;
+            if (L != W * 16) { bad = 1; break; }
+            for (int k = 0; k < L; k++) {
+                char c = line[k];
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
+                      (c >= 'A' && c <= 'F'))) { bad = 1; break; }
+            }
+            if (bad) break;
+            for (int w = 0; w < W; w++) {
+                char tmp[17]; memcpy(tmp, line + 16 * w, 16); tmp[16] = 0;
+                FUT[got][w] = strtoull(tmp, NULL, 16);
+            }
+            got++;
+        }
+        if (fclose(f) != 0) bad = 1;
+        if (bad) {
+            fprintf(stderr, "init file %s: malformed row (want %d hex chars)\n",
+                    init_file, W * 16);
+            return 2;
+        }
+        if (got < N) {
+            fprintf(stderr, "init file short: %d of %d rows\n", got, N);
+            return 2;
+        }
+        /* naturally labelled + transitive, no bits at/above N */
+        for (int i = 0; i < N; i++) {
+            for (int j = 0; j < MAXN; j++) {
+                if (!getbit(FUT, i, j)) continue;
+                if (j >= N || j <= i) {
+                    fprintf(stderr, "init file: relation %d->%d not naturally labelled\n", i, j);
+                    return 2;
+                }
+                for (int w = 0; w < W; w++)
+                    if (FUT[j][w] & ~FUT[i][w]) {
+                        fprintf(stderr, "init file: not transitive (%d->%d)\n", i, j);
+                        return 2;
+                    }
+            }
+        }
+        for (int i = 0; i < N; i++)
+            for (int j = 0; j < N; j++)
+                if (getbit(FUT, i, j)) PAST[j][i >> 6] |= 1ULL << (i & 63);
     }
-    FILE *out = out_path ? fopen(out_path, "w") : stdout;
-    FILE *snap = snap_path ? fopen(snap_path, "w") : NULL;
-    if (!out || (snap_path && !snap)) { fprintf(stderr, "cannot open output\n"); return 2; }
-    fprintf(out, "proposal,action,action_density,ordering_fraction,n_related,n_links,height,accepted_cum,proposed_add,accepted_add,proposed_remove,accepted_remove\n");
-
     long rel; int nl, ni, na;
     double S = compute(FUT, PAST, dim, &rel, &nl, &ni, &na, links_list, incomp_list, addable_list);
+    if (wl && (S < wl_lo || S >= wl_hi)) {
+        fprintf(stderr, "initial S=%g outside WL window [%g,%g)\n", S, wl_lo, wl_hi);
+        return 2;
+    }
+    FILE *out = out_path ? fopen(out_path, "w") : stdout;
+    if (!out) { fprintf(stderr, "cannot open --out %s\n", out_path); return 2; }
+    FILE *snap = snap_path ? fopen(snap_path, "w") : NULL;
+    if (snap_path && !snap) {
+        fprintf(stderr, "cannot open --snapshots %s\n", snap_path);
+        if (out != stdout) fclose(out);
+        return 2;
+    }
+    int io_error = 0;
+    if (fprintf(out, "proposal,action,action_density,ordering_fraction,n_related,n_links,height,accepted_cum,proposed_add,accepted_add,proposed_remove,accepted_remove\n") < 0)
+        io_error = 1;
     long acc = 0, prop_add = 0, acc_add = 0, prop_rem = 0, acc_rem = 0;
     /* WL state: bins width32 S in [-256,1408) */
     static double logg[256]; static long hist[256]; static int visited[256]; static double binsum[256]; static long bincnt[256]; long round_trips=0; int rt_state=0;
     double lnf=lnf0; long wl_rounds=0, first_flat=-1;
     #define BIN(x) ((int)(((x)-wl_lo)/wl_width))
 
-    for (long step = 1; step <= proposals; step++) {
+    for (long step = 1; step <= proposals && !io_error; step++) {
         int do_add = rng_double() < 0.5;
         if (do_add && (MODE==2?na:ni) > 0) {
             prop_add++;
@@ -251,8 +398,8 @@ int main(int argc, char **argv) {
             double cS = compute(CFUT, CPAST, dim, &crel, &cnl, &cni, &cna, clinks_list, cincomp_list, caddable_list);
             double log_acc = beta * (cS - S) + log((double)(MODE==2?na:ni)) - log((double)cnl);
             if(MODE==1 && crel-rel>1) log_acc=-1e100;
-            if(wl){ if(cS<wl_lo||cS>=wl_hi) log_acc=-1e100; else log_acc += logg[BIN(S)]-logg[BIN(cS)]; }
-            if (log(rng_double()) < log_acc) {
+            if(wl){ int bS=BIN(S), bc=BIN(cS); if(cS<wl_lo||cS>=wl_hi||bS<0||bS>=256||bc<0||bc>=256) log_acc=-1e100; else log_acc += logg[bS]-logg[bc]; }
+            if (log_uniform() < log_acc) {
                 memcpy(FUT, CFUT, sizeof(FUT)); memcpy(PAST, CPAST, sizeof(PAST));
                 memcpy(links_list, clinks_list, sizeof(int) * cnl);
                 memcpy(incomp_list, cincomp_list, sizeof(int) * cni);
@@ -268,8 +415,8 @@ int main(int argc, char **argv) {
             long crel; int cnl, cni, cna;
             double cS = compute(CFUT, CPAST, dim, &crel, &cnl, &cni, &cna, clinks_list, cincomp_list, caddable_list);
             double log_acc = beta * (cS - S) + log((double)nl) - log((double)(MODE==2?cna:cni));
-            if(wl){ if(cS<wl_lo||cS>=wl_hi) log_acc=-1e100; else log_acc += logg[BIN(S)]-logg[BIN(cS)]; }
-            if (log(rng_double()) < log_acc) {
+            if(wl){ int bS=BIN(S), bc=BIN(cS); if(cS<wl_lo||cS>=wl_hi||bS<0||bS>=256||bc<0||bc>=256) log_acc=-1e100; else log_acc += logg[bS]-logg[bc]; }
+            if (log_uniform() < log_acc) {
                 memcpy(FUT, CFUT, sizeof(FUT)); memcpy(PAST, CPAST, sizeof(PAST));
                 memcpy(links_list, clinks_list, sizeof(int) * cnl);
                 memcpy(incomp_list, cincomp_list, sizeof(int) * cni);
@@ -292,22 +439,42 @@ int main(int argc, char **argv) {
           if(lnf_target>0 && lnf<lnf_target){ fprintf(stderr,"WL reached lnf target at step %ld\n",step); proposals=step; break; } }
         if (step % record_every == 0 || step == proposals) {
             double f = 2.0 * rel / ((double)N * (N - 1));
-            fprintf(out, "%ld,%.6f,%.8f,%.8f,%ld,%d,%d,%ld,%ld,%ld,%ld,%ld\n",
-                    step, S, S / N, f, rel, nl, height_of(FUT),
-                    acc, prop_add, acc_add, prop_rem, acc_rem);
+            if (fprintf(out, "%ld,%.6f,%.8f,%.8f,%ld,%d,%d,%ld,%ld,%ld,%ld,%ld\n",
+                        step, S, S / N, f, rel, nl, height_of(FUT),
+                        acc, prop_add, acc_add, prop_rem, acc_rem) < 0)
+                io_error = 1;
         }
         if (snap && snapshot_every > 0 && step > burnin && step % snapshot_every == 0) {
-            fprintf(snap, "SNAP %ld\n", step);
-            for (int i = 0; i < N; i++) {
-                for (int w = 0; w < W; w++) fprintf(snap, "%016llx", (unsigned long long)FUT[i][w]);
-                fprintf(snap, "\n");
+            if (fprintf(snap, "SNAP %ld\n", step) < 0) io_error = 1;
+            for (int i = 0; i < N && !io_error; i++) {
+                for (int w = 0; w < W; w++)
+                    if (fprintf(snap, "%016llx", (unsigned long long)FUT[i][w]) < 0)
+                        io_error = 1;
+                if (fprintf(snap, "\n") < 0) io_error = 1;
             }
         }
     }
-    if (out != stdout) fclose(out);
-    if (snap) fclose(snap);
-    if(logg_path){ FILE*g=fopen(logg_path,"w"); fprintf(g,"bin_lo,bin_hi,logg,visited,mean_S,count\n");
-      int nb=(int)((wl_hi-wl_lo)/wl_width); for(int q=0;q<nb;q++) fprintf(g,"%g,%g,%.10f,%d,%.4f,%ld\n",wl_lo+q*wl_width,wl_lo+(q+1)*wl_width,logg[q],visited[q],bincnt[q]?binsum[q]/bincnt[q]:0,bincnt[q]); fclose(g); }
+    if (out != stdout && fclose(out) != 0) io_error = 1;
+    if (snap && fclose(snap) != 0) io_error = 1;
+    if (logg_path) {
+        FILE *g = fopen(logg_path, "w");
+        if (!g) {
+            fprintf(stderr, "cannot open --logg-out %s\n", logg_path);
+            return 2;
+        }
+        if (fprintf(g, "bin_lo,bin_hi,logg,visited,mean_S,count\n") < 0)
+            io_error = 1;
+        int nb = (int)((wl_hi - wl_lo) / wl_width);
+        if (nb > 256) nb = 256;
+        for (int q = 0; q < nb; q++)
+            if (fprintf(g, "%g,%g,%.10f,%d,%.4f,%ld\n",
+                        wl_lo + q * wl_width, wl_lo + (q + 1) * wl_width,
+                        logg[q], visited[q],
+                        bincnt[q] ? binsum[q] / bincnt[q] : 0, bincnt[q]) < 0)
+                io_error = 1;
+        if (fclose(g) != 0) io_error = 1;
+    }
+    if (io_error) { fprintf(stderr, "output write/close failed\n"); return 1; }
     fprintf(stderr, "wl_round_trips=%ld\n",round_trips);
     fprintf(stderr, "done N=%d beta=%g init=%s mode=%d wl=%d acc=%ld/%ld finalS=%g rel=%ld wl_rounds=%ld first_flat=%ld lnf=%g\n",
             N, beta, init, MODE, wl, acc, proposals, S, rel, wl_rounds, first_flat, lnf);

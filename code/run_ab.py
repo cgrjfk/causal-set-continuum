@@ -10,7 +10,8 @@ from causal import sprinkling, layered, panel, MASTER_SEED
 PANEL_KEYS = ["ordering_fraction", "d_mm", "d_interval", "f_interval", "m1", "m2",
               "mean_interval_frac", "link_fraction", "a0", "a1", "a2", "a3",
               "height", "width_rank", "height_width", "heterogeneity",
-              "degree_cv2", "nonlocal_C", "action_density"]
+              "degree_cv2", "nonlocal_C", "action_bdg2_density",
+              "action_bdg4_density"]
 
 
 def jobs():

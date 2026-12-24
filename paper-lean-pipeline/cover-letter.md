@@ -57,7 +57,7 @@ definitions, calibration conventions, and the disclosed history of the
 withdrawn kernel. (ii) A third companion manuscript, "Screening Dynamics for a Manifold
 Phase in Causal Sets: A Negative Result in the Naturally Labelled
 Ensemble", reporting the execution of the protocol, has its submission
-package prepared; it is not confirmed submitted, and no manuscript
+package prepared; it is not yet submitted, and no manuscript
 number is claimed for it. The present manuscript's contribution —
 the formalizations, the violation-rejection demonstration and its disclosed
 limit, and the cross-implementation agreement results — is reported in
@@ -67,7 +67,7 @@ neither companion.
 public in the repository github.com/cgrjfk/causal-set-continuum. The
 checked code state (lean-kernel/, lean-protocol/ including the
 violations regression runner) is pinned at commit
-3be5492429d7f01d88fcdb56160046f84adb17ab, with continuous integration
+0a51350f387f84f72a643289502736f570a64982, whose Lean continuous-integration run passed,
 verifying compilation, absence of `sorry`, axiom dependencies, and the
 exhaustive $N\le7$ agreement check from a clean checkout. That pin
 identifies the checked code and does not contain the final manuscript

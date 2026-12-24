@@ -1,5 +1,14 @@
 # GitHub Sync Manifest — Merged Lean Pipeline Manuscript
 
+> **Historical record (2026-12-24), superseded.** The sync described
+> below was executed and then superseded by later syncs (Amani-fix sync,
+> framing-sentence sync, repository cleanup removing the predecessor
+> directories, and the audit-fix sync). Current baseline before the
+> audit-fix sync: repository HEAD `963b216`; checked Lean code pinned at
+> `0a51350`; article 26 pages / submission 32 pages. Do not follow the
+> "do not delete" or placeholder instructions below; they describe the
+> state at preparation time.
+
 Prepared 2026-12-24. **Executed:** text files pushed at e81f0b1; PDFs/figures uploaded at 3be5492; Data Availability updated to 3be5492. Target repository: `cgrjfk/causal-set-continuum`.
 Suggested new directory: `paper-lean-pipeline/`.
 

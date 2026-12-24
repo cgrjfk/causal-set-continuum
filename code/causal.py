@@ -163,9 +163,15 @@ def panel(R):
             out[f"a{k}"] = np.nan
         out["link_fraction"] = np.nan
         out["m1"] = out["m2"] = out["mean_interval_frac"] = np.nan
-    S2, Nk = action_bdg_from_counts(N, m)
+    S2, Nk = action_bdg_from_counts(N, m, dim=2)
+    S4, _ = action_bdg_from_counts(N, m, dim=4)
     out["action_bdg2"] = S2
-    out["action_density"] = S2 / N
+    out["action_bdg2_density"] = S2 / N
+    out["action_bdg4"] = S4
+    out["action_bdg4_density"] = S4 / N
+    # Deprecated alias, BDG2 only -- do not use in new code; the bare name
+    # hid which action dimension the density referred to.
+    out["action_density"] = out["action_bdg2_density"]
     for k in range(4):
         out[f"N{k+1}"] = Nk[k]
     # interval dimension + nonlocal diagnostic
@@ -211,9 +217,14 @@ def panel(R):
     return out
 
 
-def action_bdg_from_counts(N, m_interior):
+def action_bdg_from_counts(N, m_interior, dim=2):
     Nk = [int(np.sum(m_interior == k)) for k in range(4)]
-    S = N - 2 * Nk[0] + 4 * Nk[1] - 2 * Nk[2]
+    if dim == 2:
+        S = N - 2 * Nk[0] + 4 * Nk[1] - 2 * Nk[2]
+    elif dim == 4:
+        S = N - Nk[0] + 9 * Nk[1] - 16 * Nk[2] + 8 * Nk[3]
+    else:
+        raise ValueError(f"dim must be 2 or 4, got {dim!r}")
     return float(S), Nk
 
 

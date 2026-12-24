@@ -1,6 +1,6 @@
 # Submission Checklist — Merged Lean Pipeline Manuscript (EPJ Plus)
 
-Prepared 2026-12-24. Nothing submitted. Merged package synced to GitHub paper-lean-pipeline/ (text commit e81f0b1, PDFs/figures commit 3be5492). The merged
+Prepared 2026-12-24; updated after repository audit 2026-12-24. Nothing submitted. Merged package synced to GitHub paper-lean-pipeline/ (baseline HEAD 963b216 before the audit-fix sync). Checked Lean code is pinned at 0a51350, the first commit containing the violations runner whose Lean CI run (#10) passed both jobs; the earlier pin 3be5492 had a red CI run (#9) from a comment-grep false positive and is no longer cited. The merged
 manuscript replaces the separate sampler (paper 2) and protocol-as-code
 (paper 4) submission plans; neither predecessor was submitted.
 
@@ -19,7 +19,7 @@ whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
       manuscript's status changes, update the overlap disclosure and the
       `companion` reference wording. Verify its status on submission day.
 - [ ] **Data Availability pin (revised after Amani recheck)**: commit
-      `3be5492429d7f01d88fcdb56160046f84adb17ab` pins the checked Lean code
+      `0a51350f387f84f72a643289502736f570a64982` pins the checked Lean code
       (lean-kernel/, lean-protocol/ incl. violations runner) only; it does
       NOT contain the final manuscript source. Declarations and cover
       letter now state this explicitly and point to `paper-lean-pipeline/`
@@ -49,12 +49,12 @@ whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
       confirmation appears, stop and re-check before continuing.
 - [ ] Funding: no funding. Competing interests: none.
 - [ ] Data availability and AI-use statements identical to the
-      manuscript Declarations (code pin 3be5492; manuscript at HEAD /
+      manuscript Declarations (code pin 0a51350; manuscript at HEAD /
       submission files authoritative).
 - [ ] Related manuscripts: main manuscript EPJP-D-26-09505 under review;
       screening companion "Screening Dynamics for a Manifold Phase in
       Causal Sets: A Negative Result in the Naturally Labelled Ensemble"
-      only as "submission package prepared, not confirmed submitted" —
+      only as "submission package prepared, not yet submitted" —
       no manuscript number.
 - [ ] Cover letter: paste/upload `cover-letter.md` (code pin + HEAD wording).
 

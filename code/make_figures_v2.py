@@ -3,8 +3,23 @@
 Presentation only: every plotted value comes from the same CSVs as the
 original figures. Unified Okabe--Ito colourblind-friendly palette,
 300 dpi, sized for REVTeX figure* (text width ~7 in).
+
+HISTORICAL / NOT RUNNABLE AS-IS: this redraw targeted deleted paths
+(~/workspace/causal-set-benchmark, paper-revised/, pt-run/) and its
+C/D/E/PT panels plot WITHDRAWN orig-kernel data.  It refuses to run
+unless --allow-historical-withdrawn is passed; then BASE is this
+repository (override with --base <dir> or $CAUSAL_SET_REPO), outputs go
+to <BASE>/figures-historical-v2/ (never over figures/), the
+deleted pt-run figure is skipped if its CSV is absent, and withdrawn
+panels are titled kernel=orig-withdrawn.
 """
 import os
+import sys
+if "--allow-historical-withdrawn" not in sys.argv:
+    sys.exit("HISTORICAL/WITHDRAWN: refusing to run; pass "
+             "--allow-historical-withdrawn to reproduce explicitly "
+             "(outputs to figures-historical-v2, titled "
+             "kernel=orig-withdrawn)")
 import shutil
 import numpy as np
 import pandas as pd
@@ -13,9 +28,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
-BASE = os.path.expanduser("~/workspace/causal-set-benchmark")
-OUT = os.path.join(BASE, "paper-revised", "figures")
+_argv = sys.argv[1:]
+BASE = (_argv[_argv.index("--base") + 1] if "--base" in _argv
+        else os.environ.get(
+            "CAUSAL_SET_REPO",
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+OUT = os.path.join(BASE, "figures-historical-v2")
 os.makedirs(OUT, exist_ok=True)
+print("WARNING: historical redraw of WITHDRAWN orig-kernel data "
+      f"(kernel=orig-withdrawn); BASE={BASE} OUT={OUT}", file=sys.stderr)
 
 # Okabe-Ito palette
 OI = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7",
@@ -162,6 +183,7 @@ def fig_beta_scan():
                       columnspacing=0.9)
     panel_labels(axes)
     fig.tight_layout(w_pad=1.4, h_pad=0.8)
+    fig.suptitle("Experiment C (kernel=orig-withdrawn)")
     save(fig, "figC_beta_scan.png")
     g = chain[(chain.N == 256) & (chain.beta == 0.8)]
     print("C N=256 beta=0.8 f by init:",
@@ -196,13 +218,19 @@ def fig_rg():
     axes[0].legend(loc="center left", handlelength=1.5)
     panel_labels(axes)
     fig.tight_layout(w_pad=1.4)
+    fig.suptitle("Experiments D/E (kernel=orig-withdrawn)")
     save(fig, "figDE_rg_displacement.png")
     print("DE delta_f range:", df.delta_ordering_fraction.min(),
           df.delta_ordering_fraction.max())
 
 
 def fig_pt():
-    summ = pd.read_csv(f"{BASE}/pt-run/data/pt_summary_by_init.csv")
+    _pt = f"{BASE}/pt-run/data/pt_summary_by_init.csv"
+    if not os.path.exists(_pt):
+        print(f"skipping figPT: {_pt} absent (deleted historical path)",
+              file=sys.stderr)
+        return
+    summ = pd.read_csv(_pt)
     Ns = sorted(summ.N.unique())
     fig, axes = plt.subplots(2, len(Ns), figsize=(7.0, 3.9),
                              sharex=True, sharey="row", squeeze=False)
@@ -235,6 +263,7 @@ def fig_pt():
                bbox_to_anchor=(0.5, 1.015), handlelength=2.2)
     panel_labels(axes)
     fig.tight_layout(w_pad=0.7, h_pad=0.8)
+    fig.suptitle("PT scan (kernel=orig-withdrawn)")
     save(fig, "figPT_beta_scan.png")
     g = summ[(summ.N == 256) & (summ.beta == 0.8)]
     print("PT N=256 beta=0.8 f by init:",
@@ -247,12 +276,5 @@ if __name__ == "__main__":
     fig_beta_scan()
     fig_rg()
     fig_pt()
-    # keep the other copies in sync
-    for name in ["figA_calibration.png", "figB_layered_vs_sprinkling.png",
-                 "figC_beta_scan.png", "figDE_rg_displacement.png"]:
-        shutil.copy(os.path.join(OUT, name),
-                    os.path.join(BASE, "figures", name))
-    shutil.copy(os.path.join(OUT, "figPT_beta_scan.png"),
-                os.path.join(BASE, "pt-run", "figures",
-                             "figPT_beta_scan.png"))
-    print("synced copies")
+    print("historical outputs in", OUT,
+          "(not synced over figures/: withdrawn data)")

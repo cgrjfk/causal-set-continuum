@@ -1,0 +1,49 @@
+# Build artifacts and local tooling state only.
+# Evidence data (CSV/JSON/logs/snapshots under data/, fix-run/data/,
+# revised-run/data/) is deliberately NOT ignored: it is part of the
+# scientific record, including withdrawn old-kernel outputs.
+
+# C binaries (built next to sources by the documented commands)
+code/mcmc
+fix-run/code/fix
+revised-run/code/wl
+*.o
+*.a
+*.so
+*.dylib
+
+# Lean / Lake
+.lake/
+*.olean
+*.ilean
+*.trace
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# LaTeX auxiliary files (PDFs are kept: manuscripts ship them)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+# (no blanket *.log rule: run logs are evidence; only the TeX log)
+paper-epjplus/main-epjplus.log
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+*.vrb
+
+# Editor / OS / temporary output
+.DS_Store
+*~
+*.swp
+*.tmp
+tmp/

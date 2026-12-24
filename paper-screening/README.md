@@ -17,5 +17,15 @@ Status: submission package prepared, not yet submitted.
 Data and scripts: https://github.com/cgrjfk/causal-set-screening-data
 Figures: `fig-conditional.pdf`, `fig-benchmark.pdf`,
 `causal-set-bdg-phase-diagram-f-beta.png`,
-`causal-set-bdg-phase-diagram-deltaS-beta.png` (regenerate with
-`make_figures.py`).
+`causal-set-bdg-phase-diagram-deltaS-beta.png`.
+`make_figures.py` regenerates only `fig-conditional.{pdf,png}` and
+`fig-benchmark.{pdf,png}` (from the tables in `main.tex`); it does not
+produce the two BDG phase-diagram PNGs. Those are copied artifacts from
+the BDG phase-diagram run: `causal-set-bdg-phase-diagram-f-beta.png` is
+the output of `scripts/figures.py` in the screening-data repository
+(also under `scripts/bdg-phase-diagram-2026-12-24/` there) run on that
+run's `scan_summary.json`, while no generating script for
+`causal-set-bdg-phase-diagram-deltaS-beta.png` is included in either
+repository copy (its underlying branch data are in the same
+`scan_summary.json` in screening-data; see the BDG phase-diagram report
+there).

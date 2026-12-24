@@ -12,9 +12,11 @@ Method
 ------
 * Python side: masks are enumerated with numpy (transitivity = no triple
   i<j<k with ij, jk present and ik absent); fields come from the reference
-  implementation `observables` in
-  ~/workspace/screening-data-repo/scripts/estimators.py (which re-exports
-  pilot.py's observables), plus an independent recomputation of the f_int
+  implementation `observables` vendored in reference_observables.py
+  next to this script (verbatim from the screening pilot; the optional
+  SCREENING_SCRIPTS_DIR override below replaces it with a live
+  estimators.py and prints a warning when used), plus an independent
+  recomputation of the f_int
   numerator/denominator mirroring pilot.agg_f(max(4, N//16)), as in
   check_consistency.py.  Panel: finite d_int, 3 <= height <= 10,
   0.4 <= link_frac <= 0.9.
@@ -63,6 +65,10 @@ sys.path.insert(0, HERE)
 # used; the two must agree, and CI uses the vendored copy.
 _ext = os.environ.get("SCREENING_SCRIPTS_DIR")
 if _ext:
+    print(f"WARNING: SCREENING_SCRIPTS_DIR={_ext} set: using external "
+          "estimators.observables instead of vendored "
+          "reference_observables.py; the reference implementation under "
+          "comparison has been replaced", file=sys.stderr)
     sys.path.insert(0, _ext)
     from estimators import observables  # noqa: E402
 else:
@@ -169,6 +175,8 @@ def run_lean():
     elif shutil.which("lean") and shutil.which("leanc"):
         lean, leanc = shutil.which("lean"), shutil.which("leanc")
     else:  # elan default install location (CI installs elan the same way)
+        print("WARNING: lean/leanc not on PATH; falling back to "
+              "~/.elan/bin", file=sys.stderr)
         lean_dir = os.path.expanduser("~/.elan/bin")
         lean = os.path.join(lean_dir, "lean")
         leanc = os.path.join(lean_dir, "leanc")
@@ -298,8 +306,16 @@ def main():
                 "panelPassDP (proved equal to naive height/panelPass: "
                 "heightDP_eq_height, panelPassDP_eq_panelPass), naive "
                 "values also emitted and compared."))
-    with open(os.path.join(HERE, "exhaustive_results.json"), "w") as fh:
-        json.dump(summary, fh, indent=1)
+    out_path = os.path.join(HERE, "exhaustive_results.json")
+    tmp = f"{out_path}.tmp{os.getpid()}"
+    try:
+        with open(tmp, "w") as fh:
+            json.dump(summary, fh, indent=1)
+        os.replace(tmp, out_path)  # atomic
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
     print(json.dumps({k: summary[k] for k in
                       ("total_configurations", "lean_rows",
                        "enumeration_sequence_match", "mismatch_count",

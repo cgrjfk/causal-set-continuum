@@ -1,5 +1,22 @@
 # Response to reviewer — Screening Dynamics for a Manifold Phase in Causal Sets: A Negative Result
 
+> **HISTORICAL / SUPERSEDED — do not submit or cite as current.**
+> This file is the point-by-point response to an external review of an
+> earlier draft, kept as a record of that revision round. Everything
+> version-specific in it has been superseded by the current manuscript
+> (`main.tex` in this directory; article 18 pp., EPJ Plus submission
+> version 20 pp.): the old title without the "in the Naturally Labelled
+> Ensemble" qualifier, the 13 pp. draft and its section references, the
+> earlier pass-rate bounds (now the hard-window block-count bound
+> $P_{\rm pass}\lesssim2.5\times10^{-2}$ per size; see `main.tex`), the
+> 883-file / private-repository / TODO statements about the data
+> repository (now public, 887 files, including
+> `scripts/detection_power.py` and `summary/detection_power_results.json`),
+> and the pre-merge Lean companion title (now "Machine-Checked Components
+> of a Target-Blind Causal-Set Research Pipeline: Protocol, Screener, and
+> Sampler in Lean 4"). Where this file and `main.tex` disagree, `main.tex`
+> is authoritative.
+
 We thank the reviewer for a careful and constructive report. We agree with
 the overall assessment (major revision) and with essentially every specific
 point. Below we respond point by point; section references are to the
