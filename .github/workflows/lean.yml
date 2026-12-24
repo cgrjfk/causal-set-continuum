@@ -11,10 +11,12 @@ on:
     branches: ["main"]
     paths:
       - "lean-kernel/**"
+      - "lean-protocol/**"
       - ".github/workflows/lean.yml"
   pull_request:
     paths:
       - "lean-kernel/**"
+      - "lean-protocol/**"
       - ".github/workflows/lean.yml"
   workflow_dispatch:
 
@@ -90,3 +92,34 @@ jobs:
             exit 1
           fi
           echo "Main theorems depend only on standard axioms."
+
+
+  build-protocol:
+    name: lean build (lean-protocol)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for sorry / admit / custom axioms (lean-protocol)
+        run: |
+          if grep -rnE '\b(sorry|admit|axiom)\b' \
+              lean-protocol/Screener.lean lean-protocol/Protocol.lean; then
+            echo "::error::sorry/admit/custom axiom found in lean-protocol sources"
+            exit 1
+          fi
+          echo "No sorry/admit/custom axioms in lean-protocol sources."
+
+      - name: Install elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Install pinned toolchain and compile lean-protocol
+        working-directory: lean-protocol
+        run: |
+          elan toolchain install "$(cat lean-toolchain)"
+          lean --version
+          lean -o Screener.olean Screener.lean
+          LEAN_PATH=. lean Protocol.lean
