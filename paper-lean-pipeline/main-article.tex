@@ -1,0 +1,1942 @@
+% Springer Nature LaTeX template (sn-jnl, sn-mathphys-num).
+% Merged methods manuscript: protocol, sampler, and screener formalisations.
+% Replaces two unsubmitted predecessor drafts; not yet submitted.
+\PassOptionsToPackage{hypertexnames=false}{hyperref}
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage[title]{appendix}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{microtype}
+% Spacing harmonised with the predecessor submission drafts.
+\raggedbottom
+\setlength{\emergencystretch}{3em}
+\widowpenalty=150 \clubpenalty=150 \displaywidowpenalty=150
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.7}
+\setlength{\textfloatsep}{14pt plus 2pt minus 4pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{6pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{2pt plus 2pt}
+\setlength{\belowdisplayshortskip}{5pt plus 2pt minus 2pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+% Allow line breaks after underscores inside Lean identifiers.
+\let\leanunderscore\_
+\DeclareRobustCommand{\lean}[1]{{\def\_{\leanunderscore\allowbreak}\texttt{#1}}}
+\newenvironment{inventory}
+  {\par\small\raggedright\setlength{\parindent}{0pt}%
+   \setlength{\parskip}{2pt plus 1pt minus 1pt}}
+  {\par}
+\makeatletter\def\toclevel@paragraph{2}\makeatother
+\newcommand{\E}{\mathbb{E}}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,
+  frame=single,framesep=4pt,aboveskip=6pt,belowskip=6pt,xleftmargin=4pt,xrightmargin=4pt,
+  extendedchars=true,
+  literate={α}{{$\alpha$}}1 {β}{{$\beta$}}1}
+\begin{document}
+\title{Machine-Checked Components of a Target-Blind Causal-Set Research Pipeline: Protocol, Sampler, and Screener in Lean~4}
+\author{Guorui Chen\\ \small Independent Researcher, China\\ \small hjk256379@gmail.com}
+\date{24 December 2026\\ \small Draft --- not for citation}
+\maketitle
+\begin{abstract}
+Numerical causal-set searches can fail silently in two distinct ways: the
+sampler may not have the claimed stationary distribution, and the research
+protocol may leak validation information into tuning. Both failures occurred
+or were risked in the author's programme: an earlier closure-add kernel
+violated detailed balance, biasing a stationary ordering fraction from
+$0.423$ to $0.752$ at $N=7$, $\beta=0$, while target-blind discipline
+initially rested on researcher self-restraint. We formalise in Lean~4 the
+machine-checkable components of the resulting research pipeline. Protocol
+data roles (calibration, discovery, held-out) become distinct opaque types,
+threshold freezing accepts only calibration data, and the manifoldlikeness
+screener is formalised in exact integer arithmetic with mandatory finite
+interval dimension; formalisation caught a definitional bug missed by
+testing. The corrected addable/remove-cover Metropolis--Hastings sampler is
+formalised as a complete transition matrix, with detailed balance and
+stationarity proved for arbitrary action and inverse temperature, and an
+executable rational refinement proved modulo acceptance oracles.
+Cross-implementation checks include entrywise C-versus-exact matrix
+agreement to $2.3\times10^{-16}$ at $N\le7$ and Lean--Python screener
+agreement on $101{,}659$ exhaustively enumerated posets. Adversarial audit
+bounds every claim: exact-oracle refinement is generally vacuous for
+irrational acceptance, production C code, randomness, floating point and
+mixing are unproved, and explicit unfolding can still extract protocol
+data. This is a verification of components and their empirical links, not
+an end-to-end proof of the pipeline or of any physical conclusion.
+\end{abstract}
+\noindent\textbf{Keywords:} causal set theory, quantum gravity, Lean 4, formal verification, Markov chain Monte Carlo, detailed balance, target-blind inference\\
+\textbf{Physics Subject Classification:} 04.60.-m, 02.70.Uu, 68Q60
+
+
+\section{Introduction}
+\label{sec:intro}
+
+A causal set is a locally finite partial order, proposed as a discrete
+substrate from which continuum spacetime might emerge
+\cite{bombelli,surya}. Whether any dynamics makes four-dimensional
+manifoldlike causal sets typical is an open problem: in the unrestricted
+ensemble, counting is dominated by Kleitman--Rothschild (KR) layered
+orders \cite{kr1975}, and numerical studies with actions such as the
+Benincasa--Dowker--Glaser (BDG) action \cite{benincasa,glaser} must
+therefore distinguish a genuine manifold phase from entropy, finite-size
+artefacts, and wishful tuning. A companion manuscript
+\cite{companion}, under review as EPJP-D-26-09505, defines a
+\emph{target-blind} protocol for that search: calibrate observables and
+freeze thresholds before discovery, scan without using
+four-dimensionality as a target, validate on held-out observables, and
+measure surviving-ensemble fractions rather than conditional observables
+alone. A separate execution study, whose submission package is prepared,
+ran that protocol and reported a negative result. The present paper is
+about neither the protocol's physics nor its execution outcome. It is
+about a prior question: \emph{which parts of the research pipeline can be
+machine-checked, and exactly where does the checking stop?}
+
+The question is not abstract. This programme has already produced one
+silent methodological failure and identified a second, structural risk.
+
+\paragraph{Failure mode 1: the wrong stationary distribution.}
+An earlier sampler used a \emph{closure-add} kernel: choose an
+incomparable pair, add its full transitive closure, and accept with a
+Hastings ratio built from incomparable-pair and link counts. Whenever the
+closure adds two or more relations, no single cover deletion reverses the
+move, so the reverse proposal probability is zero while the forward
+acceptance probability is positive: detailed balance fails. The failure
+was invisible to self-consistency checks---chains agreed with each other
+because they were all sampling the same wrong distribution---and was
+caught only by exact enumeration at small $N$, which showed the
+stationary mean ordering fraction at $N=7$, $\beta=0$ biased from the
+exact $0.423$ to $0.752$. All dynamical results obtained with that kernel
+were withdrawn. The lesson is that sampler correctness is a theorem-shaped
+claim and should be treated as one.
+
+\paragraph{Failure mode 2: protocol leakage by data routing.}
+A target-blind protocol is a promise a researcher makes to themselves:
+thresholds are frozen on calibration data, discovery data are not used
+for validation, held-out observables are not used for tuning. Enforced
+only by discipline, each clause can fail quietly---a threshold recomputed
+after seeing validation output, a held-out set relabelled as calibration
+data, a panel adjusted until four dimensions appear. Unlike failure mode
+1, no wrong number need ever be computed; the inference is compromised by
+\emph{which data were allowed to influence which decision}. The lesson is
+that data-flow discipline is also a formalisable claim, of a different
+kind: not a theorem about a distribution, but a constraint on program
+interfaces.
+
+This paper formalises both, together with the screener that judges
+manifoldlikeness, in Lean~4 \cite{lean4} with Mathlib \cite{mathlib}
+where needed. The contribution is deliberately scoped. We do
+\emph{not} prove the pipeline end to end: there is no composition theorem
+connecting protocol types, sampler output, screener verdicts, and
+physical conclusions, and several links---production C and Python code,
+randomness, floating-point arithmetic, mixing, honest initial labelling,
+calibration quality---remain empirical or trusted. What we provide is a
+componentwise verification with the boundaries drawn exactly: for each
+link, what is proved, what is checked against an independent
+implementation, and what is merely assumed. Overstating that boundary
+would recreate failure mode 1 at a higher level.
+
+Concretely, the formalised components are: (i) protocol data-role
+separation and threshold freezing as opaque types, with six canonical
+direct violations shown not to compile; (ii) the manifoldlikeness
+screener in exact integer arithmetic, including mandatory finite interval
+dimension, where formalisation caught a definitional mismatch
+($f_{\mathrm{int}}=0$ undefinedness) that numerical testing had missed;
+and (iii) the corrected addable/remove-cover sampler as a complete
+transition matrix, with detailed balance, stationarity, and an executable
+rational refinement modulo acceptance oracles. Cross-implementation
+validation---exact enumeration, entrywise C-matrix comparison,
+Lean--Python agreement, continuous integration---connects the components
+to the code that actually ran, without being confused with proof.
+Section~\ref{sec:architecture} maps the trust boundary;
+Sections~\ref{sec:protocol}--\ref{sec:sampler} present the components;
+Section~\ref{sec:validation} collects the empirical links;
+Section~\ref{sec:audit} reports the adversarial audit and everything not
+proved.
+
+\section{Architecture and trust boundary}
+\label{sec:architecture}
+
+Figure~\ref{fig:pipeline} shows the four links of the pipeline and the
+level of guarantee attached to each. Links 1--3 (protocol, sampler,
+screener) contain formalised components; link 4, the physical conclusion,
+is numerical evidence and cannot be a theorem. The arrows between links
+are \emph{not} formalised implications. In particular, no theorem states
+that configurations produced by the production sampler are distributed
+according to the formalised kernel, that screener verdicts on production
+output inherit the formalised screener's properties, or that the
+surviving-ensemble fraction computed from simulation output equals its
+formalised definition. Those connections are supported by the empirical
+checks of Section~\ref{sec:validation} and by code review, and are
+labelled as such throughout.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.94\textwidth]{fig-pipeline.pdf}
+\caption{The four links of the target-blind research pipeline and the
+guarantee attached to each. Protocol, sampler, and screener contain
+Lean-formalised components (this paper); the physical conclusion is
+numerical evidence. Arrows denote data flow in the research process, not
+formalised implications: there is no end-to-end composition theorem, and
+the links between formalised components and production code are empirical
+(Section~\ref{sec:validation}).}
+\label{fig:pipeline}
+\end{figure}
+
+Table~\ref{tab:trust} is the paper's contract with the reader. Every
+claim in later sections should be read against the row it belongs to.
+
+\begin{table}[tbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{2.0cm}p{3.5cm}p{3.5cm}p{3.2cm}@{}}
+\toprule
+Component & Machine-checked & Empirical link & Not covered \\
+\midrule
+Protocol types &
+Role separation; threshold freezing input type; six direct violations
+rejected &
+Violation examples compiled in CI &
+Honest labelling; disjointness; deliberate extraction by explicit
+unfolding; calibration quality \\
+Screener &
+Exact-integer definitions; mandatory finite $d_{\mathrm{int}}$; window
+bracketing given external certificates &
+Lean--Python agreement: 78 sampled + $101{,}659$ exhaustive ($N\le7$) &
+$d_{\mathrm{int}}$ threshold certificates; production Python code;
+acceptance region at production $N$ \\
+Sampler (abstract) &
+Complete transition matrix; detailed balance; stationarity; connectivity;
+aperiodicity witnesses &
+Exact enumeration residuals at $N\le7$ &
+Mixing time; finite-time convergence; measure/action choice \\
+Sampler (executable) &
+Rational refinement modulo acceptance oracles; conditional
+$\varepsilon$-bound &
+Entrywise C-vs-exact matrix agreement $2.3\times10^{-16}$ ($N\le7$) &
+Production C code; RNG; floating-point $\exp$; oracle error size \\
+Pipeline composition &
+--- &
+Shared conventions; CI builds; cross-implementation checks &
+Any end-to-end theorem; physical conclusion \\
+\bottomrule
+\end{tabular}
+\caption{Trust boundary by component. ``Machine-checked'' means proved in
+Lean~4 from the stated definitions; ``empirical link'' means checked
+against an independent implementation or by execution; ``not covered''
+items are assumptions, trusted code, or open problems, and no claim in
+this paper should be read as covering them.}
+\label{tab:trust}
+\end{table}
+
+Three layers recur and must not be conflated: public-interface
+guarantees, trusted-boundary assumptions (module internals, initial
+labelling), and empirical integrity (disjointness, block independence,
+calibration quality). The sampler adds a fourth distinction, between
+abstract kernel, executable refinement, and production code.
+Section~\ref{sec:audit} returns to each layer adversarially.
+
+\paragraph{Related work.}
+Provably correct samplers \cite{hur2015}, denotational validation of
+Bayesian inference \cite{scibior2018}, verified samplers from
+probabilistic programs \cite{bagnall2023}, interactive Markov-chain
+verification \cite{holzlnipkow2012}, and s-finite kernel semantics
+\cite{affeldt2023} address sampling correctness more generally than we
+attempt. Ours is narrower: one kernel, complete matrices, both counting
+conventions, explicit proof/production boundary. Data-flow discipline by
+types descends from security-type systems \cite{volpano1996} and
+information-flow security \cite{sabelfeld2003}, whose noninterference
+guarantees exceed ours; we borrow the interface discipline, not the
+theorem. Causal-set background: \cite{surya,sorkindiscrete}.
+
+\section{Protocol and screener as code}
+\label{sec:protocol-screener}
+
+A search for emergent four-dimensional spacetime has an obvious
+methodological failure mode. Given enough observables, thresholds, and
+parameter directions, some corner of a large ensemble will usually look
+four-dimensional, whether or not four-dimensional configurations are
+typical. The target-blind protocol used in this programme is designed
+against exactly that form of self-deception: observables and thresholds
+are calibrated on sprinklings and negative controls before any discovery
+scan; the scan itself is not steered by four-dimensionality or by the
+Einstein equations as targets; validation uses held-out observables that
+played no part in tuning; and the quantity followed as the system size
+$N$ grows is a surviving-ensemble fraction, not a conditional observable
+computed only on configurations already selected to look manifoldlike.
+Ordinarily every clause of such a protocol is enforced only by the
+researcher's discipline, and discipline fails silently: a threshold
+quietly re-tuned after seeing held-out data leaves no trace in the final
+numbers. This section describes the two components of the pipeline in
+which that discipline has been turned into code that a compiler checks:
+the data-routing rules of the protocol itself, and the
+manifoldlikeness screener that judges individual configurations. Both
+are formalized in Lean~4 \cite{lean4} using only the Lean core library
+(no Mathlib), under the same Lean~4.15.0 toolchain as the sampler
+component: \texttt{Protocol.lean} (678 lines, importing the screener)
+and \texttt{Screener.lean} (620 lines). Neither file contains
+\texttt{sorry}.
+
+The scope of the guarantee must be stated before any of the details,
+because the natural shorthand---``the protocol is enforced by the type
+system''---overstates it. What is proved and demonstrated here is
+narrower, and it is useful precisely because its boundary can be drawn
+exactly. Three layers should be kept apart throughout.
+
+First, there is a \emph{public-interface guarantee against direct typed
+routing and ordinary misuse}. Through the ordinary typed API of the two
+modules, the canonical direct violations are rejected by the type
+checker: held-out or discovery data cannot be passed directly where
+calibration data are required, a bare unfrozen panel cannot be passed
+where a frozen threshold is required, and held-out configurations cannot
+be read back out by projection, pattern matching, or a named
+eliminator. Section~\ref{sec:protocol-violations} demonstrates this by
+compiling the violations. This is not a security boundary against a
+determined downstream author. An adversarial audit of our own modules
+found a residual extraction route---explicitly unfolding an opaque type
+alias with the \texttt{delta} tactic (or transporting along its equation
+lemma) and then applying \texttt{cases}---which recovers the private
+fields and completes the very relabelling chain the interface is meant
+to block. The interface therefore makes extraction an explicit,
+reviewable step rather than an accident; it does not make extraction
+impossible, and no noninterference theorem is proved. The analogy is to
+language-based information-flow discipline
+\cite{volpano1996,sabelfeld2003}, but only an analogy: those frameworks
+come with soundness theorems about all programs in the language, whereas
+here we have a module boundary, a set of rejected direct violations, and
+a disclosed residual route.
+
+Second, there is a \emph{trusted implementation boundary}. Lean's
+\texttt{private} is a module boundary, not a vault: code inside
+\texttt{Protocol.lean} can see the private implementation structures,
+and raw data enter the typed world only through explicit labelling
+functions (\texttt{declare\allowbreak Calibration} and its companions) whose correct
+use must be trusted and audited. No type system can prevent a researcher
+from labelling held-out data as calibration data at that entry point, or
+from editing the module itself. What the encoding changes is the
+visibility of such an act: it becomes a diff in version control, rather
+than a silent rerouting inside an analysis script.
+
+Third, there is \emph{empirical and scientific integrity}, about which
+no theorem in this section says anything: whether the calibration,
+discovery, and held-out sets are genuinely disjoint, whether Monte
+Carlo blocks are approximately independent, whether the calibration
+procedure is scientifically sound, and whether the parameter grid was
+declared before evaluation. A constant calibration procedure typechecks
+perfectly, because what is constrained is its input type, not its
+judgement. Likewise, every physical conclusion---in particular whether
+any dynamics makes manifoldlike causal sets typical, against the
+entropic dominance of Kleitman--Rothschild-type orders
+\cite{kr1975}---remains numerical evidence outside the formalized
+region. Table~\ref{tab:protocol-scope} collects this division; readers
+should hold each claim below against it.
+
+\begin{table}[tbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.30\textwidth}p{0.62\textwidth}@{}}
+\toprule
+Layer & Status in this component \\
+\midrule
+Direct typed routing at the public interface &
+Rejected by the type checker for the canonical violation classes
+(Section~\ref{sec:protocol-violations}); screener rules, including
+mandatory finite interval dimension, are theorems about the definitions. \\
+Residual extraction &
+Possible by explicit \texttt{delta} unfolding followed by
+\texttt{cases}; disclosed, verified to compile, not prevented.
+No noninterference theorem. \\
+Labelling and module interior &
+Trusted. \texttt{declare*} labelling and edits inside
+\texttt{Protocol.lean} are auditable acts, not prevented ones. \\
+Experimental design &
+Outside the formalization: disjointness, block independence,
+calibration quality, scan pre-registration, weight extraction from
+Monte Carlo output. \\
+External numerics &
+Myrheim--Meyer threshold values and antitonicity are numerical
+certificates, not Lean theorems (Section~\ref{sec:screener-bracketing}). \\
+Physics &
+Outside the formalization entirely. \\
+\bottomrule
+\end{tabular}
+\caption{Scope of the protocol and screener formalization. The guarantee
+is against direct typed routing and ordinary misuse at the public module
+interface; it is not an end-to-end composition proof and not a security
+boundary against a determined downstream author.}
+\label{tab:protocol-scope}
+\end{table}
+
+\subsection{The target-blind protocol as types}
+\label{sec:protocol}
+
+\subsubsection{Role separation and threshold freezing}
+
+The protocol distinguishes three roles for data, and the formalization
+makes them three distinct types. \texttt{CalibrationSet},
+\texttt{DiscoverySet}, and \texttt{HeldOutSet}---and likewise
+\texttt{FrozenThreshold}---are public aliases, marked
+\texttt{irreducible}, for private implementation structures. This design
+was forced by an audit finding, and the history is instructive. The
+first version used plain private structures; the audit showed that their
+generated eliminators (\texttt{HeldOutSet.\allowbreak casesOn} and companions) were
+public constants, so downstream code could extract the held-out ensemble
+through a named eliminator and relabel it. Moving the implementation
+behind private types with irreducible public aliases removes those
+eliminator names from the public interface altogether. Raw configurations
+enter only through the \texttt{declare*} labelling functions, which are
+the trusted boundary described above: after labelling, the type of a
+value records its role, and the module provides no conversion from
+held-out or discovery data to calibration data.
+
+Threshold freezing is where the role discipline bites. Outside the
+module, the intended source of a \texttt{FrozenThreshold} is a single
+smart constructor,
+\begin{equation}
+\begin{aligned}
+\texttt{freezeThreshold} :\ &
+  \texttt{CalibrationSet} \to {}\\
+&(\texttt{List Causet} \to \texttt{Panel}) \to
+  \texttt{FrozenThreshold},
+\end{aligned}
+\label{eq:protocol-freeze}
+\end{equation}
+whose only data input has calibration type. The second argument is the
+calibration procedure, and it is deliberately unconstrained: any
+function from a list of causal sets to a screener panel is accepted,
+including a constant function that ignores its input. That permissiveness
+is the exact content, and the exact limit, of the guarantee. The type
+system certifies provenance of inputs---whatever procedure produced the
+threshold was applied, through this constructor, to calibration data and
+to nothing else---but it certifies nothing about the procedure's quality
+or about whether it was chosen with target knowledge. Downstream, the
+verdict function accepts only a \texttt{FrozenThreshold}, never a bare
+\texttt{Panel}; a \texttt{HeldOutSet} can only be evaluated under an
+already frozen threshold, and a \texttt{DiscoverySet} only explored.
+Figure~\ref{fig:protocol-dataflow} summarizes the legal direct flow, the
+rejected direct violations, and the residual extraction route.
+
+Three semantic bypasses belong in the main text, not in a footnote,
+because each is a way to satisfy the types while defeating the intent.
+(i)~Any panel whatsoever can be frozen through a trivial calibration:
+an empty calibration set together with a constant procedure. A theorem
+(\texttt{verdict\_\allowbreak freeze\allowbreak Threshold\_\allowbreak const}) proves that the resulting
+verdict is exactly that panel's verdict, so threshold provenance in the
+scientific sense---that the numbers came from a genuine calibration
+exercise---is not guaranteed by the encoding. (ii)~The screener's own
+\texttt{Causet.\allowbreak panelPass} remains public, as it must for the screener's
+other uses and for the cross-implementation checks below; the bare-panel
+restriction governs the \texttt{Protocol.\allowbreak verdict} entry point, not
+judging configurations outside the protocol interface. (iii)~The
+operations \texttt{evaluate}, \texttt{explore}, and \texttt{verdict} are
+oracles: a researcher can observe their outputs, choose a constant
+calibration procedure in light of what was seen, and freeze it through
+the legal constructor. That human information-flow channel---selection
+after oracle access---is not closed by this type discipline, and closing
+it would require controlling the research process, not the data types.
+A linking theorem, \texttt{verdict\_\allowbreak false\_\allowbreak of\_\allowbreak dInt\_\allowbreak undefined}, does
+certify one piece of cross-component behaviour: the screener's mandatory
+finite interval-dimension rule (Section~\ref{sec:screener}) survives
+freezing, so a frozen threshold cannot quietly re-admit configurations
+whose interval dimension is undefined.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{fig-dataflow.pdf}
+\caption{Typed data flow in \texttt{Protocol.lean}. Solid green arrows
+are the legal direct flow: only a \texttt{CalibrationSet} can be frozen
+directly into a \texttt{FrozenThreshold}; discovery data can only be
+explored directly and held-out data only evaluated directly under an
+already frozen threshold. Grey solid arrows are the trusted
+\texttt{declare*} labelling (left) and the frozen-threshold input to
+\texttt{explore}/\texttt{evaluate} (right). Red dashed arrows are direct
+violations rejected by the type checker. The amber dashed arrow is the
+residual audit finding: explicit \texttt{delta} unfolding followed by
+\texttt{cases} extracts private fields, so extraction is reviewable but
+not prevented. Raw-data labelling through \texttt{declare*} remains the
+trusted boundary. This diagram describes one component's interface; it
+is not a proof that the components compose end to end.}
+\label{fig:protocol-dataflow}
+\end{figure}
+
+\subsubsection{Violations that do not compile, and the one that does}
+\label{sec:protocol-violations}
+
+The legal flow---declare calibration data, freeze a threshold, evaluate
+held-out data under it---is exhibited in the module and evaluates. To
+test the interface rather than assert its properties, six canonical
+direct violations were each written in a separate file importing the
+module, and each failed to compile. Table~\ref{tab:protocol-violations}
+compresses the six tests. The sixth is a regression test: it is exactly
+the eliminator extraction that the first, plain-private-structure design
+allowed and that forced the private-implementation-plus-irreducible-alias
+encoding.
+
+\begin{table}[tbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}cp{0.42\textwidth}p{0.46\textwidth}@{}}
+\toprule
+\# & Attempted violation & Why it is rejected \\
+\midrule
+1 & Freeze a threshold from held-out data &
+Type mismatch: \texttt{HeldOutSet} where \texttt{CalibrationSet} is expected. \\
+2 & Freeze a threshold from discovery data &
+The analogous type mismatch. \\
+3 & Build a \texttt{FrozenThreshold} from a bare panel &
+The constructor is private; no direct constructor is exposed. \\
+4 & Judge a configuration with a bare panel &
+Type mismatch: \texttt{Panel} where \texttt{FrozenThreshold} is expected. \\
+5 & Read configurations out of a held-out set by projection &
+No public field exists to project. \\
+6 & Extract them via a named eliminator
+(\texttt{casesOn}, \texttt{.rec}, \texttt{.noConfusion}) &
+Those constants do not exist at the public interface. \\
+\bottomrule
+\end{tabular}
+\caption{Six canonical direct violations, each in its own file importing
+\texttt{Protocol.lean}; all six fail to compile. The guarantee covers
+these direct-routing classes only: see the residual
+\texttt{delta}+\texttt{cases} extraction route in the text.}
+\label{tab:protocol-violations}
+\end{table}
+
+Honesty requires reporting, in the same breath, the route that does
+compile. Downstream code that explicitly unfolds an alias---for example
+\texttt{delta HeldOutSet at h}, or transport along the equation lemma
+\texttt{HeldOutSet.\allowbreak eq\_\allowbreak def}---and then applies the \texttt{cases} tactic
+recovers the private ensemble, can relabel it as calibration data through
+the trusted labelling entry point, and can freeze a threshold from it.
+We verified that the full chain compiles and computes, and that the
+extraction function depends on no axioms; the same route extracts
+calibration and discovery configurations and the frozen panel itself.
+Equation lemmas and Lean metaprogramming (enumerating the environment)
+also reveal the private implementation names, and downstream code has
+the usual escape hatches---\texttt{unsafe} definitions and custom
+axioms---which are detectable after the fact by \texttt{\#print axioms}
+and by continuous-integration greps for \texttt{axiom} and
+\texttt{unsafe}, but are not prevented by the encoding. Editing
+\texttt{Protocol.lean} itself, or mislabelling data at the
+\texttt{declare*} boundary, likewise remains possible. All of these are
+visible, auditable acts rather than silent ones, and none is claimed to
+be prevented. Closing the residual route would require a different
+encoding---for instance exposing only restricted-operation closures, or
+opaque types with axiomatized operations---which would change the
+theorem and axiom profile of the component. We report the boundary
+rather than claim it away: direct routing is rejected, extraction
+requires an explicit unfolding step that a reviewer can see, and that is
+the whole of the guarantee. In particular, there is no theorem here of
+noninterference type: nothing quantifies over all downstream programs
+and proves that held-out information cannot influence a frozen threshold.
+Anyone citing this component as proving that the research protocol
+``cannot be violated'' would be citing more than was shown.
+
+\subsubsection{Surviving fraction and the zero-event bound}
+\label{sec:protocol-fcont}
+
+Two quantitative ingredients of the protocol are formalized alongside
+the data-flow rules, and in each case the formalized statement must be
+separated from its empirical application. The surviving-ensemble
+fraction is defined on finite weighted ensembles as
+\begin{equation}
+f_{\rm cont} \;=\;
+\frac{\texttt{passWeight}}{\texttt{totalWeight}},
+\label{eq:protocol-fcont}
+\end{equation}
+with natural-number weights (raw counts, or integerized Monte Carlo
+weights). The elementary bookkeeping is proved: $0\le f_{\rm cont}\le1$,
+the numerator vanishes when no configuration passes, and numerator equals
+denominator when all pass; a worked example with value $7/10$ is checked
+by \texttt{decide}. How weights are extracted from Monte Carlo output in
+the first place is not formalized, and no item-by-item agreement with
+any particular Python weighting scheme is claimed.
+
+The statistical workhorse of the execution study is a zero-event bound:
+if no configuration passes in $B$ approximately independent blocks, the
+pass probability satisfies $P_{\rm pass}\lesssim 3/B$ at the 5\% level.
+The formalization splits this into a theorem and an application, and the
+two must not be merged. The theorem is a statement about an inequality.
+If $B$ independent Bernoulli trials with success probability $p$ all
+fail with probability at least $1/20$, that is,
+\begin{equation}
+(1-p)^{B} \;\ge\; \frac{1}{20}
+\qquad\Longrightarrow\qquad
+p \;\le\; \frac{3}{B},
+\label{eq:protocol-zero-event}
+\end{equation}
+(\texttt{zero\_\allowbreak event\_\allowbreak bound}, with contrapositive and rational forms).
+Independence enters only as the hypothesis $(1-p)^B$ itself: Lean proves
+nothing about whether any real data stream satisfies it, and in
+particular the theorem does not establish block independence for Monte
+Carlo output. The proof avoids exponentials and logarithms entirely.
+The key estimate $(1-p)^B(1+Bp/K)^K\le1$, for any $K$, is proved from
+Bernoulli's inequality by induction; specializing to $K=1100$, the finite
+integer inequality $20\cdot1100^{1100}\le1103^{1100}$, checked by
+\texttt{decide}, supplies $(1+3/K)^K\ge20$. The constant $3$ still
+originates in $-\ln 0.05\approx2.996<3$, but no analytic fact is assumed
+in the proof: the logarithm explains the constant, it does not justify
+it. The application, by contrast, is empirical and belongs to the
+execution study: there, integrated autocorrelation times for height and
+link fraction at $N=128$ were $\tau\approx37$--$72$ sweeps, blocks of
+$L=500$ sweeps ($L\gg\tau$) were used, and the resulting per-size bounds
+were $P_{\rm pass}\lesssim1.3\times10^{-2}$. If the blocks retained
+material correlation, the effective $B$ would be smaller and the bound
+correspondingly weaker; nothing in Lean detects or corrects that. The
+formalization guarantees the arithmetic of the bound; the independence
+of the blocks remains the experimenter's burden, exactly as it was
+before formalization.
+
+\subsection{The manifoldlikeness screener as code}
+\label{sec:screener}
+
+\subsubsection{The minimal panel and mandatory finite interval dimension}
+
+The screener formalized here is the minimal panel selected by an
+adversarial benchmark in the companion execution study: interval
+dimension $d_{\rm int}$, height, and link fraction, with finite
+$d_{\rm int}$ mandatory and the midpoint-scaling dimension held out for
+validation rather than used in the verdict. The mandatory-finiteness
+clause is itself a product of that benchmark, and it illustrates why a
+rule of this kind should live in code rather than in a README. A panel
+variant that simply \emph{skipped} an undefined $d_{\rm int}$ in its
+score had a false-positive rate of $0.71$ on a sparse DAG-closure
+ensemble constructed to mimic the height and link-fraction signature of
+manifoldlike orders; requiring finite $d_{\rm int}$ reduced false
+positives to $\le0.10$ at $N=128$. In the Lean definition the rule is
+not a convention that a later edit might relax unnoticed: undefined
+$d_{\rm int}$ implies rejection is a theorem
+(\texttt{panelPass\_\allowbreak false\_\allowbreak of\_\allowbreak dInt\_\allowbreak undefined}), and its
+contrapositive companions---passing implies defined $d_{\rm int}$, height
+inside its window, and at least one relation---are proved alongside it.
+
+A naturally labelled causal set is represented by an adjacency function
+$\texttt{rel} : \mathbb{N}\to\mathbb{N}\to\mathrm{Bool}$, with
+$\texttt{rel}\ i\ j$ meaning $i\prec j$ under the convention $i<j$,
+matching the reference Python implementation. Transitivity and
+antisymmetry of \texttt{rel} are not imposed as structure axioms; every
+definition is total on arbitrary Boolean matrices, again matching the
+Python behaviour, while the exhaustive check below enumerates genuine
+(transitive) posets. All observables are computable functions in exact
+integer arithmetic: relation count, link (cover-relation) count, rank
+and height, link fraction represented as an integer pair and compared
+by cross-multiplication rather than by floating-point division, and the
+interval aggregate $f_{\rm int}=\texttt{fIntNum}/\texttt{fIntDen}$ as
+exact integer counts. Height is defined twice---a naive label recursion
+and an iterative dynamic-programming version---and the two are proved
+pointwise equal (\texttt{rankDP\_\allowbreak eq\_\allowbreak rank},
+\texttt{heightDP\_\allowbreak eq\_\allowbreak height}, and consequently
+\texttt{panelPassDP\_\allowbreak eq\_\allowbreak panelPass}), so the scalable computation used in
+batch checks is the proved definition, not a reimplementation of it.
+Definedness of $d_{\rm int}$ is a decidable predicate reproducing the
+three NaN conditions of the Python code: at least five intervals with
+interior $\ge\max(4,N/16)$; positive denominator; and---the condition
+whose omission caused the bug reported below---positive numerator. The
+exact characterization of these three conditions is itself a theorem
+(\texttt{dIntDefined\_\allowbreak iff}), and the verdict is proved total
+(\texttt{panelPass\_\allowbreak total}): every input receives accept or reject, with
+no partiality hiding in the definition. Key screener theorems depend
+only on the standard axioms \texttt{propext} and \texttt{Quot.sound};
+the main protocol theorem depends on the three standard axioms.
+Algorithm~\ref{alg:protocol-panel} states the verdict in the same order
+as the Lean definition, with the corresponding definition names; the
+full variant \texttt{panel\allowbreak Pass\allowbreak DInt} additionally imposes the rational
+$d_{\rm int}$ window discussed next, while mandatory finiteness is
+already part of the base panel.
+
+\begin{algorithm}[htbp]
+\caption{Manifoldlikeness panel verdict (\texttt{panelPass})}
+\label{alg:protocol-panel}
+\begin{algorithmic}
+\Require naturally labelled causal set $c$ ($N$ elements);
+  panel qualification thresholds $p$
+\Ensure \textbf{accept} or \textbf{reject}
+\Statex \textbf{Stage A: finite $d_{\rm int}$ (mandatory)}
+\State $n_{\rm big}\gets$ number of intervals with interior
+  $\ge\max(4,N/16)$ \quad(\texttt{bigIntervals})
+\State $f_{\rm int}=a/b$ in exact integer counts
+  \quad($a$=\texttt{fIntNum}, $b$=\texttt{fIntDen})
+\If{$n_{\rm big}<5$, or $b=0$, or $a=0$}
+  \State \Return \textbf{reject}
+    \quad($d_{\rm int}$ undefined; \texttt{dIntDefined} fails)
+\EndIf
+\Statex \textbf{Stage B: height window}
+\State $h\gets\texttt{height}\ c$
+  \quad(DP form \texttt{heightDP}, proved equal)
+\If{$h<\texttt{p.hLo}$ or $h>\texttt{p.hHi}$}
+  \State \Return \textbf{reject} \quad(height outside window)
+\EndIf
+\Statex \textbf{Stage C: link-fraction window (exact arithmetic)}
+\State $r\gets$ number of relations; $\ell\gets$ number of cover links
+  \quad(\texttt{relCount}, \texttt{linkCount})
+\If{$r=0$, or $\texttt{p.lfLoNum}\cdot r>\ell\cdot\texttt{p.lfLoDen}$,
+  or $\ell\cdot\texttt{p.lfHiDen}>\texttt{p.lfHiNum}\cdot r$}
+  \State \Return \textbf{reject}
+    \quad(link fraction outside window;
+    \texttt{linkFracGe}, \texttt{linkFracLe})
+\EndIf
+\State \Return \textbf{accept}
+  \quad(\texttt{panelPass}; DP form \texttt{panelPassDP})
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Rational bracketing of the Myrheim--Meyer window}
+\label{sec:screener-bracketing}
+
+One ingredient of the screener is genuinely analytic and is
+\emph{not} formalized: the Myrheim--Meyer inversion
+$d_{\rm int}=d_{\rm mm}(f_{\rm int})$ \cite{myrheim1978,meyer1993}.
+Its trust boundary deserves stating exactly, because it is the one
+place where floating-point numerics enter an otherwise exact-integer
+definition. The numerical window $3.1\le d_{\rm int}\le4.9$ is handled
+by bracketing. With
+\begin{equation}
+mm_f(d) \;=\; \frac{\Gamma(d+1)\,\Gamma(d/2)}{2\,\Gamma(3d/2)},
+\label{eq:protocol-mmf}
+\end{equation}
+strictly decreasing in $d$, the window on $d_{\rm int}$ is equivalent to
+a window on the exactly computable rational $f_{\rm int}$,
+\begin{equation}
+mm_f(4.9) \;\le\; f_{\rm int} \;\le\; mm_f(3.1).
+\label{eq:protocol-window}
+\end{equation}
+The abstract monotone equivalence behind this step is proved in Lean
+for any strictly antitone function on any ordered type
+(\texttt{window\_\allowbreak iff\_\allowbreak of\_\allowbreak strict\_\allowbreak antitone}), with no axioms beyond the
+standard ones. What Lean does not prove is that $mm_f$ itself is
+strictly antitone, nor the values of the two thresholds. Those are
+external numerical certificates: $mm_f(4.9)=0.0464592963\ldots$ and
+$mm_f(3.1)=0.2107658457\ldots$, computed with mpmath at 80-digit working
+precision and cross-checked at 50 digits, with the computation script
+and its JSON output included with the code. In \texttt{Screener.lean}
+the thresholds appear only as rational brackets with denominator
+$10^9$, giving a computable inner test (sufficient for the window) and
+outer test (necessary), with \texttt{inner} $\Rightarrow$
+\texttt{outer} proved; the two tests can disagree only when
+$f_{\rm int}$ lies within a distance $\le10^{-9}$ of a threshold, and
+the direction and width of that uncertainty are stated in the
+definitions themselves. The certificate script checks that the brackets
+in the code do contain the 80-digit values, with margins
+$3.1$--$6.9\times10^{-10}$ on the four sides, and that the analytic
+logarithmic derivative of $mm_f$ is negative on the whole grid checked
+($d\in[1,12]$, step $0.01$; maximum $-0.61$)---numerical evidence for
+antitonicity, explicitly not a proof. We do not claim exact equivalence
+with the floating-point computation. The precise division of labour is:
+Lean proves the interval-decision logic \emph{given} a strictly antitone
+$mm_f$ and \emph{given} brackets containing the true thresholds; strict
+antitonicity and bracket containment are external mathematical and
+numerical facts, checked by the certificate script, not theorems.
+Closing this gap inside Lean would require Mathlib's Gamma function and
+real analysis; an explicit certificate boundary is preferable to an
+implicit one, and it is not load-bearing for the mandatory-finiteness
+rule, which is exact integer arithmetic throughout.
+
+\subsubsection{The definitional bug formalization caught}
+\label{sec:screener-bug}
+
+The pilot formalization defined $d_{\rm int}$-definedness using only
+the interval-count and denominator conditions. Completing the alignment
+against the Python source exposed the third condition: the Python
+$d_{\rm mm}(f)$ returns NaN for $f\le0$, so $f_{\rm int}=0$ also makes
+$d_{\rm int}$ undefined. The case is not exotic. In a three-layer
+layered order, the interior of a large interval is an antichain, the
+numerator \texttt{fIntNum} vanishes, and $d_{\rm int}$ is NaN in Python
+while the pilot Lean definition judged it defined---a discrepancy with
+direct consequences, since definedness is the mandatory gate of the
+panel. The fix is a single conjunct, $0<\texttt{fIntNum}$. The point is
+how the discrepancy was found. Numerical testing had run these ensembles
+many times without noticing, because nothing in the pipeline compared
+the \emph{definition} against a second, independently written
+definition; the ensembles behaved as expected under either reading, and
+the difference surfaced only where the two definitions were forced to
+agree case by case. Writing the definition in a language where every
+case must be decided forced exactly that comparison. We regard this as
+the strongest practical argument for the whole exercise: formalization
+acts as a second implementation with a proof obligation attached, and
+the obligation is what makes the comparison exhaustive rather than
+sampled. The three-layer orders reappear in the validation suite below
+as the bug visible in data: at $N=32$ and $N=64$ they have numerator
+$0$ with large-interval counts $121$ and $441$ respectively, Python NaN,
+and Lean undefined after the fix.
+
+\subsubsection{Cross-implementation agreement}
+\label{sec:screener-agreement}
+
+Three claims must not be conflated: (a)~the Lean definitions satisfy
+their internal mathematical properties (proved, as summarized above);
+(b)~the Lean and Python implementations agree on tested configurations
+(empirical, this subsection); and (c)~the two implementations agree on
+all configurations. Claim~(c) is not proved and no equivalence theorem
+over all causal sets is claimed; what follows is the evidence for~(b),
+at two complementary scales, summarized in
+Table~\ref{tab:protocol-validation}.
+
+At production-like sizes, agreement was tested configuration by
+configuration on 78 causal sets: a 28-configuration regression set
+($N=6$--$12$) plus 50 configurations at $N=32$ and $N=64$ spanning
+chains, antichains, Kleitman--Rothschild bipartite orders at two
+densities, layered orders with $2/3/4/8$ layers, random DAG closures at
+three densities, and sprinklings in dimensions $2$--$5$, generated by a
+fixed-seed script included with the code so that the suite is exactly
+reproducible. The exact fields---height, relation count, link count,
+$d_{\rm int}$-definedness, panel verdict, and the $f_{\rm int}$ numerator
+and denominator---agree on 78/78 configurations. The inner and outer
+rational window tests also agree with the Python floating-point window
+on 78/78, no configuration falling in the $10^{-9}$ uncertainty band;
+the closest approach of $f_{\rm int}$ to a threshold in the sample is
+$\approx0.011$, four orders of magnitude outside the band, so the sample
+agreement is not a near-boundary accident. The five configurations
+passing the full panel are all sprinklings; no bipartite, layered, or
+DAG configuration passes.
+
+Sample agreement at larger $N$ is complemented by exhaustive agreement
+at small $N$, where enumeration is possible. All naturally labelled
+posets with $N\le7$ were enumerated---$N=1,\dots,7$ contributing
+$1$, $2$, $7$, $40$, $357$, $4{,}824$, and $96{,}428$ configurations,
+$101{,}659$ in total---and the Lean definitions were compared against
+the Python reference on every one: height, relation count, link count,
+$d_{\rm int}$-definedness, $f_{\rm int}$ numerator and denominator, and
+panel verdict. The Lean side was evaluated in batch through the
+dynamic-programming definitions, which are proved pointwise equal to
+the naive definitions, so the batch computation evaluates the proved
+definitions rather than a third implementation. All compared fields
+agree on all $101{,}659$ configurations (0 mismatches; total runtime
+$\approx$49\,s), and the naive and dynamic-programming height and panel
+definitions also agree configuration by configuration, as their
+equivalence theorems require. One structural caveat is essential. At
+$N\le7$ no configuration has five intervals of interior $\ge4$, so
+$d_{\rm int}$ is undefined for every enumerated poset and the panel
+rejects everywhere on both sides. The exhaustive check therefore
+validates the counting observables, the $f_{\rm int}$ numerator and
+denominator (nontrivially: the denominator is positive on $3{,}031$
+configurations), and the definedness mechanism, while the $d_{\rm int}$
+window numerics rest on the certificate check of
+Section~\ref{sec:screener-bracketing} and on the 78-configuration suite
+at $N=32,64$. Exhaustive agreement at $N\le7$ does not prove
+claim~(c): the definitions could in principle diverge at larger $N$ in
+ways small cases cannot exhibit---the $f_{\rm int}=0$ case itself needs
+enough elements to form large intervals---but it eliminates an entire
+class of definitional mismatch, and combined with the $N=32,64$ samples
+it is the strongest agreement evidence short of an equivalence theorem.
+
+Both checks are wired into continuous integration rather than resting
+on one-off local runs. CI builds the protocol and screener modules from
+a clean checkout under Lean~4.15.0 (protocol build $\approx$18\,s),
+greps for \texttt{sorry}, \texttt{admit}, and custom axioms, and runs
+the exhaustive $N\le7$ Lean/Python agreement check
+(\texttt{exhaustive\_\allowbreak check.py}) on every push, so the agreement claim is
+re-verified from scratch; the 78-configuration suite and the threshold
+certificate script are likewise included with the code and are
+deterministic (fixed seeds, exact enumeration, fixed precision), so
+every number in this section can be regenerated by cloning the
+repository and running them. That checkability, rather than any single
+number, is the point of the exercise.
+
+\begin{table}[tbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.26\textwidth}p{0.34\textwidth}p{0.32\textwidth}@{}}
+\toprule
+Check & Coverage & Result and caveat \\
+\midrule
+Sampled agreement &
+78 configurations: 28 at $N=6$--$12$, 50 at $N=32,64$ &
+78/78 on all exact fields and on inner/outer window tests;
+closest $f_{\rm int}$ to a threshold $\approx0.011$;
+5 passes, all sprinklings. \\
+Exhaustive agreement &
+All $101{,}659$ naturally labelled posets, $N=1,\dots,7$ &
+0 mismatches on all compared fields ($\approx$49\,s);
+but $d_{\rm int}$ undefined throughout at $N\le7$, so the
+window numerics are not exercised here. \\
+Threshold certificates &
+$mm_f(3.1)$, $mm_f(4.9)$ at 80-digit precision, brackets of
+denominator $10^9$ &
+Brackets contain the computed values (margins
+$3.1$--$6.9\times10^{-10}$); external to Lean, not theorems. \\
+Continuous integration &
+Clean-checkout build, \texttt{sorry}/\texttt{admit}/custom-axiom
+greps, exhaustive check on every push &
+Agreement and absence of \texttt{sorry} re-verified, not
+resting on a local run. \\
+\bottomrule
+\end{tabular}
+\caption{Cross-implementation validation of the screener. Sampled and
+exhaustive agreement are empirical evidence about the two
+implementations; neither is an equivalence theorem over all causal sets,
+and the exhaustive check does not exercise the $d_{\rm int}$ window.}
+\label{tab:protocol-validation}
+\end{table}
+
+Taken together, the two components show which part of a researcher's
+promise to themselves a compiler can keep. Data-role separation and
+threshold freezing are enforced against direct typed routing at the
+public module boundary; the screener's mandatory-finiteness rule, the
+surviving-fraction bookkeeping, and the zero-event bound under its
+independence hypothesis are theorems; and the screener definition has
+survived both an exhaustive small-$N$ comparison and a sampled
+production-size comparison against the reference implementation, catching
+one real definitional bug on the way. What remains outside is equally
+definite: deliberate extraction by explicit unfolding, honesty of the
+initial labelling, quality and provenance of the calibration procedure
+including selection after oracle access, disjointness and block
+independence, the external Myrheim--Meyer certificates, and every
+physical conclusion. The boundary between the checked and the trusted
+is now drawn in code, where a reviewer can inspect it, instead of in
+prose, where it can only be asserted.
+
+\section{The sampler: a detailed-balance failure and its correction}
+\label{sec:sampler}
+
+Every later stage of the pipeline in this paper consumes configurations
+produced by a Markov chain on finite posets. That makes the sampler a
+load-bearing component rather than a numerical utility: if its transition
+matrix does not have the stationary distribution attributed to it, then
+protocol diagnostics, screening statistics, and any continuum interpretation
+built on its output describe some other, unidentified ensemble. The danger
+is not merely that a defective kernel gives noisy answers. A defective
+kernel can give stable, reproducible, internally consistent answers, because
+independent chains initialised differently may still converge to the same
+wrong distribution. Self-consistency therefore cannot certify correctness.
+
+This section discloses that failure, defines its replacement---an
+addable/remove-cover kernel specified as a complete transition matrix,
+branch coin, proposal multiplicities, Hastings factors, rejection mass,
+and empty-branch boundaries included, for arbitrary action $S$ and
+$\beta$---and states what is proved in Lean~4 \cite{lean4,mathlib}, what
+is instead checked by enumeration and entry-by-entry comparison with the
+production C code, and what remains unproved. The categories are kept
+separate: the formal result is not a verification of the C program, its
+random-number generator, or its floating-point exponential, and supplies
+no mixing-time or finite-time convergence bound. Two counting conventions
+recur: a general ordered-pair convention on a finite type $\alpha$, and
+the naturally labelled production convention on $\mathrm{Fin}\,N$ with
+relations and addable pairs only for $i<j$. Both matrices are formalised;
+neither is substituted for the other. Relations are strict; $n_a(x)$ and
+$L(x)$ denote the numbers of addable pairs and covers of $x$,
+$w(x)=\exp(\beta S(x))$, $\pi$ its normalisation, and
+$f_{\mathrm{ord}}$ the related-pair count divided by $\binom{N}{2}$.
+
+\subsection{The withdrawn closure-add kernel}
+\label{sec:sampler-failure}
+
+The original sampler chose an incomparable pair uniformly, inserted that
+pair together with every further relation forced by transitivity---its full
+transitive closure---and used an acceptance ratio assembled from
+incomparable-pair and link counts. On the removal side it deleted a single
+cover relation. Superficially this resembles a Metropolis--Hastings scheme
+\cite{metropolis,hastings}: propose a move, then correct for proposal
+asymmetry in the acceptance probability. The resemblance is misleading,
+because the Hastings correction presupposes that the reverse move is
+proposed with positive probability. Here that presupposition fails.
+
+Suppose a closure addition inserts two or more relations. This is generic,
+not pathological. If, schematically, $a\prec i$ and $j\prec b$ with $i$ and
+$j$ incomparable, then imposing $i\prec j$ also forces $a\prec j$,
+$i\prec b$, and $a\prec b$, insofar as those relations are not already
+present. The forward transition from $x$ to the closed state $y$ then has
+positive proposal probability, and for suitable $S$ and $\beta$---indeed
+already at $\beta=0$---positive acceptance probability. But $y$ differs from
+$x$ in several relations, whereas one step of the removal branch deletes
+exactly one cover. Hence no single reverse step returns from $y$ to $x$:
+the reverse proposal probability, and therefore the reverse transition
+probability, is exactly zero. Detailed balance for a target with
+$\pi(x),\pi(y)>0$ would require
+\begin{equation}
+  \pi(x)P(x,y)=\pi(y)P(y,x),
+  \label{eq:sampler-db-requirement}
+\end{equation}
+which is impossible when the left side is positive and the right side
+vanishes. Adjusting the acceptance ratio cannot repair this. Acceptance
+probabilities can reweight transitions that the proposal mechanism offers;
+they cannot create the missing reverse transition. The stationary
+distribution of the closure-add kernel is consequently not proportional to
+$\exp(\beta S)$ for any action $S$, and observables averaged under it are
+averages over an unknown ensemble.
+
+Exact enumeration measured how large the resulting distortion is, rather
+than leaving it as a qualitative defect. Power iteration on the exact
+transition matrix of the withdrawn kernel at $N=7$ and $\beta=0$ gives a
+stationary mean ordering fraction
+$\langle f_{\mathrm{ord}}\rangle=0.752$, whereas the exact value under the
+claimed target $\pi\propto\exp(\beta S)$ is $0.423$. The discrepancy is not
+a small finite-size correction: the withdrawn kernel's typical configuration
+is far more ordered than the target ensemble at the same parameter values.
+Over the enumerated sizes $N\in\{3,5,6,7\}$ at $\beta=0$, the bias
+$\Delta\langle f_{\mathrm{ord}}\rangle$ is $0.094$, $0.235$, $0.287$, and
+$0.329$ respectively (Fig.~\ref{fig:sampler-bias}). It grows across this enumerated range; we do
+not extrapolate the trend beyond it. In the original production-size scan
+the same artefact appeared as a near-total-order baseline,
+$f_{\mathrm{ord}}\approx0.99$ at $\beta=0$, together with a qualitatively
+wrong picture of how order developed with $\beta$.
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig-bias.pdf}
+\caption{Exact-enumeration bias of the withdrawn closure-add kernel at
+$\beta=0$. Left: stationary mean ordering fraction at $N=7$, exact target
+$0.423$ versus withdrawn kernel $0.752$. Right: bias
+$\Delta\langle f_{\mathrm{ord}}\rangle$ at $N\in\{3,5,6,7\}$
+($0.094$, $0.235$, $0.287$, $0.329$); $N=4$ was not enumerated, so no
+value is interpolated there, and no extrapolation beyond the enumerated
+range is claimed.}
+\label{fig:sampler-bias}
+\end{figure}
+
+The error survived reassuring checks. Chains from different
+initialisations agreed, which was read as equilibration; both were
+approaching the same incorrect distribution. A brute-force
+detailed-balance check reported at the time (maximum error of order
+$10^{-16}$ at $N=4$) did not exercise the production closure-add kernel:
+whatever it tested, it was not the kernel that generated the scan. A
+correct test of a nearby kernel certifies nothing about the kernel
+actually run, and since the defect was in the proposal graph, the remedy
+had to change the move set and start from reversibility of individual
+moves. All dynamical results from the closure-add kernel were withdrawn
+(original scan, coarse-graining diagnostics on its snapshots,
+parallel-tempering follow-up, branch thermodynamic integration, and a
+four-dimensional-action sensitivity check); none is used here, while
+calibration results not passing through the dynamical kernel were
+unaffected. The bias numbers serve below as a negative control: a check
+that would not catch a $0.329$ bias at $N=7$ is inadequate here.
+
+\subsection{Reversible single-relation moves}
+\label{sec:sampler-moves}
+
+The corrected kernel changes exactly one relation per accepted move. Its
+two move types are defined so that each is the other's inverse not only as
+a relation update but as a proposal type.
+
+\begin{definition}[Addable pair and cover]
+\label{def:sampler-addable-cover}
+Let $R$ be a strict partial order, with
+$\mathrm{past}(i)=\{k:R\,k\,i\}$ and $\mathrm{future}(i)=\{k:R\,i\,k\}$.
+A pair $(i,j)$ is \emph{addable} if $i\neq j$, $i$ and $j$ are
+incomparable, $\mathrm{past}(i)\subseteq\mathrm{past}(j)$, and
+$\mathrm{future}(j)\subseteq\mathrm{future}(i)$. A pair $(i,j)$ is a
+\emph{cover}, written $i\lessdot j$, if $R\,i\,j$ and there is no $k$ with
+$R\,i\,k$ and $R\,k\,j$.
+\end{definition}
+
+The two inclusions in the definition of addability are the whole point.
+They say that everything already below $i$ is below $j$ and everything
+already above $j$ is above $i$, so inserting the single relation $i\prec j$
+creates no further obligation under transitivity: any two-step path through
+the new relation is already shortcut by an existing relation. The result is
+again a poset, with exactly one more related pair than before, and the
+inserted pair is a cover of the new poset, since an intermediate element
+between $i$ and $j$ would contradict incomparability or irreflexivity in
+the old one. Dually, deleting one cover relation cannot break
+transitivity---a composite path equal to the deleted relation would exhibit
+precisely the intermediate element that covering excludes---and the deleted
+pair is addable in the resulting poset, its past and future inclusions
+being inherited through the deleted relation. Insertion and deletion of the
+same pair are exact inverses. These facts are proved in Lean as
+\lean{insertRel\_poset}, \lean{removeRel\_poset}, \lean{remove\_insert},
+\lean{insert\_remove}, \lean{addable\_insert\_cover}, and
+\lean{cover\_remove\_addable}, with labelled analogues carrying the $i<j$
+restriction through each step.
+
+Every add proposal thus lands where the remove branch can propose its
+exact inverse, and vice versa, with positive, computable proposal
+probabilities for a Hastings factor to correct. This is a property of
+posets, prior to any choice of $S$, $\beta$, or measure; conversely no
+choice of $S$ rescues a move set lacking it.
+
+\subsection{The complete transition matrix}
+\label{sec:sampler-matrix}
+
+Fix an arbitrary real-valued action $S$ on relations and an arbitrary
+$\beta\in\mathbb{R}$, with target $\pi(x)\propto w(x)=\exp(\beta S(x))$.
+Universality in $S$ and $\beta$ is deliberate: detailed balance for
+$\exp(\beta S)$ is algebraic, so questions about which action the pipeline
+should use---its dimension, sign conventions, or physical motivation---are
+orthogonal to whether the sampler samples the ensemble it claims to sample.
+One step from a state $x$ first tosses a fair coin between branches:
+\begin{itemize}
+\item \emph{Add branch} (probability $1/2$). If $n_a(x)=0$, remain at $x$.
+Otherwise choose an addable pair $(i,j)$ uniformly, form
+$y=x\cup\{i\prec j\}$, and accept $y$ with probability
+\begin{equation}
+  a_{\mathrm{add}}(x\to y)
+  =\min\Bigl(1,\ \exp\bigl(\beta(S(y)-S(x))\bigr)\,
+        \frac{n_a(x)}{L(y)}\Bigr);
+  \label{eq:sampler-accept-add}
+\end{equation}
+on rejection, remain at $x$.
+\item \emph{Remove branch} (probability $1/2$). If $L(x)=0$, remain at $x$.
+Otherwise choose a cover $(i,j)$ uniformly, form
+$y=x\setminus\{i\prec j\}$, and accept $y$ with probability
+\begin{equation}
+  a_{\mathrm{rem}}(x\to y)
+  =\min\Bigl(1,\ \exp\bigl(\beta(S(y)-S(x))\bigr)\,
+        \frac{L(x)}{n_a(y)}\Bigr);
+  \label{eq:sampler-accept-remove}
+\end{equation}
+on rejection, remain at $x$.
+\end{itemize}
+The proposal probability of a particular add move is $(1/2)/n_a(x)$ and of
+its reverse remove move is $(1/2)/L(y)$; the ratio $n_a(x)/L(y)$ in
+Eq.~(\ref{eq:sampler-accept-add}) is exactly the Hastings correction for
+this asymmetry of multiplicities, and symmetrically for
+Eq.~(\ref{eq:sampler-accept-remove}). The counts in the denominators belong
+to the \emph{proposed} state $y$ and must be recomputed or correctly
+maintained for $y$, not reused from $x$. The empty-branch cases return $x$
+with the full branch probability $1/2$. Resampling the coin until a
+nonempty branch appears would define a different kernel, with different
+proposal probabilities, to which none of the theorems below applies. These
+boundary conventions are part of the definition being proved about, not
+implementation details to be settled later.
+
+For the formal statement the matrix is assembled from branch flows. Let
+$F_{\mathrm{add}}(x,y)$ be the total probability of reaching $y$ from $x$
+through an accepted add move, summed over all addable pairs of $x$ whose
+insertion lands exactly on $y$, and define $F_{\mathrm{rem}}(x,y)$
+analogously over covers. Let $M(x)$ be the total accepted-move mass out of
+$x$ across both branches. Then
+\begin{equation}
+  P(x,y)=F_{\mathrm{add}}(x,y)+F_{\mathrm{rem}}(x,y)
+         +\mathbf{1}[y=x]\,\bigl(1-M(x)\bigr).
+  \label{eq:sampler-kernel}
+\end{equation}
+Writing the diagonal as the remainder $1-M(x)$ is a presentational choice
+with a logical consequence: row-stochasticity is not true by construction
+but must be proved, since it requires $M(x)\le1$ including at the
+empty-branch boundaries, where an empty branch contributes an empty flow
+sum and its $1/2$ mass falls into the diagonal. Likewise the counts $n_a$
+and $L$ appearing in Eqs.~(\ref{eq:sampler-accept-add})--%
+(\ref{eq:sampler-accept-remove}) are not free parameters that an
+implementation may approximate: in the formalisation they are defined as
+the cardinalities of the actual addable-pair and cover-pair finsets, and
+the acceptance functions refer to those definitions directly. The proved
+statement is therefore about the kernel with the counts it claims to use.
+Listing~\ref{alg:sampler-kernel} restates one step operationally in the
+naturally labelled convention; the general ordered-pair kernel is the same
+step with the $i<j$ restriction dropped.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}{\textwidth}
+\begin{lstlisting}[caption={One step of the addable/remove-cover kernel in the naturally labelled convention (states on $\mathrm{Fin}\,N$, pairs only for $i<j$; specification of \lean{kernelNatP}, cf.\ Eq.~(\ref{eq:sampler-kernel}) for the general ordered-pair kernel).},label={alg:sampler-kernel}]
+Input: naturally labelled state x on Fin N, action S, parameter beta
+compute addable pairs A(x) (i<j only), covers C(x); na=|A(x)|, L=|C(x)|
+with probability 1/2:            # add branch
+  if na = 0: return x
+  choose (i,j), i<j, uniformly from A(x); y = x union {(i,j)}
+  accept y w.p. min(1, exp(beta*(S(y)-S(x))) * na / L(y)), else return x
+otherwise:                       # remove branch, probability 1/2
+  if L = 0: return x
+  choose (i,j), i<j, uniformly from C(x); y = x minus {(i,j)}
+  accept y w.p. min(1, exp(beta*(S(y)-S(x))) * L / na(y)), else return x
+\end{lstlisting}
+\end{minipage}
+\end{figure}
+
+The underlying algebra is $u\min(1,v/u)=\min(u,v)$ for $u,v\ge0$ with
+$u=w(x)q(x,y)$, $v=w(y)q(y,x)$. What is specific here---and what failed
+before---is that $q$ is the actual branch-and-uniform-choice probability,
+the reverse move exists, and the Hastings counts are the cardinalities of
+the move sets sampled from; each identification is a definition or proved
+lemma, not an assumption imported from the Metropolis--Hastings schema.
+
+\subsection{Formalisation architecture}
+\label{sec:sampler-architecture}
+
+The Lean development is a single file, \lean{CausalSet/Kernel.lean}, built
+against pinned Lean~4.15.0 and Mathlib~v4.15.0 \cite{lean4,mathlib}, with
+no \lean{sorry} and no axioms beyond Lean's standard
+\lean{propext}, \lean{Classical.choice}, and \lean{Quot.sound}. Four
+representation choices determine what the proved statements mean.
+
+\paragraph{Relations as propositions, states as a subtype.}
+A relation is $R:\alpha\to\alpha\to\mathrm{Prop}$; \lean{IsPoset} is
+irreflexivity plus transitivity; \lean{insertRel}/\lean{removeRel} update
+one pair pointwise, keeping structural lemmas as short case analyses. The
+kernel lives on \lean{PosetState} $\alpha$, the subtype of posets, so
+every row and column is a genuine poset with no invalid-state mass. The
+abstract kernels are thereby noncomputable (move finsets by classical
+filtering), motivating the separate executable kernel below.
+
+\paragraph{Counts bound to their move sets.}
+\lean{naCount} and \lean{coverCount} are defined as the cardinalities
+of the move finsets, \lean{acceptAdd}/\lean{acceptRemove} refer to those
+definitions, and membership and positivity/emptiness lemmas
+(\lean{mem\_addablePairs}, \lean{naCount\_eq\_zero\_iff}, and analogues)
+tie the arithmetic to the move structure. A count cannot drift from the
+set it counts inside the formalisation---the formal analogue of the
+code drift checked empirically in Section~\ref{sec:sampler-validation}.
+
+\paragraph{Flows first, then the matrix.}
+The flows of Eq.~(\ref{eq:sampler-kernel}) are sums over contributing
+pairs with landing indicators, mirroring implementation (choose a pair,
+accept or reject). Detailed balance is branch-crosswise,
+$w(x)F_{\mathrm{add}}(x,y)=w(y)F_{\mathrm{rem}}(y,x)$ and symmetrically:
+by reversibility the addable pairs of $x$ landing on $y$ are \emph{equal}
+to the covers of $y$ deleting to $x$, and summands agree by the
+single-move identity. Row-stochasticity sums flows over targets, bounds
+each branch by $1/2$, and adds the diagonal remainder; this boundary
+bookkeeping, in both conventions, is much of the work.
+
+\paragraph{Labelled kernel and executable refinement.}
+The labelled development specialises to $\alpha=\mathrm{Fin}\,N$, restricts
+to naturally labelled posets, and counts addable pairs only for $i<j$,
+giving the matrix \lean{kernelNatP} with its own flows and counts. In
+parallel, an executable kernel represents a state by the finite set of its
+related pairs, \lean{ExecState} $N=\lean{Finset}\,
+(\mathrm{Fin}\,N\times\mathrm{Fin}\,N)$, abstracted by
+\lean{execRel} $e\,i\,j:=(i,j)\in e$. Addable and cover tests, move
+enumeration, counts, validity checking (natural labelling, irreflexivity,
+transitivity), successors via \lean{insert}/\lean{erase}, one step
+\lean{execStep} given the branch coin, proposed pair, and accept outcome,
+and the rational transition probabilities \lean{execKernelQ} are computable
+definitions with no classical choice in their bodies. Probabilities are
+rational and parametrised by acceptance oracles
+$\lean{accAdd},\lean{accRem}:\mathrm{Fin}\,N\times\mathrm{Fin}\,N\to
+\mathbb{Q}$: branch weights, uniform-within-branch proposal weights
+$(1/2)/n_a$ and $(1/2)/L$, counts, successors, rejection self-loop, and
+empty-branch boundaries are computed exactly in $\mathbb{Q}$, while the
+real exponential inside the Hastings acceptance---the one ingredient with
+no exact rational form---is isolated as an oracle input. Randomness is
+likewise an input to \lean{execStep}, not a proved object.
+
+Table~\ref{tab:sampler-definitions} collects the principal definitions.
+The next subsection states the theorems; the distinction to hold in mind is
+between the abstract matrices, the executable rational kernel conditional
+on oracles, and the production C code, which is related to the first two
+only by the empirical comparison of Section~\ref{sec:sampler-validation}.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Principal sampler definitions in \lean{CausalSet/Kernel.lean} and
+their mathematical content.}
+\label{tab:sampler-definitions}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+Lean name & Content\\
+\midrule
+\lean{IsPoset}, \lean{PosetState} & irreflexive, transitive relation; subtype of posets (state space)\\
+\lean{Addable}, \lean{Cover} & addable pair; cover relation (link), Def.~\ref{def:sampler-addable-cover}\\
+\lean{insertRel}, \lean{removeRel} & insert/delete the single relation $i\prec j$\\
+\lean{addablePairs}, \lean{coverPairs} & finsets of addable pairs / covers\\
+\lean{naCount}, \lean{coverCount} & their cardinalities $n_a$, $L$\\
+\lean{acceptAdd}, \lean{acceptRemove} & Hastings acceptances, Eqs.~(\ref{eq:sampler-accept-add})--(\ref{eq:sampler-accept-remove})\\
+\lean{addFlow}, \lean{removeFlow}, \lean{acceptedMass} & branch flows $F_{\mathrm{add}},F_{\mathrm{rem}}$; total accepted mass $M(x)$\\
+\lean{kernelP} & complete ordered-pair matrix $P$, Eq.~(\ref{eq:sampler-kernel})\\
+\lean{weight}, \lean{targetDist} & $w(x)=\exp(\beta S(x))$; normalised target $\pi$\\
+\lean{kernelNatP} & naturally labelled ($\mathrm{Fin}\,N$, $i<j$) matrix\\
+\lean{ExecState}, \lean{execRel}, \lean{execValidB} & executable state; its abstraction; validity test\\
+\lean{execStep}, \lean{execKernelQ} & one executable step given coin/pair/outcome; rational kernel given oracles\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\subsection{Main sampler theorems}
+\label{sec:sampler-theorems}
+
+We state the results mathematically, with Lean names in parentheses.
+Throughout, $S$ and $\beta$ are arbitrary and $P$ is the kernel of
+Eq.~(\ref{eq:sampler-kernel}).
+
+\begin{theorem}[Structural reversibility and connectivity]
+\label{thm:sampler-structure}
+Inserting an addable pair and deleting a cover preserve poset-ness
+(\lean{insertRel\_poset}, \lean{removeRel\_poset}); the operations are exact
+inverses (\lean{remove\_insert}, \lean{insert\_remove}); an inserted
+addable pair is a cover of the new poset (\lean{addable\_insert\_cover});
+a deleted cover is addable in the new poset
+(\lean{cover\_remove\_addable}). Every nonempty finite poset has a cover
+(\lean{exists\_cover}), every finite poset reaches the empty poset by
+successive cover deletions (\lean{reachable\_empty}), adjacency in the move
+graph is symmetric (\lean{Adj.symm}), and hence the move graph is connected
+(\lean{connected}); the labelled analogue is \lean{connected\_nat}.
+\end{theorem}
+
+Connectivity is proved by joining any two posets through the empty poset:
+a related pair of minimal open interval supplies a cover, deleting covers
+strictly decreases the related-pair count, and strong induction does the
+rest. This is a statement about the move graph. Combined with edge
+positivity below it yields irreducibility in the finite-state sense; it
+says nothing about how quickly the chain traverses that graph.
+
+\begin{theorem}[The complete matrix]
+\label{thm:sampler-matrix}
+For every action $S$ and $\beta\in\mathbb{R}$, the kernel $P$ satisfies:
+\begin{enumerate}
+\item[(i)] $P(x,y)\ge0$ for all $x,y$ (\lean{kernelP\_nonneg});
+\item[(ii)] $\sum_y P(x,y)=1$ for all $x$ (\lean{kernelP\_row}), including
+the boundary cases $n_a(x)=0$ and $L(x)=0$;
+\item[(iii)] $P(x,x)=1-M(x)$, exactly the rejection and empty-branch mass
+(\lean{kernelP\_self});
+\item[(iv)] $w(x)P(x,y)=w(y)P(y,x)$ for all $x,y$
+(\lean{kernelP\_detailed\_balance});
+\item[(v)] $\sum_x\pi(x)P(x,y)=\pi(y)$ for the normalised target $\pi$,
+which is nonnegative and sums to one (\lean{targetDist\_stationary},
+\lean{targetDist\_nonneg}, \lean{sum\_targetDist}; unnormalised form
+\lean{weight\_stationary});
+\item[(vi)] $P(x,y)>0$ whenever $x$ and $y$ are adjacent in the move graph
+(\lean{kernelP\_pos\_of\_adj}).
+\end{enumerate}
+The naturally labelled matrix \lean{kernelNatP} satisfies the analogues of
+(i)--(vi), with its own detailed-balance and stationarity theorems
+(\lean{kernelNatP\_detailed\_balance}, \lean{targetDistNat\_stationary})
+and edge positivity (\lean{kernelNatP\_pos\_of\_adjNat}).
+\end{theorem}
+
+Items (ii), (iv), and (vi) together with
+Theorem~\ref{thm:sampler-structure} say that each matrix is row-stochastic,
+reversible with respect to $\pi\propto\exp(\beta S)$, stationary at $\pi$,
+and irreducible on its move graph, for every $S$ and $\beta$. The headline
+statement in Lean is
+\begin{lstlisting}
+theorem kernelP_detailed_balance (x y : PosetState α) :
+    weight S β x * kernelP S β x y =
+      weight S β y * kernelP S β y x
+\end{lstlisting}
+with $S$ and $\beta$ universally quantified section variables. Two
+qualifications belong with Theorem~\ref{thm:sampler-matrix} and must not be
+dropped when it is cited downstream. First, irreducibility here is exactly
+connectivity plus positive probability on every move-graph edge; no
+spectral gap, conductance bound, or mixing-time estimate is proved, and
+none follows from the statement. Second, aperiodicity is available only at
+witness strength: in both conventions every cover-free state---the empty
+poset, for instance---has self-loop probability at least $1/2$, because its
+remove branch is empty and that branch's full mass stays put
+(\lean{kernelP\_aperiodic\_witness},
+\lean{kernelNatP\_aperiodic\_witness}). Together with irreducibility this
+excludes period greater than one. It is a qualitative witness, not a
+convergence rate, and we do not strengthen it into one: finite-time
+behaviour, burn-in, and equilibration at production sizes remain empirical
+questions for the protocol stage, not corollaries of this theorem.
+
+\begin{theorem}[Executable refinement, exact and approximate]
+\label{thm:sampler-executable}
+Let $e$ be a valid executable state (\lean{execValidB} $e=\lean{true}$)
+abstracting to $x$, let $f$ abstract to $y$, and suppose the acceptance
+oracles \lean{accAdd} and \lean{accRem}, coerced to $\mathbb{R}$, equal the
+abstract Hastings acceptances \lean{acceptAddNat} and
+\lean{acceptRemoveNat} at $x$ on every enumerated addable pair and cover
+respectively. Then \lean{execKernelQ} $e$ \lean{accAdd} \lean{accRem} $f$,
+coerced from $\mathbb{Q}$ to $\mathbb{R}$, equals
+\lean{kernelNatP} $S\,\beta\,x\,y$ entry by entry
+(\lean{execKernelQ\_cast\_eq\_kernelNatP}), including branch weights,
+proposal weights, counts, successors, rejection self-loop, and
+empty-branch boundaries; detailed balance for the executable kernel follows
+(\lean{execKernelQ\_detailed\_balance}). The executable pair finsets and
+counts equal their abstract counterparts (\lean{execAddablePairs\_eq},
+\lean{execCoverPairs\_eq}, \lean{naExec\_eq}, \lean{coverExec\_eq}),
+insertion and erasure abstract to \lean{insertRel} and \lean{removeRel}
+(\lean{execRel\_insert}, \lean{execRel\_erase}), validity checking decides
+exactly the naturally labelled posets (\lean{execValidB\_iff}), every
+abstract labelled state has an executable representation
+(\lean{exec\_repr\_exists}), and executable successors of valid states are
+valid. Moreover, if every oracle value is within $\varepsilon\ge0$ of the
+exact Hastings acceptance, then every off-diagonal entry of the executable
+kernel is within $\varepsilon/2$ of \lean{kernelNatP}
+(\lean{execKernelQ\_approx\_offdiag}) and every entry, diagonal included,
+is within $\varepsilon$ (\lean{execKernelQ\_approx}).
+\end{theorem}
+
+The proof of Theorem~\ref{thm:sampler-executable} is componentwise
+identification rather than a new probabilistic argument: the computable
+tests unfold to exactly \lean{Addable} and \lean{Cover} of the abstracted
+relation, so the enumerated finsets and cardinalities coincide with the
+abstract ones; \lean{insert} and \lean{erase} abstract pointwise; an
+executable state is determined by its abstraction, so landing-state
+indicators match, and $f=e$ iff their abstractions agree, which settles the
+diagonal. Coercing the rational sums to $\mathbb{R}$ and substituting the
+oracle hypotheses turns the executable sum into the
+\lean{addFlowNat} $+$ \lean{removeFlowNat} $+$ diagonal assembly of
+\lean{kernelNatP}. For the approximate form, an off-diagonal target is
+reachable from only one branch---an add successor has one more relation, a
+remove successor one fewer---and a fair-coin branch transmits at most half
+the oracle error, giving $\varepsilon/2$; the diagonal collects rejection
+mass from both branches, $\varepsilon/2$ from each, giving the uniform
+bound $\varepsilon$. Under its hypothesis there is thus no error
+amplification from acceptance values to matrix entries.
+
+The hypothesis itself, however, is where honesty is required, and both
+forms of Theorem~\ref{thm:sampler-executable} must be read with their
+conditions attached. The exact form asks rational oracle values to equal
+real Hastings acceptances exactly. When an acceptance is irrational---the
+generic case, since it involves $\exp(\beta\Delta S)$---no rational oracle
+satisfies the hypothesis, and the exact-equality statement is vacuous as a
+description of any runnable implementation. It identifies precisely where
+the real exponential enters; it does not compute it. The approximate form
+is the one that does quantitative work, but it is conditional: \emph{if}
+oracle error is at most $\varepsilon$, \emph{then} entries move by at most
+$\varepsilon$. No value of $\varepsilon$ is instantiated for the production
+C floating-point $\exp$ anywhere in this work---none is proved and none is
+measured---so the bound does not by itself quantify the C acceptance error,
+and citing it as if it did would recreate, at a higher level, the original
+error of certifying a nearby object instead of the one actually run.
+Extraction or compiler correctness for running the Lean code, and any
+correspondence between the executable Lean kernel and the C implementation,
+are likewise outside the statement.
+
+
+\subsection{Validation beyond the proof}
+\label{sec:sampler-validation}
+
+Proof alone does not validate a numerical study, since errors can live
+between the proved and executed objects. Four layers are kept separate:
+(1)~Lean proof (irreversibility, Hastings ratios, boundaries,
+non-stochasticity; not C drift, randomness, floating-point error, or
+mixing); (2)~exact enumeration at small $N$ (formula/count errors there;
+not production-size defects); (3)~entry-by-entry C-versus-exact matrix
+comparison (code/design divergence at small $N$; not the random draw);
+(4)~scan diagnostics (non-equilibration and drift; incapable of detecting
+a wrong stationary distribution). The withdrawn episode is layer-4
+behaviour mistaken for layer-1--3 correctness.
+
+\paragraph{Exact enumeration.}
+Independently of the proof, the corrected kernel's matrix was built by
+brute force over all naturally labelled posets at $N\in\{3,5,6,7\}$
+($96\,428$ states at $N=7$), for $\beta\in\{0,0.3\}$. The maximum
+detailed-balance residual satisfies
+$\max_{ij}|\pi_iP_{ij}-\pi_jP_{ji}|\le7\times10^{-18}$, the stationary
+$L_1$ distance is at most $7\times10^{-11}$, and
+$\langle S\rangle$ and $\langle f_{\mathrm{ord}}\rangle$ match their exact
+values---at $N=7$, $\beta=0$, $-0.090$ and $0.423$ respectively, the latter
+being the target value against which the withdrawn kernel's $0.752$ was
+measured. Enumeration exercises concrete labelled formulas in code; the proof
+covers all $N,S,\beta$ abstractly. It was enumeration that exposed the
+original error, so it is retained as an independent layer.
+
+\paragraph{Production-code comparison: the full matrix.}
+The third layer compares matrices, not means. A verification-only
+\lean{--dump-matrix} mode in the production C code enumerates every
+naturally labelled poset at $N\in\{3,4,5,6,7\}$ and emits the full sparse
+transition matrix, using the sampler's own \lean{compute()} proposal lists,
+counts, and action values, its candidate construction, and its Hastings
+log-acceptance formulas, with acceptance probability $\min(1,e^{\log a})$
+in place of the random-number comparison. An independent enumeration builds
+the same matrix from the mathematical definition, and every entry is
+compared. The outcome: identical state sets, identical support in every
+row, and
+\begin{equation}
+  \max|P_{\mathrm C}-P_{\mathrm{exact}}|
+  =2.220\times10^{-16}\ \text{(observed maximum)}
+  \ \le\ 2.3\times10^{-16},
+  \label{eq:sampler-c-matrix}
+\end{equation}
+over all entries at $\beta\in\{0,0.3,0.8\}$---at $N=7$, $96\,428$ states
+and up to $1\,348\,908$ nonzero entries, of which $1\,252\,482$ are
+off-diagonal, with row sums equal to $1$ to within $3.4\times10^{-16}$.
+There is no statistical tolerance in this comparison; agreement is at
+floating-point rounding level. As a negative control, the withdrawn
+closure-add matrix differs from the C matrix by $\max|\Delta P|=0.275$
+already at $N=5$, $\beta=0$, so a comparison of this form would have caught
+the original error rather than certifying a neighbouring kernel. A
+second-half-means check at $N=7$, $\beta\in\{0,0.3\}$, with addable mode
+asserted, is retained as a sampling-level guard. What this layer still
+cannot see is equally definite: the RNG and the accept/reject draw are not
+exercised by the matrix dump, reweighting schemes built on top of the
+kernel need their own arguments, and any defect appearing only at
+production $N$ is invisible at $N\le7$. The checked/run gap is narrowed to
+those items, not closed.
+
+\paragraph{Object-by-object status.}
+Table~\ref{tab:sampler-correspondence} compresses the correspondence
+between the mathematical kernel, the Lean formalisation, and the production
+C implementation into a proved/tested/unproved grading. ``Tested'' means
+the entry-by-entry comparison of Eq.~(\ref{eq:sampler-c-matrix}) at
+$N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$, which exercises the
+production \lean{compute()} lists, counts, action values, candidate
+construction, and log-acceptance formulas. The point of the table is that
+no component is silently substituted between the proved object and the code
+that produces pipeline data: each row states which kind of evidence backs
+it.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Status of each sampler component: proved in Lean, tested by the
+entry-by-entry C-versus-exact matrix comparison
+($N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$,
+$\max|P_{\mathrm C}-P_{\mathrm{exact}}|\le2.3\times10^{-16}$), or
+unproved. Rows group the eleven components of the full correspondence;
+the grading, not the grouping, is the claim.}
+\label{tab:sampler-correspondence}
+\begin{tabularx}{\textwidth}{@{}lLl@{}}
+\toprule
+Component & Evidence & Status\\
+\midrule
+State space; addable and cover sets & \lean{kernelNatP} in the $\mathrm{Fin}\,N$, $i<j$ convention; reversibility proved; identical state set and row support in the C dump & proved; tested\\
+Counts $n_a$, $L$; proposal probabilities & bound to finset cardinalities; row-stochasticity proved; C counts from \lean{compute()} checked through matrix entries & proved; tested\\
+Acceptance probability & oracle values in Lean; exact-oracle form vacuous for irrational acceptances, approximate form conditional on uninstantiated $\varepsilon$; C log-acceptance formula checked, floating-point rounding not proved & conditional; formula tested\\
+Detailed balance; stationarity & proved for $\pi\propto\exp(\beta S)$, arbitrary $S,\beta$, both conventions; for C, inherited only through small-$N$ matrix agreement & proved (abstract); tested (C, small $N$)\\
+Connectivity; aperiodicity & move-graph connectivity and edge positivity proved; cover-free self-loop $\ge1/2$ witness; no rate & proved at witness strength\\
+State update & \lean{execKernelQ} refinement proved modulo oracles; single-relation insert/delete in C checked through matrix support & proved modulo oracles; tested\\
+Random number generation & not formalised; production RNG and accept/reject draw not exercised by the matrix dump & unproved, untested\\
+Mixing; equilibration & no mixing-time or finite-time convergence theorem; empirical diagnostics only & unproved\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Jointly, the layers establish the following and no more. The abstract
+kernels in both conventions, with aperiodicity witnesses, are proved. The
+executable rational kernel is proved equal to the abstract labelled kernel
+given acceptance oracles, with a conditional approximate form. The
+implemented labelled formulas at small $N$ are verified to floating-point
+precision, and the production C matrix agrees with exact enumeration entry
+by entry at those sizes. Production behaviour at production sizes is
+supported by that agreement, not proved by it, and equilibration of
+production chains is a separate, empirical matter.
+
+\subsection{What the sampler result does and does not license}
+\label{sec:sampler-gaps}
+
+The usable licence is conditional. A run using this move set with the
+branch coin, uniform within-branch choice, Hastings factors with counts
+recomputed for the proposed state, and empty branches returning the
+current state implements the matrix of
+Theorem~\ref{thm:sampler-matrix} for whatever $S$ the protocol or
+screener supplies, since $S$ is universally quantified. It does not
+transfer across ensembles: the measure is uniform counting on each
+formalised state space, and whether that weighting, or a chosen action,
+is physically right is not answered by the sampler theorem. A correct
+sampler for the wrong ensemble is still wrong; the proof keeps that
+distinction unblurrable.
+
+The unproved remainder should be quoted with the same precision. The
+production C code is not verified: no extraction or compiler argument
+connects either Lean kernel to running code, and the C floating-point
+$\exp$ (the oracle values of Theorem~\ref{thm:sampler-executable}), the
+RNG, the accept/reject draw, and incremental count updates remain outside
+the proof, with no $\varepsilon$ quantified for the acceptance error.
+Closing that gap would require a formal model of the C code or trusted
+extraction of the executable kernel with verified oracle and randomness
+components---larger projects than this formalisation, and not claimed here.
+Convergence rates are not formalised: irreducibility, stationarity, and
+the self-loop witness give the qualitative setting but no rate, and
+mixing-time bounds for single-relation poset moves are a research problem.
+Enhanced sampling layered on this kernel---reweighting, replica exchange,
+nonlocal moves---needs its own correctness arguments; this kernel is the
+base move set, and its formalisation is a prerequisite for trusting theirs,
+not a blanket licence. The scope is fixed $N$ (resp.\ fixed $\alpha$) and
+single-relation moves: no variable-$N$ sampling or sequential growth is
+covered, although the abstract Metropolis--Hastings and stationarity
+lemmas would be reusable there, while structural reversibility is specific
+to addable/remove-cover moves.
+
+Finally, a correct kernel does not imply equilibrated chains.
+Verification removes sampling from the wrong distribution and thereby
+exposes insufficient sampling from the right one as a distinct failure
+mode for the protocol stage. That separation---proved matrix, tested code
+path at enumerable sizes, unproved randomness and mixing---is the sampler
+interface for the remaining stages.
+
+\paragraph{Reproducibility note.}
+The formalisation \lean{CausalSet/Kernel.lean} (2496 lines, 122 theorems,
+no \lean{sorry}) builds under the pinned toolchain above; build-time
+\lean{\#eval} checks evaluate the executable definitions (on the empty
+state at $N=3$, \lean{naExec}$=3$ and a unit-oracle kernel entry of $1/6$;
+on a 3-chain, \lean{coverExec}$=2$). The C-versus-exact comparison is
+reproduced by the repository script that compiles the production code,
+dumps its matrix at $N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$,
+compares every entry against independent enumeration, and runs the
+withdrawn-kernel negative control. Theorem counts are recorded here for
+reproducibility only; the claims of this section are the statements of
+Theorems~\ref{thm:sampler-structure}--\ref{thm:sampler-executable} and
+Eq.~(\ref{eq:sampler-c-matrix}), each with its conditions attached.
+
+
+\section{Cross-implementation validation}
+\label{sec:validation}
+
+The formalised components would be of limited use if they described
+different objects from the code that ran. This section collects the
+empirical links, each labelled by what it can and cannot establish.
+None of them is a proof; together they are designed so that the most
+likely drift between specification and implementation---wrong counts,
+wrong acceptance arithmetic, wrong panel definitions, stale code---would
+have to survive several independent checks at once.
+
+Exact enumeration at $N\in\{3,5,6,7\}$ validates sampler formulas and
+counts (detailed-balance residual $\le7\times10^{-18}$) and exposed the
+withdrawn kernel's bias. The production C matrix agrees entry by entry
+with enumeration at $N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$
+(observed maximum difference $2.220\times10^{-16}$; withdrawn-kernel
+negative control $0.275$), pinning executed proposal/count/action/
+acceptance arithmetic at those sizes without exercising RNG, draw, or
+production sizes. Lean and Python screeners agree on 78 sampled and
+$101{,}659$ exhaustively enumerated ($N\le7$) configurations, with
+interval dimension undefined throughout the exhaustive range. Six
+protocol violations fail to compile and the residual extraction route
+compiles, both as CI regression tests; CI also builds both
+formalisations cleanly, greps for \texttt{sorry}/custom axioms, and
+checks sampler axiom dependencies. Production-size code correctness,
+randomness quality, floating-point error, mixing, honest labelling, and
+physical conclusions remain uncovered (Table~\ref{tab:trust},
+Section~\ref{sec:audit}).
+
+\section{Adversarial audit and what is not proved}
+\label{sec:audit}
+
+A verification paper that does not state its own failure modes has not
+understood its subject. This section collects every boundary from
+Table~\ref{tab:trust} in one place, including two found by adversarial
+audit after earlier drafts had claimed more. Nothing here is a footnote
+to the contribution; the boundary \emph{is} part of the contribution,
+because each item marks a place where a reader might otherwise borrow
+credibility from a neighbouring proved component.
+
+\paragraph{Protocol: extraction is possible, and must be explicit.}
+The protocol guarantee covers direct typed routing through the public API:
+held-out or discovery data cannot be passed directly to threshold
+construction, a bare panel cannot be passed to \texttt{verdict}, and
+private fields cannot be read by projection, pattern matching, or named
+eliminators. It does not cover deliberate extraction. An adversarial
+audit found that explicitly unfolding an opaque alias with
+\texttt{delta} (or transporting along its equation lemma) and then
+applying \texttt{cases} recovers the private fields and completes the
+relabelling chain, with no axiom dependence. \texttt{private} plus
+\texttt{irreducible} is therefore friction, not isolation: it prevents
+direct routing and ordinary misuse, and forces extraction into an
+explicit, reviewable step, but it is not a security boundary against a
+determined downstream author, metaprogramming that enumerates private
+environment names, \texttt{unsafe} or custom-axiom escape hatches, or
+the module's own author. There is no noninterference theorem; the six
+rejected violations are regression tests of the interface, not a proof
+that all information flow is controlled. Semantic bypasses also remain:
+a constant or trivial calibration procedure typechecks and can freeze an
+arbitrary panel, because the constraint is on its input type, not its
+judgement; a researcher may query an oracle, inspect held-out behaviour
+informally, and then choose constants accordingly; and the initial
+\texttt{declare*} labelling functions are trusted---labelling held-out
+data as calibration data is not preventable by any type system. What the
+types buy is that, after labelling, the direct violation does not
+compile and the deliberate one must leave a visible trace.
+
+\paragraph{Screener: exact rules, external thresholds.}
+The screener's combinatorial definitions and mandatory-finiteness rule
+are exact, and undefined $d_{\mathrm{int}}$ is rejection, not missing
+data. Two ingredients remain external: strict antitonicity of
+$mm_f(d)=\Gamma(d+1)\Gamma(d/2)/(2\Gamma(3d/2))$ on the relevant range,
+and the numerical threshold values $mm_f(3.1)$, $mm_f(4.9)$, computed at
+80-digit precision and enclosed by rational brackets of denominator
+$10^9$ that a certificate script checks. Lean proves the inner test
+sufficient and the outer test necessary \emph{given} brackets containing
+the true thresholds; it does not prove that the brackets contain them,
+and the floating-point/Gamma computation is not formalised. The
+exhaustive Lean--Python agreement check at $N\le7$ validates counting
+and definedness mechanisms, but $d_{\mathrm{int}}$ is undefined on every
+enumerated configuration at those sizes, so it does not exercise the
+acceptance region; sampled agreement at production sizes is empirical,
+and the production Python screener is not itself verified.
+
+\paragraph{Sampler: proved kernel, unproved execution and mixing.}
+The abstract transition matrix is proved reversible, detailed-balanced,
+and stationary, with connectivity and aperiodicity witnesses at the
+strength stated in Section~\ref{sec:sampler}; witness-strength material
+should not be read as a complete formal ergodicity package, and no
+mixing-time or finite-time convergence bound is proved---empirically,
+mixing, not correctness, is the binding constraint. The executable
+rational refinement is proved modulo acceptance oracles. In its
+exact-oracle form this is generally vacuous when acceptance probabilities
+are irrational, since no rational oracle equals them; the approximate
+form bounds one-step entrywise error by $\varepsilon$ \emph{if} oracle
+error is at most $\varepsilon$, but no such $\varepsilon$ is quantified
+for the production floating-point $\exp$, and a one-step bound would not
+by itself control stationary-distribution distance without a spectral
+gap. Production C code, its RNG and accept/reject draw, incremental
+count updates, and behaviour at production sizes are outside the proof;
+the entrywise matrix comparison at $N\le7$ is an empirical link, not a
+refinement proof. Finally, the theorems hold for arbitrary action $S$
+and the stated counting measures: they say nothing about whether the
+ensemble, measure, or BDG sign/dimension choices are physically correct.
+A correct sampler for the wrong ensemble is still wrong.
+
+\paragraph{Composition: no end-to-end theorem.}
+The three formalisations share conventions, a toolchain, and a
+repository, and continuous integration builds them together. That is
+integration, not composition. No theorem connects the sampler's output
+distribution to the screener's input ensemble, the screener's verdicts
+to the formalised surviving-ensemble fraction, or any of these to a
+physical conclusion; $f_{\mathrm{cont}}$ weight extraction from MCMC
+output and approximate block independence behind the zero-event bound
+are assumptions about the execution, not proved properties of it.
+Disjointness of calibration/discovery/held-out sets, calibration
+quality, scan pre-registration, and honest labelling are likewise
+empirical-integrity conditions. The correct summary is therefore
+componentwise: protocol routing is constrained at the typed interface,
+screener rules are exact given external certificates, the sampler kernel
+is proved correct as a matrix, and the links to production code and
+physics are checked, audited, and explicitly labelled---not proved.
+
+\section{Discussion}
+\label{sec:discussion}
+
+Is this worth doing for a small field? The costs were modest relative to
+the numerical programme, and the returns were concrete: a withdrawn
+kernel replaced by a proved one, a definitional bug caught by
+formalisation after testing had missed it, permanent regression tests
+that run against the definitions themselves, and an audit trail that
+forced two overclaims---about oracle refinement and protocol
+extraction---to be retracted and rescoped before submission. The benefit
+is not that the physics becomes more likely true; it does not. The
+benefit is that whole classes of methodological failure become either
+impossible by direct typed application, detectable by exact enumeration,
+or impossible to state without visibly crossing a labelled boundary. In
+a search where the temptation is precisely to tune until four dimensions
+appear, ``the direct violation does not compile'' and ``the kernel is
+proved detailed-balanced'' are stronger guarantees than ``the author
+promises not to'' and ``the chains agreed with each other''---provided
+one remembers exactly which violations, and at which boundary.
+
+The novelty claim is correspondingly modest. Type systems for data-flow
+discipline are established in software verification, from security-type
+systems with noninterference guarantees \cite{volpano1996} to the
+language-based information-flow literature \cite{sabelfeld2003}; formal
+verification of samplers and Markov chains likewise has prior art,
+discussed in Section~\ref{sec:intro}. We propose no new type theory,
+no new information-flow theory, and no new MCMC algorithm. The
+contribution is the application of these established ideas to one
+concrete causal-set research pipeline, yielding a compilable,
+reproducible verification artifact whose proved, checked, and assumed
+parts are separated component by component. We are not aware of a
+comparable componentwise formalisation---protocol, sampler, and
+screener---in quantum gravity, but that claim is made cautiously and is
+not load-bearing: the artifact stands whether or not it is first.
+
+Natural extensions, in order of expected value, each move the boundary
+rather than erase it: prove $mm_f$ antitonicity and the threshold
+brackets inside Lean using Mathlib's Gamma function, closing the
+screener window exactly; strengthen the protocol encoding (for example
+opaque types with axiomatised operations) so that extraction is blocked
+rather than merely explicit, accepting the trusted-axiom cost that
+brings; formalise the correspondence between $f_{\mathrm{cont}}$ weights
+and MCMC block structure; extend role separation to scan declaration
+itself; and connect the executable kernel to production code by verified
+extraction or a formal C model with quantified floating-point and RNG
+components. Mixing-time bounds for single-relation poset moves remain a
+research problem, not an engineering task.
+
+Relation to the companion programme should be read narrowly. The main
+manuscript \cite{companion} defines the target-blind protocol and its
+staged physical tests; the execution study reports what happened when
+the protocol was run. This paper neither re-argues the protocol nor
+re-reports the execution result. It answers the methodological question
+those papers presuppose: which links of the chain are machine-checked,
+which are empirically checked, and which rest on the researcher's
+responsibility.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+A target-blind protocol is a promise a researcher makes to themselves,
+and a sampler is a promise that the numbers describe the claimed
+ensemble. We have shown which parts of those promises a compiler and a
+proof assistant can keep. Data-role separation and threshold freezing
+are enforced against direct typed routing at the public module boundary,
+with deliberate extraction possible only through explicit, reviewable
+unfolding. The screener's rules, including mandatory finite interval
+dimension, are exact given external numerical certificates, and
+formalisation caught a bug that testing missed. The corrected sampler's
+complete transition matrix is proved detailed-balanced and stationary,
+with executable refinement modulo acceptance oracles whose vacuity and
+conditionality are stated rather than hidden. Cross-implementation
+checks---exact enumeration, entrywise matrix comparison, exhaustive
+small-$N$ agreement, continuous integration---link the formalised
+components to the code that ran, without being mistaken for proof. What
+remains outside is equally explicit: production code, randomness,
+floating point, mixing, honest labelling, calibration judgement,
+composition of the components, and every physical conclusion. The
+pipeline is not proved end to end. Its components are checked, its
+boundaries are drawn, and the rest remains, as it should, the
+researcher's responsibility---now with the boundary between the two
+drawn exactly.
+
+\section*{Statements and Declarations}
+\textbf{Funding.} No funding was received for conducting this study.
+
+\textbf{Competing interests.} The author has no relevant financial or
+non-financial interests to disclose.
+
+\textbf{Author contributions.} Guorui Chen is the sole author and was
+responsible for the conception, formalisation programme, analysis, and
+writing of the manuscript, and is responsible for all claims.
+
+\textbf{Relationship to companion manuscripts.} A companion protocol
+manuscript, ``Target-Blind Continuum Emergence in Causal Set Quantum
+Gravity'' \cite{companion}, is under review at \emph{The European
+Physical Journal Plus} (manuscript EPJP-D-26-09505); it defines the
+target-blind protocol whose data-flow constraints are formalised here,
+but reports none of the formalisation, violation-rejection, or
+cross-implementation agreement results of the present paper. A companion
+execution manuscript, ``Screening Dynamics for a Manifold Phase in
+Causal Sets: A Negative Result in the Naturally Labelled Ensemble'',
+executes the protocol; its submission package is prepared and no
+manuscript number is claimed here. The present manuscript is a merged
+methods paper: it combines material previously drafted as two separate,
+unsubmitted manuscripts (a sampler detailed-balance manuscript and a
+protocol-as-code manuscript) and replaces any plan to submit them
+separately. Neither predecessor has been submitted or published, and no
+text, figures, or results are duplicated with the companion manuscripts
+beyond shared definitions, calibration conventions, and the disclosed
+history of the withdrawn kernel.
+
+\textbf{Data and code availability.} All Lean code is public in the
+repository \texttt{github.com/cgrjfk/\allowbreak causal-set-\allowbreak continuum}
+(\texttt{lean-\allowbreak kernel/} for the sampler formalisation,
+\texttt{lean-\allowbreak protocol/} for the protocol and screener
+formalisations), with continuous integration verifying compilation,
+absence of \texttt{sorry}, axiom dependencies, and the exhaustive
+$N\le7$ agreement check from a clean checkout. The cited repository
+commit must be updated before submission to a version containing this
+merged manuscript and its figures; until then, the files accompanying
+this manuscript are the authoritative copies. Withdrawn closure-add
+kernel material in the repository is explicitly marked as withdrawn and
+must not be used.
+
+\textbf{Use of artificial intelligence.} During the preparation of this
+work, the author used ChatGPT (OpenAI) to assist with drafting parts of
+the companion study, and Muse (Meta AI) to assist with the Lean
+formalisations, code implementation, numerical checks, data analysis,
+figure preparation, and manuscript drafting and revision, including the
+merging of the predecessor drafts into this manuscript. The author
+reviewed, verified, and edited all output and takes full responsibility
+for the content of the publication. No AI tool is an author. The Lean
+kernel checker, not any AI system, is the authority for the theorems
+claimed here: they can be verified by building the formalisations as in
+Appendix~\ref{app:inventory}.
+
+\textbf{Acknowledgments.} The author thanks independent cross-checkers
+whose exact-enumeration validation identified the kernel error disclosed
+in this paper.
+
+\textbf{Author identification.} Guorui Chen, Independent Researcher,
+China. ORCID: 0009-0009-8221-1963. Corresponding email:
+hjk256379@gmail.com.
+
+\appendix
+\section{Theorem inventory and reproduction}
+\label{app:inventory}
+
+Theorem counts are reported here for reproducibility, not as a measure
+of contribution; many are bookkeeping, boundary, or near-isomorphic
+variants of a smaller core. The sampler formalisation
+(\texttt{lean-kernel/}, 2{,}496 lines) contains 122 theorems with no
+\texttt{sorry}: 50 in the original ordered-pair development, 45 in the
+naturally labelled and aperiodicity-witness extension, and 27 in the
+executable-refinement extension. The screener formalisation
+(\texttt{Screener.lean}) contains 36 theorems (29 public, 7 private) and
+the protocol formalisation (\texttt{Protocol.lean}) 20 theorems
+(13 public, 7 private), together 56 theorems in 1{,}298 lines of Lean
+core, also with no \texttt{sorry}. Dependencies are pinned (Lean
+4.15.0; Mathlib v4.15.0 for the sampler). From the repository root, the
+sampler is verified by
+\begin{lstlisting}
+cd lean-kernel && lake exe cache get && lake build
+\end{lstlisting}
+and the protocol/screener formalisations by building
+\texttt{lean-protocol/} as in its README; continuous integration builds
+both from a clean checkout, greps for \texttt{sorry}/\texttt{admit}/
+custom axioms, checks axiom dependencies of the sampler's main theorems,
+and runs the exhaustive $N\le7$ Lean--Python agreement check. The
+entry-by-entry C-versus-exact transition-matrix comparison is reproduced
+from the repository root by
+\begin{lstlisting}
+python3 fix-run/code/check_c_matrix_vs_exact.py
+\end{lstlisting}
+which compiles the production C code, dumps its full transition matrix
+at $N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$, compares every entry
+against independent enumeration, and runs the withdrawn-kernel negative
+control. The 78-configuration agreement suite, exhaustive check script,
+and threshold certificate script with its JSON output are included with
+the code and are deterministic (fixed seeds, exact enumeration, fixed
+precision).
+
+\begin{thebibliography}{9}
+\raggedright
+\bibitem{bombelli} L. Bombelli, J. Lee, D. Meyer and R. D. Sorkin,
+\emph{Phys. Rev. Lett.} \textbf{59} (1987) 521--524.
+\bibitem{surya} S. Surya, \emph{Living Rev. Relativ.} \textbf{22} (2019) 5,
+arXiv:1903.11524.
+\bibitem{kr1975} D.~J. Kleitman and B.~L. Rothschild, Asymptotic enumeration
+of partial orders on a finite set, \emph{Trans. Amer. Math. Soc.} \textbf{205},
+205--220 (1975).
+\bibitem{benincasa} D. M. T. Benincasa and F. Dowker,
+\emph{Phys. Rev. Lett.} \textbf{104} (2010) 181301, arXiv:1001.2725.
+\bibitem{glaser} F. Dowker and L. Glaser, \emph{Class. Quantum Grav.}
+\textbf{30} (2013) 195016, arXiv:1305.2588.
+\bibitem{companion} G. Chen, ``Target-Blind Continuum Emergence in Causal Set
+Quantum Gravity: A Falsifiable Phase, Crossover, and Renormalization-Group
+Program,'' companion manuscript, under review at
+\emph{The European Physical Journal Plus}, manuscript EPJP-D-26-09505
+(2026).
+\bibitem{lean4} L. de Moura and S. Ullrich, ``The Lean 4 Theorem Prover and
+Programming Language,'' in \emph{Automated Deduction -- CADE 28}, Lecture
+Notes in Computer Science \textbf{12699} (Springer, 2021), pp. 625--635,
+doi:10.1007/978-3-030-79876-5\_37.
+\bibitem{mathlib} The Mathlib Community, ``The Lean Mathematical Library,''
+in \emph{Proceedings of the 9th ACM SIGPLAN International Conference on
+Certified Programs and Proofs (CPP 2020)} (ACM, 2020), pp. 367--381.
+\bibitem{hur2015} C.-K. Hur, A. V. Nori, S. K. Rajamani and S. Samuel,
+``A Provably Correct Sampler for Probabilistic Programs,'' in
+\emph{35th IARCS Annual Conference on Foundations of Software Technology
+and Theoretical Computer Science (FSTTCS 2015)}, Leibniz International
+Proceedings in Informatics (Schloss Dagstuhl, 2015), pp. 475--488,
+doi:10.4230/LIPIcs.FSTTCS.2015.475.
+\bibitem{scibior2018} A. \v{S}\'cibior, O. Kammar, M. V\'ak\'ar,
+S. Staton, H. Yang, Y. Cai, K. Ostermann, S. K. Moss, C. Heunen and
+Z. Ghahramani, ``Denotational Validation of Higher-Order Bayesian
+Inference,'' \emph{Proc. ACM Program. Lang.} \textbf{2} (POPL) (2018)
+Article 60, doi:10.1145/3158148.
+\bibitem{bagnall2023} A. Bagnall, G. Stewart and A. Banerjee, ``Formally
+Verified Samplers from Probabilistic Programs with Loops and
+Conditioning,'' \emph{Proc. ACM Program. Lang.} \textbf{7} (PLDI)
+(2023) 1--24, doi:10.1145/3591220, arXiv:2211.06747.
+\bibitem{holzlnipkow2012} J. H\"olzl and T. Nipkow, ``Interactive
+Verification of Markov Chains: Two Distributed Protocol Case Studies,''
+\emph{Electron. Proc. Theor. Comput. Sci.} \textbf{103} (2012) 17--31,
+doi:10.4204/EPTCS.103.2.
+\bibitem{affeldt2023} R. Affeldt, C. Cohen and A. Saito, ``Semantics of
+Probabilistic Programs Using s-Finite Kernels in Coq,'' in
+\emph{Proceedings of the 12th ACM SIGPLAN International Conference on
+Certified Programs and Proofs (CPP 2023)} (ACM, 2023), pp.~3--16,
+doi:10.1145/3573105.3575691.
+\bibitem{volpano1996} D.~M. Volpano, C.~E. Irvine, and G.~Smith, A sound
+type system for secure flow analysis, \emph{Journal of Computer Security}
+\textbf{4}(2/3), 167--188 (1996). doi:10.3233/JCS-1996-42-304.
+\bibitem{sabelfeld2003} A.~Sabelfeld and A.~C. Myers, Language-based
+information-flow security, \emph{IEEE Journal on Selected Areas in
+Communications} \textbf{21}(1), 5--19 (2003).
+doi:10.1109/JSAC.2002.806121.
+\bibitem{sorkindiscrete} R. D. Sorkin, ``Causal sets: discrete gravity,'' in \emph{Lectures on Quantum Gravity},
+eds. A. Gomberoff and D. Marolf (Springer, New York, 2005), pp. 305--327,
+arXiv:gr-qc/0309009.
+\bibitem{myrheim1978} J.~Myrheim, Statistical geometry, CERN preprint
+TH-2538 (1978).
+\bibitem{meyer1993} D.~A. Meyer, The dimension of causal sets,
+\emph{Order} \textbf{10}, 227--237 (1993).
+\bibitem{metropolis} N. Metropolis, A. W. Rosenbluth, M. N. Rosenbluth,
+A. H. Teller and E. Teller, \emph{J. Chem. Phys.} \textbf{21} (1953)
+1087--1092.
+\bibitem{hastings} W. K. Hastings, \emph{Biometrika} \textbf{57} (1970)
+97--109.
+\end{thebibliography}
+
+\end{document}
