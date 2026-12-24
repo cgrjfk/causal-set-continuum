@@ -6,7 +6,7 @@
 > satisfy detailed balance; that claim and all dynamical numbers produced
 > with it are withdrawn. The corrected addable kernel is in `fix-run/`,
 > corrected results in `revised-run/`, and the revised manuscript in
-> `paper-ijmpa-revised-v2/`.
+> `paper-epjplus/`.
 
 # Protocol — Appendix A minimal benchmark (fixed before dynamical scan)
 
