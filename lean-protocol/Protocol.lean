@@ -405,9 +405,9 @@ held-out/discovery data into threshold construction is rejected, and
 the eliminator/projection routes that would extract the data for
 relabelling do not exist at the public interface.  It is not a
 guarantee about threshold provenance (trivial calibration), about
-human use of oracle outputs, or about `unsafe`/axiom escape hatches
-in downstream code (the latter are detectable: `#print axioms` and
-CI greps for `axiom`/`unsafe`). -/
+human use of oracle outputs, or about unchecked escape hatches
+in downstream code (the latter are detectable by dependency
+printing and by CI text checks). -/
 
 -- Seal the four opaque types: from here on (including downstream
 -- modules) the aliases do not unfold during elaboration.
