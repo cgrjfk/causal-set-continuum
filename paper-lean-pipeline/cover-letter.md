@@ -2,7 +2,7 @@ Dear Editor,
 
 I submit for consideration in *The European Physical Journal Plus* the
 manuscript **"Machine-Checked Components of a Target-Blind Causal-Set
-Research Pipeline: Protocol, Sampler, and Screener in Lean 4"** by Guorui
+Research Pipeline: Protocol, Screener, and Sampler in Lean 4"** by Guorui
 Chen (Independent Researcher, China; ORCID 0009-0009-8221-1963;
 corresponding email hjk256379@gmail.com).
 
@@ -50,19 +50,26 @@ be noted for transparency. (i) The physics programme that defines the
 target-blind protocol is under review at *The European Physical Journal
 Plus* (manuscript EPJP-D-26-09505); overlap with it is limited to shared
 definitions, calibration conventions, and the disclosed history of the
-withdrawn kernel. (ii) A third companion manuscript reporting the
-execution of the protocol (a screening study with a negative result) has its
-submission package prepared; it is not confirmed submitted, and no
-manuscript number is claimed for it. The present manuscript's contribution —
+withdrawn kernel. (ii) A third companion manuscript, "Screening Dynamics for a Manifold
+Phase in Causal Sets: A Negative Result in the Naturally Labelled
+Ensemble", reporting the execution of the protocol, has its submission
+package prepared; it is not confirmed submitted, and no manuscript
+number is claimed for it. The present manuscript's contribution —
 the formalizations, the violation-rejection demonstration and its disclosed
 limit, and the cross-implementation agreement results — is reported in
 neither companion.
 
 **Data and code.** All Lean code, agreement suites, and check scripts are
-public in the repository github.com/cgrjfk/causal-set-continuum
-at commit 3be5492429d7f01d88fcdb56160046f84adb17ab (merged manuscript in paper-lean-pipeline/), with continuous
-integration verifying compilation, absence of `sorry`, axiom dependencies,
-and the exhaustive $N\le7$ agreement check from a clean checkout. Use of AI
+public in the repository github.com/cgrjfk/causal-set-continuum. The
+checked code state (lean-kernel/, lean-protocol/ including the
+violations regression runner) is pinned at commit
+3be5492429d7f01d88fcdb56160046f84adb17ab, with continuous integration
+verifying compilation, absence of `sorry`, axiom dependencies, and the
+exhaustive $N\le7$ agreement check from a clean checkout. That pin
+identifies the checked code and does not contain the final manuscript
+source; the merged manuscript and figures are in paper-lean-pipeline/
+at the repository head, and the accompanying submission files are
+authoritative for the manuscript text. Use of AI
 tools in preparing the work is disclosed in the manuscript's Statements and
 Declarations; no AI tool is an author, and the author takes full
 responsibility for the content.

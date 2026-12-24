@@ -1,5 +1,5 @@
 % Springer Nature LaTeX template (sn-jnl, sn-mathphys-num).
-% Merged methods manuscript: protocol, sampler, and screener formalisations.
+% Merged methods manuscript: protocol, screener, and sampler formalisations.
 % Replaces two unsubmitted predecessor drafts; not yet submitted.
 \PassOptionsToPackage{hypertexnames=false}{hyperref}
 \documentclass[11pt,a4paper]{article}
@@ -57,7 +57,7 @@
   extendedchars=true,
   literate={α}{{$\alpha$}}1 {β}{{$\beta$}}1}
 \begin{document}
-\title{Machine-Checked Components of a Target-Blind Causal-Set Research Pipeline: Protocol, Sampler, and Screener in Lean~4}
+\title{Machine-Checked Components of a Target-Blind Causal-Set Research Pipeline: Protocol, Screener, and Sampler in Lean~4}
 \author{Guorui Chen\\ \small Independent Researcher, China\\ \small hjk256379@gmail.com}
 \date{24 December 2026\\ \small Draft --- not for citation}
 \maketitle
@@ -108,8 +108,10 @@ artefacts, and wishful tuning. A companion manuscript
 freeze thresholds before discovery, scan without using
 four-dimensionality as a target, validate on held-out observables, and
 measure surviving-ensemble fractions rather than conditional observables
-alone. A separate execution study, whose submission package is prepared,
-ran that protocol and reported a negative result. The present paper is
+alone. A separate execution study, ``Screening Dynamics for a Manifold Phase
+in Causal Sets: A Negative Result in the Naturally Labelled Ensemble''
+\cite{screening}, whose submission package is prepared, ran that
+protocol and reported a negative result. The present paper is
 about neither the protocol's physics nor its execution outcome. It is
 about a prior question: \emph{which parts of the research pipeline can be
 machine-checked, and exactly where does the checking stop?}
@@ -196,7 +198,7 @@ labelled as such throughout.
 \centering
 \includegraphics[width=0.94\textwidth]{fig-pipeline.pdf}
 \caption{The four links of the target-blind research pipeline and the
-guarantee attached to each. Protocol, sampler, and screener contain
+guarantee attached to each. Protocol, screener, and sampler contain
 Lean-formalised components (this paper); the physical conclusion is
 numerical evidence. Arrows denote data flow in the research process, not
 formalised implications: there is no end-to-end composition theorem, and
@@ -494,11 +496,13 @@ module, and each failed to compile. The six files are kept in
 \texttt{python3 violations/run\_violations.py} rebuilds the modules,
 checks that the legal flow still compiles, and asserts that each
 violation fails for its intended type/interface reason.
-Table~\ref{tab:protocol-violations}
-compresses the six tests. The sixth is a regression test: it is exactly
-the eliminator extraction that the first, plain-private-structure design
-allowed and that forced the private-implementation-plus-irreducible-alias
-encoding.
+Table~\ref{tab:protocol-violations} compresses the six tests. The
+sixth is a regression test for the eliminator extraction the first,
+plain-private-structure design allowed; as run, it exercises
+\texttt{casesOn} specifically. That the companion eliminators
+\texttt{.rec} and \texttt{.noConfusion} are likewise absent from the
+public interface follows from the same private-implementation design,
+but is inferred, not separately regression-tested.
 
 \begin{table}[tbp]
 \centering\footnotesize
@@ -517,9 +521,10 @@ The constructor is private; no direct constructor is exposed. \\
 Type mismatch: \texttt{Panel} where \texttt{FrozenThreshold} is expected. \\
 5 & Read configurations out of a held-out set by projection &
 No public field exists to project. \\
-6 & Extract them via a named eliminator
-(\texttt{casesOn}, \texttt{.rec}, \texttt{.noConfusion}) &
-Those constants do not exist at the public interface. \\
+6 & Extract them via the named eliminator \texttt{casesOn}
+(as run; \texttt{.rec}/\texttt{.noConfusion} inferred absent, not
+separately tested) &
+\texttt{casesOn} does not exist at the public interface. \\
 \bottomrule
 \end{tabular}
 \caption{Six canonical direct violations, each in its own file in
@@ -1574,32 +1579,62 @@ Eq.~(\ref{eq:sampler-c-matrix}), each with its conditions attached.
 \section{Cross-implementation validation}
 \label{sec:validation}
 
-The formalised components would be of limited use if they described
-different objects from the code that ran. This section collects the
-empirical links, each labelled by what it can and cannot establish.
-None of them is a proof; together they are designed so that the most
-likely drift between specification and implementation---wrong counts,
-wrong acceptance arithmetic, wrong panel definitions, stale code---would
-have to survive several independent checks at once.
+Formalised components are of limited use if they describe different
+objects from the code that ran. Table~\ref{tab:validation} therefore
+sets each empirical link against what it covers and leaves open: the
+likely drift modes---wrong counts, acceptance arithmetic, panel
+definitions, stale code---must survive several independent checks at
+once. Every check is exact or exhaustive at small sizes, sampled at
+production sizes, or an interface regression test, never a proof about
+the production run; the uncovered column is the boundary of the method
+(Section~\ref{sec:audit}).
 
-Exact enumeration at $N\in\{3,5,6,7\}$ validates sampler formulas and
-counts (detailed-balance residual $\le7\times10^{-18}$) and exposed the
-withdrawn kernel's bias. The production C matrix agrees entry by entry
-with enumeration at $N\in\{3,4,5,6,7\}$, $\beta\in\{0,0.3,0.8\}$
-(observed maximum difference $2.220\times10^{-16}$; withdrawn-kernel
-negative control $0.275$), pinning executed proposal/count/action/
-acceptance arithmetic at those sizes without exercising RNG, draw, or
-production sizes. Lean and Python screeners agree on 78 sampled and
-$101{,}659$ exhaustively enumerated ($N\le7$) configurations, with
-interval dimension undefined throughout the exhaustive range. Six
-protocol violations fail to compile under the regression runner in
-\texttt{lean-protocol/violations/}, which also checks the legal flow;
-the residual extraction route compiles. CI builds both
-formalisations cleanly, greps for \texttt{sorry}/custom axioms, and
-checks sampler axiom dependencies. Production-size code correctness,
-randomness quality, floating-point error, mixing, honest labelling, and
-physical conclusions remain uncovered (Table~\ref{tab:trust},
-Section~\ref{sec:audit}).
+\begin{table}[htbp]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Empirical links between formalised components and production
+code: coverage and explicit non-coverage. None is a proof.}
+\label{tab:validation}
+\begin{tabularx}{\textwidth}{@{}p{0.20\textwidth}L L@{}}
+\toprule
+Empirical link & Covers & Does not cover \\
+\midrule
+Exact enumeration, $N\in\{3,5,6,7\}$ &
+Sampler formulas/counts; detailed-balance residual
+$\le7\times10^{-18}$; exposed withdrawn-kernel bias
+($0.752$ vs.\ $0.423$). &
+Any production size; mixing or equilibration. \\
+Production C matrix vs.\ enumeration, $N\in\{3,\dots,7\}$,
+$\beta\in\{0,0.3,0.8\}$ &
+Executed proposal/count/action/acceptance arithmetic entrywise
+(max.\ difference $2.220\times10^{-16}$; negative control $0.275$). &
+RNG and accept/reject draw; floating-point error beyond these entries;
+incremental updates and behaviour at production $N$. \\
+Lean--Python screener agreement &
+78/78 sampled and $101{,}659$ exhaustive ($N\le7$) configurations,
+0 mismatches; counting/definedness, incl.\ $f_{\mathrm{int}}=0$ fix. &
+The acceptance region ($d_{\mathrm{int}}$ is undefined throughout
+$N\le7$); production Python screener as verified code. \\
+Protocol violations runner (\texttt{lean-\allowbreak protocol/\allowbreak violations/}) &
+Six direct violations fail to compile as intended; legal flow
+compiles. &
+Semantic bypasses (constant panels, oracle-then-choose, trusted
+labelling); the residual \texttt{delta}+\texttt{cases} extraction
+route, which compiles. \\
+Threshold certificate scripts &
+Rational brackets (denominator $10^9$) around computed
+$mm_f(3.1)$, $mm_f(4.9)$ (80-digit precision). &
+That the brackets contain the true thresholds; antitonicity of $mm_f$;
+the floating-point/Gamma computation (external certificates,
+Section~\ref{sec:audit}). \\
+Continuous integration &
+Clean-checkout builds; \texttt{sorry}/\texttt{admit}/custom-axiom
+greps; axiom dependencies; exhaustive $N\le7$ check. &
+Stale-code risk outside the pinned commit; end-to-end composition of
+protocol, screener, and sampler; any physical conclusion. \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Adversarial audit and what is not proved}
 \label{sec:audit}
@@ -1616,8 +1651,8 @@ credibility from a neighbouring proved component.
 The protocol guarantee covers direct typed routing through the public API:
 held-out or discovery data cannot be passed directly to threshold
 construction, a bare panel cannot be passed to \texttt{verdict}, and
-private fields cannot be read by projection, pattern matching, or named
-eliminators. It does not cover deliberate extraction. An adversarial
+private fields cannot be read by projection, pattern matching, or the
+tested named eliminator \texttt{casesOn}. It does not cover deliberate extraction. An adversarial
 audit found that explicitly unfolding an opaque alias with
 \texttt{delta} (or transporting along its equation lemma) and then
 applying \texttt{cases} recovers the private fields and completes the
@@ -1698,85 +1733,50 @@ physics are checked, audited, and explicitly labelled---not proved.
 \section{Discussion}
 \label{sec:discussion}
 
-Is this worth doing for a small field? The costs were modest relative to
-the numerical programme, and the returns were concrete: a withdrawn
-kernel replaced by a proved one, a definitional bug caught by
-formalisation after testing had missed it, permanent regression tests
-that run against the definitions themselves, and an audit trail that
-forced two overclaims---about oracle refinement and protocol
-extraction---to be retracted and rescoped before submission. The benefit
-is not that the physics becomes more likely true; it does not. The
-benefit is that whole classes of methodological failure become either
-impossible by direct typed application, detectable by exact enumeration,
-or impossible to state without visibly crossing a labelled boundary. In
-a search where the temptation is precisely to tune until four dimensions
-appear, ``the direct violation does not compile'' and ``the kernel is
-proved detailed-balanced'' are stronger guarantees than ``the author
-promises not to'' and ``the chains agreed with each other''---provided
-one remembers exactly which violations, and at which boundary.
+Is this worth doing for a small field? Costs were modest; returns were
+concrete: a withdrawn kernel replaced by a proved one, a definitional
+bug caught after testing missed it, permanent regression tests, and an
+audit trail that forced two overclaims (oracle refinement, protocol
+extraction) to be rescoped before submission. The physics does not
+become more likely true. Instead, whole failure classes become
+impossible by direct typed application, detectable by exact
+enumeration, or impossible to state without crossing a labelled
+boundary---stronger than ``the author promises not to'' or ``the chains
+agreed'', provided one remembers at which boundary.
 
-The novelty claim is correspondingly modest. Type systems for data-flow
-discipline are established in software verification, from security-type
-systems with noninterference guarantees \cite{volpano1996} to the
-language-based information-flow literature \cite{sabelfeld2003}; formal
-verification of samplers and Markov chains likewise has prior art,
-discussed in Section~\ref{sec:intro}. We propose no new type theory,
-no new information-flow theory, and no new MCMC algorithm. The
-contribution is the application of these established ideas to one
-concrete causal-set research pipeline, yielding a compilable,
-reproducible verification artifact whose proved, checked, and assumed
-parts are separated component by component. We are not aware of a
-comparable componentwise formalisation---protocol, sampler, and
-screener---in quantum gravity, but that claim is made cautiously and is
-not load-bearing: the artifact stands whether or not it is first.
+The novelty claim is correspondingly modest. Data-flow type systems
+\cite{volpano1996,sabelfeld2003} and verified samplers/Markov chains
+(Section~\ref{sec:intro}) are established; we propose no new type
+theory, information-flow theory, or MCMC algorithm. The contribution is
+applying these ideas to one concrete causal-set pipeline, yielding a
+compilable, reproducible artifact whose proved, checked, and assumed
+parts are separated component by component.
 
-Natural extensions, in order of expected value, each move the boundary
-rather than erase it: prove $mm_f$ antitonicity and the threshold
-brackets inside Lean using Mathlib's Gamma function, closing the
-screener window exactly; strengthen the protocol encoding (for example
-opaque types with axiomatised operations) so that extraction is blocked
-rather than merely explicit, accepting the trusted-axiom cost that
-brings; formalise the correspondence between $f_{\mathrm{cont}}$ weights
-and MCMC block structure; extend role separation to scan declaration
-itself; and connect the executable kernel to production code by verified
-extraction or a formal C model with quantified floating-point and RNG
-components. Mixing-time bounds for single-relation poset moves remain a
+Natural extensions each move the boundary rather than erase it: prove
+$mm_f$ antitonicity and the threshold brackets in Lean (Mathlib Gamma);
+strengthen the protocol encoding so extraction is blocked, not merely
+explicit, at a trusted-axiom cost; formalise $f_{\mathrm{cont}}$ weights
+against MCMC block structure; extend role separation to scan
+declaration; and connect the executable kernel to production code by
+verified extraction or a formal C model. Mixing-time bounds remain a
 research problem, not an engineering task.
 
-Relation to the companion programme should be read narrowly. The main
-manuscript \cite{companion} defines the target-blind protocol and its
-staged physical tests; the execution study reports what happened when
-the protocol was run. This paper neither re-argues the protocol nor
-re-reports the execution result. It answers the methodological question
-those papers presuppose: which links of the chain are machine-checked,
-which are empirically checked, and which rest on the researcher's
-responsibility.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-A target-blind protocol is a promise a researcher makes to themselves,
-and a sampler is a promise that the numbers describe the claimed
-ensemble. We have shown which parts of those promises a compiler and a
-proof assistant can keep. Data-role separation and threshold freezing
-are enforced against direct typed routing at the public module boundary,
-with deliberate extraction possible only through explicit, reviewable
-unfolding. The screener's rules, including mandatory finite interval
-dimension, are exact given external numerical certificates, and
-formalisation caught a bug that testing missed. The corrected sampler's
+A target-blind protocol and a sampler are promises a researcher makes
+to themselves; we have shown which parts a compiler and proof assistant
+can keep. Role separation and threshold freezing are enforced against
+direct typed routing, with extraction only through explicit unfolding.
+Screener rules are exact given external certificates. The sampler's
 complete transition matrix is proved detailed-balanced and stationary,
-with executable refinement modulo acceptance oracles whose vacuity and
-conditionality are stated rather than hidden. Cross-implementation
-checks---exact enumeration, entrywise matrix comparison, exhaustive
-small-$N$ agreement, continuous integration---link the formalised
-components to the code that ran, without being mistaken for proof. What
-remains outside is equally explicit: production code, randomness,
-floating point, mixing, honest labelling, calibration judgement,
-composition of the components, and every physical conclusion. The
-pipeline is not proved end to end. Its components are checked, its
-boundaries are drawn, and the rest remains, as it should, the
-researcher's responsibility---now with the boundary between the two
-drawn exactly.
+with oracle-modulo refinement whose vacuity is stated, not hidden.
+Cross-implementation checks link components to the code that ran
+without being mistaken for proof. Outside remain production code,
+randomness, floating point, mixing, honest labelling, calibration
+judgement, composition, and every physical conclusion: the pipeline is
+not proved end to end, and the boundary is drawn exactly.
 
 \section*{Statements and Declarations}
 \textbf{Funding.} No funding was received for conducting this study.
@@ -1796,44 +1796,49 @@ target-blind protocol whose data-flow constraints are formalised here,
 but reports none of the formalisation, violation-rejection, or
 cross-implementation agreement results of the present paper. A companion
 execution manuscript, ``Screening Dynamics for a Manifold Phase in
-Causal Sets: A Negative Result in the Naturally Labelled Ensemble'',
-executes the protocol; its submission package is prepared and no
-manuscript number is claimed here. The present manuscript is a merged
-methods paper: it combines material previously drafted as two separate,
-unsubmitted manuscripts (a sampler detailed-balance manuscript and a
-protocol-as-code manuscript) and replaces any plan to submit them
-separately. Neither predecessor has been submitted or published, and no
-text, figures, or results are duplicated with the companion manuscripts
-beyond shared definitions, calibration conventions, and the disclosed
-history of the withdrawn kernel.
+Causal Sets: A Negative Result in the Naturally Labelled Ensemble''
+\cite{screening}, executes the protocol; its submission package is
+prepared and no manuscript number is claimed here. Neither companion
+duplicates this paper: neither reports its formalisations,
+violation-rejection, or agreement results, and overlap is limited to
+shared definitions, calibration conventions, and the disclosed
+withdrawn-kernel history. Separately, the present
+manuscript is a merged methods paper: it combines material previously
+drafted as two separate, unsubmitted predecessor manuscripts (a sampler
+detailed-balance manuscript and a protocol-as-code manuscript) and
+replaces any plan to submit them separately. Neither predecessor has
+been submitted or published; the merger of those unsubmitted drafts is
+disclosed here and in the cover letter, and is not a duplicate
+publication.
 
 \textbf{Data and code availability.} All Lean code is public in the
-repository \texttt{github.com/cgrjfk/\allowbreak causal-set-\allowbreak continuum}
-(\texttt{lean-\allowbreak kernel/} for the sampler formalisation,
-\texttt{lean-\allowbreak protocol/} for the protocol and screener
-formalisations), with continuous integration verifying compilation,
-absence of \texttt{sorry}, axiom dependencies, and the exhaustive
-$N\le7$ agreement check from a clean checkout. The merged manuscript and its figures are in
-\texttt{paper-\allowbreak lean-\allowbreak pipeline/} at repository commit
-\texttt{3be5492429d7f01d88fcdb56160046f84adb17ab}. Withdrawn closure-add
-kernel material in the repository is explicitly marked as withdrawn and
-must not be used.
+repository \texttt{github.com/cgrjfk/\allowbreak causal-set-\allowbreak continuum}.
+The code state checked for this manuscript---the sampler formalisation
+in \texttt{lean-\allowbreak kernel/}, the protocol and screener
+formalisations in \texttt{lean-\allowbreak protocol/}, and the
+violations regression runner in
+\texttt{lean-\allowbreak protocol/\allowbreak violations/}---is pinned
+at commit
+\texttt{3be5492429d7f01d88fcdb56160046f84adb17ab}, with continuous
+integration verifying compilation, absence of \texttt{sorry}, axiom
+dependencies, and the exhaustive $N\le7$ agreement check from a clean
+checkout. That pin identifies the checked code; it does not contain the
+final manuscript source. The merged manuscript and its figures are in
+\texttt{paper-\allowbreak lean-\allowbreak pipeline/} at the repository
+head, and the accompanying submission files are authoritative for the
+manuscript text. Withdrawn closure-add kernel material in the
+repository is explicitly marked as withdrawn and must not be used.
 
 \textbf{Use of artificial intelligence.} During the preparation of this
-work, the author used ChatGPT (OpenAI) to assist with drafting parts of
-the companion study, and Muse (Meta AI) to assist with the Lean
-formalisations, code implementation, numerical checks, data analysis,
-figure preparation, and manuscript drafting and revision, including the
-merging of the predecessor drafts into this manuscript. The author
-reviewed, verified, and edited all output and takes full responsibility
-for the content of the publication. No AI tool is an author. The Lean
-kernel checker, not any AI system, is the authority for the theorems
-claimed here: they can be verified by building the formalisations as in
-Appendix~\ref{app:inventory}.
+work, the author used ChatGPT (OpenAI) for companion-study drafting and
+Muse (Meta AI) for the Lean formalisations, code, numerical checks,
+figures, and manuscript drafting/revision including the merger. The
+author verified all output and takes full responsibility; no AI tool is
+an author. The Lean kernel checker, not any AI system, is the authority
+for the theorems (Appendix~\ref{app:inventory}).
 
-\textbf{Acknowledgments.} The author thanks independent cross-checkers
-whose exact-enumeration validation identified the kernel error disclosed
-in this paper.
+\textbf{Acknowledgments.} The author thanks the independent
+cross-checkers whose exact enumeration identified the kernel error.
 
 \textbf{Author identification.} Guorui Chen, Independent Researcher,
 China. ORCID: 0009-0009-8221-1963. Corresponding email:
@@ -1843,17 +1848,14 @@ hjk256379@gmail.com.
 \section{Theorem inventory and reproduction}
 \label{app:inventory}
 
-Theorem counts are reported here for reproducibility, not as a measure
-of contribution; many are bookkeeping, boundary, or near-isomorphic
-variants of a smaller core. The sampler formalisation
-(\texttt{lean-kernel/}, 2{,}496 lines) contains 122 theorems with no
-\texttt{sorry}: 50 in the original ordered-pair development, 45 in the
-naturally labelled and aperiodicity-witness extension, and 27 in the
-executable-refinement extension. The screener formalisation
-(\texttt{Screener.lean}) contains 36 theorems (29 public, 7 private) and
-the protocol formalisation (\texttt{Protocol.lean}) 20 theorems
-(13 public, 7 private), together 56 theorems in 1{,}298 lines of Lean
-core, also with no \texttt{sorry}. Dependencies are pinned (Lean
+Theorem counts are for reproducibility, not contribution; many are
+bookkeeping variants of a smaller core. Sampler
+(\texttt{lean-kernel/}, 2{,}496 lines): 122 theorems, no
+\texttt{sorry} (50 ordered-pair, 45 naturally labelled/witness, 27
+executable refinement). Screener (\texttt{Screener.lean}): 36 (29
+public, 7 private); protocol (\texttt{Protocol.lean}): 20 (13 public, 7
+private); together 56 in 1{,}298 lines, no \texttt{sorry}.
+Dependencies are pinned (Lean
 4.15.0; Mathlib v4.15.0 for the sampler). From the repository root, the
 sampler is verified by
 \begin{lstlisting}
@@ -1869,10 +1871,10 @@ six direct-violation regression tests are reproduced from
 \begin{lstlisting}
 python3 violations/run_violations.py
 \end{lstlisting}
-which asserts that each violation file fails for its intended
-type/interface reason and that the legal flow still compiles. The
-entry-by-entry C-versus-exact transition-matrix comparison is reproduced
-from the repository root by
+which asserts each violation fails as intended (the sixth exercises
+\texttt{casesOn}; \texttt{.rec}/\texttt{.noConfusion} absence is
+inferred from the design, not separately run) and the legal flow
+compiles. The C-versus-exact matrix comparison is reproduced by
 \begin{lstlisting}
 python3 fix-run/code/check_c_matrix_vs_exact.py
 \end{lstlisting}
@@ -1901,7 +1903,11 @@ of partial orders on a finite set, \emph{Trans. Amer. Math. Soc.} \textbf{205},
 Quantum Gravity: A Falsifiable Phase, Crossover, and Renormalization-Group
 Program,'' companion manuscript, under review at
 \emph{The European Physical Journal Plus}, manuscript EPJP-D-26-09505
-(2026).
+(2026), \texttt{github.com/cgrjfk/causal-set-continuum}.
+\bibitem{screening} G. Chen, ``Screening Dynamics for a Manifold Phase
+in Causal Sets: A Negative Result in the Naturally Labelled Ensemble,''
+companion execution manuscript, submission package prepared, not yet
+submitted (2026), \texttt{github.com/cgrjfk/causal-set-continuum}.
 \bibitem{lean4} L. de Moura and S. Ullrich, ``The Lean 4 Theorem Prover and
 Programming Language,'' in \emph{Automated Deduction -- CADE 28}, Lecture
 Notes in Computer Science \textbf{12699} (Springer, 2021), pp. 625--635,

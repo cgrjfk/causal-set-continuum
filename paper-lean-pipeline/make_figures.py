@@ -18,12 +18,12 @@ boxes = [
     ("Link 1: Protocol rules",
      "20 theorems\nrole separation,\nthreshold freezing\ndirect-routing guarantee",
      "#eef3f8", "#33506e"),
-    ("Link 2: Sampler",
-     "122 theorems\ndetailed balance\n+ stationarity\nproved distribution",
-     "#e9f4f1", "#1f6f5c"),
-    ("Link 3: Screener",
+    ("Link 2: Screener",
      "36 theorems\npanel definitions\nfinite $d_{int}$ mandatory\nundefined $\\Rightarrow$ reject",
      "#eef3f8", "#33506e"),
+    ("Link 3: Sampler",
+     "122 theorems\ndetailed balance\n+ stationarity\nproved kernel matrix",
+     "#e9f4f1", "#1f6f5c"),
     ("Link 4: Execution",
      "numerical evidence\nnegative result\nnot a theorem\nphysical conclusion",
      "#f2f2f2", "#555555"),
@@ -52,7 +52,7 @@ for x0, x1 in zip(xs[:-1], xs[1:]):
         arrowstyle="-|>", mutation_scale=13, linewidth=1.4, color="#33506e"))
 
 ax.text(51, 2.2,
-        "Component theorem counts (20 + 122 + 36); arrows are data flow, "
+        "Component theorem counts (20 + 36 + 122); arrows are data flow, "
         "not a composition theorem.",
         ha="center", va="center", fontsize=9.3, style="italic", color="#44576a")
 

@@ -5,12 +5,12 @@ manuscript replaces the separate sampler (paper 2) and protocol-as-code
 (paper 4) submission plans; neither predecessor was submitted.
 
 Manuscript: **Machine-Checked Components of a Target-Blind Causal-Set
-Research Pipeline: Protocol, Sampler, and Screener in Lean 4**
+Research Pipeline: Protocol, Screener, and Sampler in Lean 4**
 Author: Guorui Chen, Independent Researcher, China
 ORCID: 0009-0009-8221-1963 · Email: hjk256379@gmail.com
 Submission version: `main.tex` / `main.pdf`, 32 pages, abstract 223
 whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
-27 pages (reading copy; submit the sn-jnl version).
+26 pages (reading copy; submit the sn-jnl version).
 
 ## A. Decisions for aily before submitting
 
@@ -18,12 +18,13 @@ whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
       EPJP-D-26-09505 (desk decision / reviews) or submit now? If the main
       manuscript's status changes, update the overlap disclosure and the
       `companion` reference wording. Verify its status on submission day.
-- [x] **Data Availability commit**: merged package synced to
-      github.com/cgrjfk/causal-set-continuum `paper-lean-pipeline/`;
-      Declarations and cover letter cite commit `3be5492429d7f01d88fcdb56160046f84adb17ab`,
-      which contains the merged manuscript, article version, figures,
-      cover letter, checklist, and audit report. Re-verify on submission day
-      if Amani recheck leads to revisions.
+- [ ] **Data Availability pin (revised after Amani recheck)**: commit
+      `3be5492429d7f01d88fcdb56160046f84adb17ab` pins the checked Lean code
+      (lean-kernel/, lean-protocol/ incl. violations runner) only; it does
+      NOT contain the final manuscript source. Declarations and cover
+      letter now state this explicitly and point to `paper-lean-pipeline/`
+      at repository HEAD, with accompanying submission files authoritative.
+      After syncing the final tex/figures, re-verify HEAD contains them.
 - [ ] **AI disclosure wording**: confirm the union wording (ChatGPT
       assisted companion-study drafting; Muse (Meta AI) assisted
       formalisation/code/numerics/figures/drafting/merging) matches actual
@@ -37,6 +38,9 @@ whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
 - [ ] Author Guorui Chen; affiliation Independent Researcher, China;
       corresponding author; email hjk256379@gmail.com; ORCID
       0009-0009-8221-1963 linked to the submission account.
+      **In the submission system, add the affiliation city and the ORCID
+      to the author record** (manuscript author line carries neither;
+      do not edit the tex author line for this).
 - [ ] Abstract, keywords, PACS (04.60.-m, 02.70.Uu, 68Q60) copied from
       `main.tex` exactly.
 - [ ] Article type: Regular Article (verify system options).
@@ -45,11 +49,14 @@ whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
       confirmation appears, stop and re-check before continuing.
 - [ ] Funding: no funding. Competing interests: none.
 - [ ] Data availability and AI-use statements identical to the
-      manuscript Declarations (commit 3be5492 inserted).
+      manuscript Declarations (code pin 3be5492; manuscript at HEAD /
+      submission files authoritative).
 - [ ] Related manuscripts: main manuscript EPJP-D-26-09505 under review;
-      screening manuscript only as "submission package prepared, not
-      confirmed submitted" — no manuscript number.
-- [ ] Cover letter: paste/upload `cover-letter.md` (commit inserted).
+      screening companion "Screening Dynamics for a Manifold Phase in
+      Causal Sets: A Negative Result in the Naturally Labelled Ensemble"
+      only as "submission package prepared, not confirmed submitted" —
+      no manuscript number.
+- [ ] Cover letter: paste/upload `cover-letter.md` (code pin + HEAD wording).
 
 ## C. Files
 

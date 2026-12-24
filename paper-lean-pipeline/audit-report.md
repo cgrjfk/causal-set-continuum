@@ -109,7 +109,7 @@ and 1,298 in appendix only.
 
 ## References
 
-20 references, all actually cited, ordered by first citation, no
+21 references, all actually cited, ordered by first citation, no
 invented entries. Merged from 29 deduplicated source entries; 9 dropped
 as uncited after cuts (brightwellwinkler1991, bubleydyer1999,
 cunningham2020, ferguson, glaseretal, glaserreview2023,
@@ -144,3 +144,48 @@ load-bearing definitions/theorems, graded correspondence table
 2. GitHub sync done (e81f0b1 + 3be5492); Data Availability and cover letter cite 3be5492. If revisions follow Amani recheck, update again.
 3. Confirm AI disclosure union wording; suggested/opposed reviewers.
 4. Traditional subscription route, not OA (checklist reminder).
+
+
+## Revision after Amani recheck (aff4ac3 version, 2026-12-24 evening)
+
+Amani found no high-severity issue. Medium/low fixes applied locally;
+**not pushed, not submitted**:
+
+1. **Data Availability pin disambiguated.** Commit `3be5492` now stated
+   to pin the checked Lean code only (lean-kernel/, lean-protocol/ incl.
+   violations runner); it does not contain the final manuscript source.
+   Manuscript/figures point to `paper-lean-pipeline/` at repository
+   HEAD, accompanying submission files authoritative. Same wording in
+   cover letter and checklist.
+2. **Section 5 expanded** into Table 7, empirical-link coverage vs.
+   explicit non-coverage (exact enumeration, C matrix, screener
+   78/101,659, violations runner, certificate scripts, CI; uncovered:
+   production C/RNG/float/mixing, semantic bypass, external
+   certificates, end-to-end composition). Repetition in Discussion /
+   Conclusion / appendix trimmed to hold 32 pages.
+3. **Fig. 1**: "proved distribution" -> "proved kernel matrix"; boxes
+   reordered Protocol / Screener / Sampler / Execution to match title
+   and body; footer counts (20 + 36 + 122). Regenerated and visually
+   checked.
+4. **Declarations overlap disambiguated**: no duplication with the two
+   companion manuscripts vs. disclosed merger of the two unsubmitted
+   predecessor drafts. Screening companion cited by full title
+   ("Screening Dynamics for a Manifold Phase in Causal Sets: A Negative
+   Result in the Naturally Labelled Ensemble") in intro, declarations,
+   cover letter, checklist, and new reference [7]; companion reference
+   [6] gained the repository URL.
+5. **Title order** changed to "Protocol, Screener, and Sampler" in both
+   tex versions, cover letter, checklist, Fig. 1 caption.
+6. **Affiliation city / ORCID**: author line unchanged; checklist now
+   instructs adding city and ORCID in the submission system.
+7. **Sixth violation accuracy** (Amani increment): the runner test
+   exercises `casesOn` specifically; `.rec`/`.noConfusion` absence is
+   inferred from the private-implementation design, not separately
+   regression-tested. Stated in Section 3 text, violations table row 6,
+   Section 6, and appendix. Not expanded to eight files.
+
+Recompiled three passes each: main **32 pages**, main-article
+**26 pages**, 0 overfull / 0 undefined / 0 LaTeX warnings. Visual checks:
+Fig. 1 page, Table 7 page, declarations page. Zip rebuilt and
+independently unzipped/recompiled (see hash in final report; this file
+is not inside the zip).
