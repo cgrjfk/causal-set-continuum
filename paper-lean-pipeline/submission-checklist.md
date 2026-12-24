@@ -1,6 +1,6 @@
 # Submission Checklist — Merged Lean Pipeline Manuscript (EPJ Plus)
 
-Prepared 2026-12-24. Nothing submitted. Merged package synced to GitHub paper-lean-pipeline/ (text commit e81f0b1, PDFs/figures commit 447b3f7). The merged
+Prepared 2026-12-24. Nothing submitted. Merged package synced to GitHub paper-lean-pipeline/ (text commit e81f0b1, PDFs/figures commit 3be5492). The merged
 manuscript replaces the separate sampler (paper 2) and protocol-as-code
 (paper 4) submission plans; neither predecessor was submitted.
 
@@ -10,7 +10,7 @@ Author: Guorui Chen, Independent Researcher, China
 ORCID: 0009-0009-8221-1963 · Email: hjk256379@gmail.com
 Submission version: `main.tex` / `main.pdf`, 32 pages, abstract 223
 whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
-26 pages (reading copy; submit the sn-jnl version).
+27 pages (reading copy; submit the sn-jnl version).
 
 ## A. Decisions for aily before submitting
 
@@ -20,7 +20,7 @@ whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
       `companion` reference wording. Verify its status on submission day.
 - [x] **Data Availability commit**: merged package synced to
       github.com/cgrjfk/causal-set-continuum `paper-lean-pipeline/`;
-      Declarations and cover letter cite commit `447b3f78954177487b560b9877ceebd89cf3442a`,
+      Declarations and cover letter cite commit `3be5492429d7f01d88fcdb56160046f84adb17ab`,
       which contains the merged manuscript, article version, figures,
       cover letter, checklist, and audit report. Re-verify on submission day
       if Amani recheck leads to revisions.
@@ -45,7 +45,7 @@ whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
       confirmation appears, stop and re-check before continuing.
 - [ ] Funding: no funding. Competing interests: none.
 - [ ] Data availability and AI-use statements identical to the
-      manuscript Declarations (commit 447b3f7 inserted).
+      manuscript Declarations (commit 3be5492 inserted).
 - [ ] Related manuscripts: main manuscript EPJP-D-26-09505 under review;
       screening manuscript only as "submission package prepared, not
       confirmed submitted" — no manuscript number.

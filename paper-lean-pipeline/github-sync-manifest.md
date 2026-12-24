@@ -1,6 +1,6 @@
 # GitHub Sync Manifest — Merged Lean Pipeline Manuscript
 
-Prepared 2026-12-24. **Executed:** text files pushed at e81f0b1; PDFs/figures uploaded at 447b3f7; Data Availability updated to 447b3f7. Target repository: `cgrjfk/causal-set-continuum`.
+Prepared 2026-12-24. **Executed:** text files pushed at e81f0b1; PDFs/figures uploaded at 3be5492; Data Availability updated to 3be5492. Target repository: `cgrjfk/causal-set-continuum`.
 Suggested new directory: `paper-lean-pipeline/`.
 
 ## Files to sync (local → repository path)
@@ -25,7 +25,7 @@ binaries):
 | Local file | Repository path | Note |
 |---|---|---|
 | `main.pdf` | `paper-lean-pipeline/main.pdf` | 32 pp submission version |
-| `main-article.pdf` | `paper-lean-pipeline/main-article.pdf` | 26 pp reading copy |
+| `main-article.pdf` | `paper-lean-pipeline/main-article.pdf` | 27 pp reading copy |
 | `fig-pipeline.pdf` | `paper-lean-pipeline/fig-pipeline.pdf` | regenerated merged figure |
 | `fig-dataflow.pdf` | `paper-lean-pipeline/fig-dataflow.pdf` | from protocol paper |
 | `fig-bias.pdf` | `paper-lean-pipeline/fig-bias.pdf` | from sampler paper |

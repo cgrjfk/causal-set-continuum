@@ -218,7 +218,8 @@ Component & Machine-checked & Empirical link & Not covered \\
 Protocol types &
 Role separation; threshold freezing input type; six direct violations
 rejected &
-Violation examples compiled in CI &
+Six violation files and runner in
+\texttt{lean-\allowbreak protocol/\allowbreak violations/} &
 Honest labelling; disjointness; deliberate extraction by explicit
 unfolding; calibration quality \\
 Screener &
@@ -488,7 +489,12 @@ The legal flow---declare calibration data, freeze a threshold, evaluate
 held-out data under it---is exhibited in the module and evaluates. To
 test the interface rather than assert its properties, six canonical
 direct violations were each written in a separate file importing the
-module, and each failed to compile. Table~\ref{tab:protocol-violations}
+module, and each failed to compile. The six files are kept in
+\texttt{lean-protocol/violations/}; from \texttt{lean-protocol/},
+\texttt{python3 violations/run\_violations.py} rebuilds the modules,
+checks that the legal flow still compiles, and asserts that each
+violation fails for its intended type/interface reason.
+Table~\ref{tab:protocol-violations}
 compresses the six tests. The sixth is a regression test: it is exactly
 the eliminator extraction that the first, plain-private-structure design
 allowed and that forced the private-implementation-plus-irreducible-alias
@@ -516,8 +522,10 @@ No public field exists to project. \\
 Those constants do not exist at the public interface. \\
 \bottomrule
 \end{tabular}
-\caption{Six canonical direct violations, each in its own file importing
-\texttt{Protocol.lean}; all six fail to compile. The guarantee covers
+\caption{Six canonical direct violations, each in its own file in
+\texttt{lean-protocol/violations/} importing \texttt{Protocol.lean};
+all six fail to compile under
+\texttt{violations/run\_violations.py}. The guarantee covers
 these direct-routing classes only: see the residual
 \texttt{delta}+\texttt{cases} extraction route in the text.}
 \label{tab:protocol-violations}
@@ -1584,8 +1592,9 @@ acceptance arithmetic at those sizes without exercising RNG, draw, or
 production sizes. Lean and Python screeners agree on 78 sampled and
 $101{,}659$ exhaustively enumerated ($N\le7$) configurations, with
 interval dimension undefined throughout the exhaustive range. Six
-protocol violations fail to compile and the residual extraction route
-compiles, both as CI regression tests; CI also builds both
+protocol violations fail to compile under the regression runner in
+\texttt{lean-protocol/violations/}, which also checks the legal flow;
+the residual extraction route compiles. CI builds both
 formalisations cleanly, greps for \texttt{sorry}/custom axioms, and
 checks sampler axiom dependencies. Production-size code correctness,
 randomness quality, floating-point error, mixing, honest labelling, and
@@ -1806,7 +1815,7 @@ formalisations), with continuous integration verifying compilation,
 absence of \texttt{sorry}, axiom dependencies, and the exhaustive
 $N\le7$ agreement check from a clean checkout. The merged manuscript and its figures are in
 \texttt{paper-\allowbreak lean-\allowbreak pipeline/} at repository commit
-\texttt{447b3f78954177487b560b9877ceebd89cf3442a}. Withdrawn closure-add
+\texttt{3be5492429d7f01d88fcdb56160046f84adb17ab}. Withdrawn closure-add
 kernel material in the repository is explicitly marked as withdrawn and
 must not be used.
 
@@ -1855,6 +1864,13 @@ and the protocol/screener formalisations by building
 both from a clean checkout, greps for \texttt{sorry}/\texttt{admit}/
 custom axioms, checks axiom dependencies of the sampler's main theorems,
 and runs the exhaustive $N\le7$ Lean--Python agreement check. The
+six direct-violation regression tests are reproduced from
+\texttt{lean-protocol/} by
+\begin{lstlisting}
+python3 violations/run_violations.py
+\end{lstlisting}
+which asserts that each violation file fails for its intended
+type/interface reason and that the legal flow still compiles. The
 entry-by-entry C-versus-exact transition-matrix comparison is reproduced
 from the repository root by
 \begin{lstlisting}
