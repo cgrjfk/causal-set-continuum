@@ -50,8 +50,8 @@ fig.savefig(os.path.join(OUT, "fig-chain.png"), dpi=300, bbox_inches="tight")
 plt.close(fig)
 
 # ---------- Figure 2: data flow ----------
-fig, ax = plt.subplots(figsize=(7.2, 4.35))
-ax.set_xlim(0, 10); ax.set_ylim(0, 6.1); ax.axis("off")
+fig, ax = plt.subplots(figsize=(7.2, 4.6))
+ax.set_xlim(0, 10); ax.set_ylim(0, 6.55); ax.axis("off")
 
 # raw + declare
 box(ax, 0.15, 2.55, 1.55, 1.15, "Raw data", ["configurations", "trusted labelling", "declare*"], fc="#fff8e6", ec=AMBER, fs=7.6)
@@ -60,7 +60,7 @@ box(ax, 2.35, 4.65, 2.05, 1.05, "CalibrationSet", ["sprinklings / controls"], fc
 box(ax, 2.35, 3.15, 2.05, 1.05, "DiscoverySet", ["exploration only"], fc="white", ec=TEAL, fs=7.8)
 box(ax, 2.35, 1.65, 2.05, 1.05, "HeldOutSet", ["final validation only"], fc="white", ec=TEAL, fs=7.8)
 # frozen + outputs
-box(ax, 5.55, 4.65, 2.0, 1.05, "FrozenThreshold", ["smart constructor only"], fc=LIGHT, fs=7.8)
+box(ax, 5.55, 4.65, 2.0, 1.05, "FrozenThreshold", ["direct: smart", "constructor only"], fc=LIGHT, fs=7.8)
 box(ax, 8.15, 4.65, 1.7, 1.05, "verdict", ["per configuration"], fc="white", fs=7.8)
 box(ax, 8.15, 3.15, 1.7, 1.05, "explore", ["List Bool"], fc="white", ec=TEAL, fs=7.8)
 box(ax, 8.15, 1.65, 1.7, 1.05, "evaluate", ["$f_{\\mathrm{cont}}$"], fc="white", ec=TEAL, fs=7.8)
@@ -85,10 +85,13 @@ def violation(p1, p2, label, lx, ly, rad=0.0, xpos=None):
     ax.text(mx, my, "✕", ha="center", va="center", fontsize=13, color=RED,
             fontweight="bold",
             bbox=dict(boxstyle="circle,pad=0.12", fc="white", ec="none"))
-    ax.text(lx, ly, label, ha="center", va="center", fontsize=7.2, color=RED)
+    ax.text(lx, ly, label, ha="center", va="center", fontsize=7.2, color=RED,
+            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="none", alpha=0.9))
 
-violation((4.43, 2.45), (5.7, 4.62), "direct: type error", 4.78, 3.05, rad=0.18)
-violation((7.58, 0.95), (8.35, 4.62), "bare Panel to verdict:\ntype error", 7.05, 1.62, rad=-0.12, xpos=(7.84, 3.62))
+# X markers sit ON their red dashed curve, on segments clear of the green
+# explore/evaluate arrows, so each X unambiguously blocks its own arrow.
+violation((4.43, 2.45), (5.7, 4.62), "HeldOutSet to freeze:\ndirect type error", 4.95, 2.92, rad=0.18, xpos=(5.18, 3.32))
+violation((7.58, 0.95), (8.35, 4.62), "bare Panel to verdict:\ndirect type error", 6.55, 1.78, rad=-0.12, xpos=(7.60, 1.62))
 
 # residual extraction: amber dashed back to raw
 arrow(ax, (2.75, 1.62), (1.05, 2.52), color=AMBER, lw=1.2, ls=(0, (5, 2)), rad=0.25)
@@ -96,7 +99,9 @@ ax.text(1.32, 1.50, "residual: explicit delta + cases\nunfolding extracts fields
         ha="center", va="center", fontsize=7.2, color=AMBER,
         bbox=dict(boxstyle="round,pad=0.25", fc="#fff8e6", ec=AMBER, lw=0.7))
 
-ax.text(5, 5.95, "Solid green: legal typed flow    Red dashed ✕: direct violation rejected    Amber dashed: residual extraction",
+ax.text(5, 6.38, "Solid green: legal direct typed flow    Red dashed \u2715: direct violation rejected    Amber dashed: residual extraction",
+        ha="center", va="center", fontsize=7.6, color=GREY, style="italic")
+ax.text(5, 6.08, "Solid grey: declare* labelling (left) and frozen-threshold input to explore/evaluate (right)",
         ha="center", va="center", fontsize=7.6, color=GREY, style="italic")
 fig.tight_layout(pad=0.25)
 fig.savefig(os.path.join(OUT, "fig-dataflow.pdf"), bbox_inches="tight")

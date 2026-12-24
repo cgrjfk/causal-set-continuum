@@ -14,7 +14,9 @@
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{microtype}
-\raggedbottom
+% sn-jnl default is \flushbottom: keep page bottoms aligned instead of
+% \raggedbottom, which left uneven white space at page feet.
+\flushbottom
 \widowpenalty=10000
 \clubpenalty=10000
 \setlength{\emergencystretch}{3em}
@@ -26,10 +28,23 @@
 \newtheorem{definition}[theorem]{Definition}
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
-\newcommand{\lean}[1]{\texttt{#1}}
+% Allow line breaks after underscores inside Lean identifiers; otherwise
+% unbreakable typewriter names force justified paragraphs (above all the
+% Appendix A inventory) into huge inter-word spaces.
+\let\leanunderscore\_
+\DeclareRobustCommand{\lean}[1]{{\def\_{\leanunderscore\allowbreak}\texttt{#1}}}
+% Compact, ragged-right setting for the Appendix A theorem inventory:
+% identifier lists must not be justified.
+\newenvironment{inventory}
+  {\par\small\raggedright\setlength{\parindent}{0pt}%
+   \setlength{\parskip}{2pt plus 1pt minus 1pt}}
+  {\par}
+% Paragraph headings are run-in; give their PDF bookmarks level 2 so the
+% outline never jumps by more than one level from section/subsection.
+\makeatletter\def\toclevel@paragraph{2}\makeatother
 \newcommand{\E}{\mathbb{E}}
 \lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,
-  frame=single,framesep=4pt,xleftmargin=4pt,xrightmargin=4pt,
+  frame=single,framesep=4pt,aboveskip=6pt,belowskip=6pt,xleftmargin=4pt,xrightmargin=4pt,
   extendedchars=true,
   literate={α}{{$\alpha$}}1 {β}{{$\beta$}}1}
 \begin{document}
@@ -38,31 +53,31 @@
 \email{hjk256379@gmail.com}
 \affil[1]{\orgname{Independent Researcher}, \orgaddress{\country{China}}}
 \abstract{Monte Carlo studies of causal sets stand or fall with sampler
-correctness, yet correctness is usually supported by tests rather than proof
---- and tests can pass for the wrong kernel. We report a Lean~4 formalisation
-(2496 lines, 122 theorems, no \lean{sorry}) of the \emph{complete} transition
-matrix of an addable/remove-cover Metropolis--Hastings kernel for finite
-causal sets, target $\pi(R)\propto\exp(\beta S(R))$ for arbitrary $S,\beta$,
-in both ordered-pair and naturally labelled $\mathrm{Fin}\,N$ production
-($i<j$) conventions. Including rejection self-loop and empty-branch
-boundaries, we prove reversibility, connectivity, row-stochasticity,
-full-matrix detailed balance, stationarity, irreducibility, aperiodicity
-witnesses (cover-free self-loop $\ge1/2$), and an executable rational kernel
-proved entry-by-entry equal to the abstract labelled kernel given acceptance
-oracles, with a proved approximate form (entrywise error at most the oracle
-error $\varepsilon$) for the floating-point case---isolating floating-point $\exp$, randomness, and C correspondence
-as remaining implementation gaps. Motivated by a disclosed failure: an
-earlier closure-add kernel violated detailed balance, biasing the stationary
-ordering fraction at $N=7$, $\beta=0$ from $0.423$ to $0.752$; all dynamical
-results obtained with it were withdrawn. Exact enumeration
-($N\in\{3,5,6,7\}$) cross-checks the corrected kernel to residual
-$7\times10^{-18}$; the production C matrix agrees with enumeration entry
-by entry at $N\in\{3,\dots,7\}$ to $2.3\times10^{-16}$. A condensed scan (indicative
-Wang--Landau $\beta_c\approx0.166\pm0.004$) shows a provably correct kernel
-can still fail to equilibrate. Production behaviour beyond enumerated sizes,
-convergence rates, and measure/action choice lie outside the formalised
-statement. The protocol---prove, enumerate, compare, diagnose---transfers to
-other discrete-ensemble samplers.}
+correctness, yet tests can pass for the wrong kernel. We formalise in
+Lean~4 (2496 lines, 122 theorems, no \lean{sorry}) the \emph{complete}
+transition matrix of an addable/remove-cover Metropolis--Hastings kernel
+for finite causal sets, target $\pi(R)\propto\exp(\beta S(R))$ for arbitrary
+$S,\beta$, in both ordered-pair and naturally labelled $\mathrm{Fin}\,N$
+($i<j$) conventions. We prove, including rejection/empty-branch
+boundaries, reversibility, connectivity, row-stochasticity,
+full-matrix detailed balance, stationarity, irreducibility, and
+aperiodicity witnesses (cover-free self-loop $\ge1/2$). An executable
+rational kernel equals the abstract labelled kernel entry by entry
+given acceptance oracles---an exact-oracle form generally vacuous when
+acceptance is irrational. A proved approximate form bounds entrywise
+error by $\varepsilon$ \emph{if} oracle error is at most $\varepsilon$;
+no such $\varepsilon$ is quantified for the C floating-point $\exp$,
+and randomness/C correspondence remain gaps. Disclosed motivation: an
+earlier closure-add kernel violated detailed
+balance, biasing the stationary ordering fraction at $N=7$, $\beta=0$
+from $0.423$ to $0.752$; all dynamical results obtained with it were
+withdrawn. Exact enumeration ($N\in\{3,5,6,7\}$) gives residual
+$7\times10^{-18}$ for the corrected kernel; the production C matrix
+agrees entry by entry at $N\in\{3,\dots,7\}$ to $2.3\times10^{-16}$. A
+condensed scan (indicative Wang--Landau $\beta_c\approx0.166\pm0.004$)
+shows a provably correct kernel can still fail to equilibrate.
+Beyond enumerated sizes, production behaviour, convergence rates, and
+measure/action choice are outside the formalised statement.}
 \keywords{causal set theory, Markov chain Monte Carlo, detailed balance, formal verification, Lean 4, Metropolis--Hastings, exact enumeration}
 \pacs[Physics Subject Classification]{04.60.-m, 02.70.Uu, 05.10.Ln}
 \maketitle
@@ -123,7 +138,7 @@ production-code check, and scan diagnostics are four explicitly separated
 layers (Fig.~\ref{fig:kernel}b), because each catches a different error
 class and none substitutes for the others.
 
-\begin{figure}[tb]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{fig1_kernel_verification.png}
 \caption{(a) One reversible move: if $(x,y)$ is addable
@@ -195,19 +210,19 @@ including the naturally labelled $\mathrm{Fin}\,N$ version, the
 aperiodicity witnesses, and the executable kernel with its refinement
 proof, the theorem inventory, and the layered-validation
 analysis. The companion manuscript is under review at EPJ Plus
-(manuscript EPJP-D-26-09505);
-see Declarations.
+(manuscript EPJP-D-26-09505); the present manuscript has not been
+submitted at the time of writing. See Declarations.
 
 \subsection{Notation and conventions}
 Table~\ref{tab:notation} fixes notation used throughout. Relations are
 strict ($i\prec i$ never holds); $N=|\alpha|$ when a cardinality is needed.
 ``Proof'' without qualification means a Lean-checked proof in
-\lean{CausalSet/Kernel.lean}; informal arguments are labelled as such and are
+\lean{CausalSet/\allowbreak Kernel.\allowbreak lean}; informal arguments are labelled as such and are
 never counted among the 122 theorems. Numerical values quoted from the
 companion study \cite{companion} retain that study's conventions
 (second-half chain means unless stated) and are not re-derived here.
 
-\begin{table}[tb]
+\begin{table}[htbp]
 \centering\footnotesize
 \caption{Notation. Lean names are given where a symbol is a defined object in
 the formalisation; purely mathematical symbols have no direct Lean counterpart.}
@@ -289,7 +304,7 @@ MCMC study formalises its kernel in a proof assistant; we claim this only
 for that literature, the works above being prior art for MCMC formalisation
 generally.
 
-\begin{table}[tb]
+\begin{table}[htbp]
 \centering\footnotesize
 \caption{Positioning against closest prior work (summaries, not quality evaluations).}
 \label{tab:related}
@@ -378,28 +393,36 @@ counts it claims to use.
 
 
 Listing~\ref{alg:kernel} states one step operationally, in the form an
-implementer would code it. For the executable Lean kernel
-(\lean{execKernelQ}/\lean{execStep}, Section~\ref{sec:architecture}) the
-correspondence between these branches and the flow definitions is proved
-(\lean{execKernelQ\_cast\_eq\_kernelNatP}), modulo acceptance-oracle values
-and the random inputs themselves; any other implementation of it---including
-the production C code---remains subject to layers 2--3 of
+implementer would code it, in the naturally labelled convention
+($\mathrm{Fin}\,N$, pairs only for $i<j$) used in production and by the
+executable Lean kernel; the general ordered-pair kernel $P$ of
+Eq.~(\ref{eq:kernelP}) is the same step with the $i<j$ restriction
+dropped. For the executable step itself (\lean{execStep},
+Section~\ref{sec:architecture}), the three branch behaviours in the
+listing---rejection returns the state, accepted add inserts the pair,
+accepted remove erases it---are \lean{execStep\_reject},
+\lean{execStep\_accept\_add}, and \lean{execStep\_accept\_remove};
+entry-by-entry equality of the resulting rational kernel
+\lean{execKernelQ} with \lean{kernelNatP} is
+\lean{execKernelQ\_cast\_eq\_kernelNatP}, modulo acceptance-oracle values
+and the random inputs themselves. Any other implementation of
+it---including the production C code---remains subject to layers 2--3 of
 Section~\ref{sec:validation}.
 
-\begin{figure}[tb]
+\begin{figure}[htbp]
 \centering
 \begin{minipage}{\textwidth}
-\begin{lstlisting}[caption={One step of the addable/remove-cover kernel (specification of $P$, Eq.~(\ref{eq:kernelP})).},label={alg:kernel}]
-Input: state x, action S, parameter beta
-compute addable pairs A(x), covers C(x); na=|A(x)|, L=|C(x)|
+\begin{lstlisting}[caption={One step of the addable/remove-cover kernel in the naturally labelled convention (states on $\mathrm{Fin}\,N$, pairs only for $i<j$; specification of \lean{kernelNatP}, cf.\ Eq.~(\ref{eq:kernelP}) for the general ordered-pair kernel).},label={alg:kernel}]
+Input: naturally labelled state x on Fin N, action S, parameter beta
+compute addable pairs A(x) (i<j only), covers C(x); na=|A(x)|, L=|C(x)|
 with probability 1/2:            # add branch
   if na = 0: return x
-  choose (i,j) uniformly from A(x); y = x + {i<j}
-  accept y w.p. min(1, exp(beta*(S(y)-S(x))) * na / L(y)), else return x
+  choose (i,j), i<j, uniformly from A(x); y = x union {(i,j)}
+  accept y w.p. min(1, exp(beta*(S(y)-S(x))) * na / L(y)), else return x  # Hastings; L(y) recomputed
 otherwise:                       # remove branch, probability 1/2
   if L = 0: return x
-  choose (i,j) uniformly from C(x); y = x - {i<j}
-  accept y w.p. min(1, exp(beta*(S(y)-S(x))) * L / na(y)), else return x
+  choose (i,j), i<j, uniformly from C(x); y = x minus {(i,j)}
+  accept y w.p. min(1, exp(beta*(S(y)-S(x))) * L / na(y)), else return x  # Hastings; na(y) recomputed
 \end{lstlisting}
 \end{minipage}
 \end{figure}
@@ -451,7 +474,23 @@ against the exact target value $0.423$ for $\pi\propto\exp(\beta S)$; over the
 enumerated sizes $N\in\{3,5,6,7\}$ at $\beta=0$ the bias
 $\Delta\langle f_{\mathrm{ord}}\rangle$ is $0.094$, $0.235$, $0.287$, $0.329$
 respectively, growing with $N$ over this range (we do not extrapolate beyond
-it). In the original scan this artefact presented as a near-total-order
+it).
+Figure~\ref{fig:bias} visualises this bias.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig-bias.pdf}
+\caption{The withdrawn closure-add kernel's stationary bias at $\beta=0$,
+by exact enumeration. Left: mean ordering fraction at $N=7$ (exact target
+$0.423$ versus withdrawn kernel $0.752$). Right: bias
+$\Delta\langle f_{\mathrm{ord}}\rangle$ over $N\in\{3,5,6,7\}$
+($0.094$, $0.235$, $0.287$, $0.329$), growing with $N$ over this range;
+$N=4$ was not enumerated, so the line is broken there rather than
+interpolated across it, and no extrapolation beyond this range is
+claimed.}
+\label{fig:bias}
+\end{figure}
+ In the original scan this artefact presented as a near-total-order
 $\beta=0$ baseline ($f_{\mathrm{ord}}\approx0.99$ at production sizes) and a
 qualitatively wrong transition picture, while dual-initialisation agreement
 under the biased kernel was misread as equilibration: both initialisations
@@ -479,9 +518,9 @@ about the gap that remains to the production code.
 
 \section{Formalisation architecture}
 \label{sec:architecture}
-The formalisation is a single Lean~4 file, \lean{CausalSet/Kernel.lean}
+The formalisation is a single Lean~4 file, \lean{CausalSet/\allowbreak Kernel.\allowbreak lean}
 (2496 lines, 122 theorems, no \lean{sorry}, no added axioms beyond Lean's
-standard \lean{propext}/\lean{Classical.choice}/\lean{Quot.sound}), built
+standard \lean{propext}/\allowbreak\lean{Classical.\allowbreak choice}/\allowbreak\lean{Quot.\allowbreak sound}), built
 against pinned Lean~4.15.0 / Mathlib~v4.15.0 \cite{lean4,mathlib}
 (Appendices~\ref{app:inventory}, \ref{app:repro}). It comprises the
 ordered-pair development extended by the naturally labelled version,
@@ -516,7 +555,7 @@ the flow sums carry their poset-preservation proofs with them.
 \paragraph{Counts bound to definitions.}
 \lean{naCount} and \lean{coverCount} are defined as the cardinalities of the
 addable-pair and cover-pair finsets, and the acceptance functions
-\lean{acceptAdd}/\lean{acceptRemove} refer to those definitions directly.
+\lean{acceptAdd}/\allowbreak\lean{acceptRemove} refer to those definitions directly.
 Membership characterisations (\lean{mem\_addablePairs},
 \lean{mem\_coverPairs}) and positivity/emptiness criteria
 (\lean{naCount\_pos\_of\_addable}, \lean{naCount\_eq\_zero\_iff}, and their
@@ -537,7 +576,7 @@ handled by the same definitions: if a branch is empty its flow sum is empty
 and contributes zero (\lean{addFlow\_eq\_zero\_of\_naCount\_eq\_zero} and
 analogue), and its probability mass lands in the diagonal remainder.
 
-\paragraph{Universality in $S$ and $\beta$.}
+\paragraph{Universality in \texorpdfstring{$S$ and $\beta$}{S and beta}.}
 Both kernel sections are parametrised by arbitrary
 $S:(\alpha\to\alpha\to\mathrm{Prop})\to\mathbb{R}$ and $\beta:\mathbb{R}$,
 with no structure or sign restriction: detailed balance for
@@ -560,13 +599,13 @@ period $>1$. No convergence rate is claimed.
 An executable state is the finite set of related pairs,
 \lean{ExecState} $N$ $=$ \lean{Finset} $(\mathrm{Fin}\,N\times\mathrm{Fin}\,N)$,
 abstracted by \lean{execRel} $e\,i\,j:= (i,j)\in e$. Addable/cover tests
-(\lean{execAddableB}/\lean{execCoverB}), move enumeration
-(\lean{execAddablePairs}/\lean{execCoverPairs}, $i<j$), counts
-(\lean{naExec}/\lean{coverExec}), validity checking (\lean{execValidB}:
+(\lean{execAddableB}/\allowbreak\lean{execCoverB}), move enumeration
+(\lean{execAddablePairs}/\allowbreak\lean{execCoverPairs}, $i<j$), counts
+(\lean{naExec}/\allowbreak\lean{coverExec}), validity checking (\lean{execValidB}:
 natural labelling, irreflexivity, transitivity), successors
-(\lean{insert}/\lean{erase}, and one step \lean{execStep} given branch
+(\lean{insert}/\allowbreak\lean{erase}, and one step \lean{execStep} given branch
 coin, proposed pair and accept outcome), accepted mass and transition
-probabilities (\lean{execAcceptedMassQ}/\lean{execKernelQ}) are computable
+probabilities (\lean{execAcceptedMassQ}/\allowbreak\lean{execKernelQ}) are computable
 definitions---no classical choice in their bodies, and build-time
 \lean{\#eval} checks evaluate them (empty state at $N=3$:
 \lean{naExec}$=3$; a 3-chain: \lean{coverExec}$=2$; unit-oracle kernel
@@ -589,10 +628,10 @@ with the abstract Hastings acceptances. Randomness is an input to
 running the Lean code, and any correspondence to the C implementation,
 are outside the statement (Section~\ref{sec:gaps}).
 
-\begin{table}[tb]
+\begin{table}[htbp]
 \centering\footnotesize
 \caption{Principal definitions of the formalisation and their mathematical
-content. All are in \lean{CausalSet/Kernel.lean}; the theorem inventory is
+content. All are in \lean{CausalSet/\allowbreak Kernel.\allowbreak lean}; the theorem inventory is
 Appendix~\ref{app:inventory}.}
 \label{tab:defs}
 \begin{tabularx}{\textwidth}{@{}lL@{}}
@@ -714,7 +753,7 @@ Let $e$ be a valid executable state (\lean{execValidB} $e$ $=$ \lean{true})
 with abstraction $x$ (\lean{execAbsState}), $f$ an executable state
 abstracting to $y$, and acceptance oracles
 $\lean{accAdd},\lean{accRem}$ whose values, coerced to $\mathbb{R}$, equal
-the abstract Hastings acceptances \lean{acceptAddNat}/\lean{acceptRemoveNat}
+the abstract Hastings acceptances \lean{acceptAddNat}/\allowbreak\lean{acceptRemoveNat}
 at $x$ on every enumerated addable pair (resp.\ cover). Then the executable
 rational kernel equals the abstract labelled kernel entry by entry,
 $(\lean{execKernelQ}\ e\ \lean{accAdd}\ \lean{accRem}\ f:\mathbb{Q})$
@@ -726,7 +765,7 @@ executable kernel (\lean{execKernelQ\_detailed\_balance}). The executable
 pair finsets and counts equal their abstract counterparts
 (\lean{execAddablePairs\_eq}, \lean{execCoverPairs\_eq}, \lean{naExec\_eq},
 \lean{coverExec\_eq}), executable insertion/erasure abstract to
-\lean{insertRel}/\lean{removeRel} (\lean{execRel\_insert},
+\lean{insertRel}/\allowbreak\lean{removeRel} (\lean{execRel\_insert},
 \lean{execRel\_erase}), validity checking decides exactly the naturally
 labelled posets (\lean{execValidB\_iff}), every abstract labelled state
 has an executable representation (\lean{exec\_repr\_exists}), and
@@ -747,8 +786,9 @@ with care: it asks rational oracle values to equal real Hastings
 acceptances exactly, which is generally unattainable when an acceptance
 is irrational, so in that case the exact-equality statement is vacuous
 as a description of any runnable implementation. The approximate form
-below is therefore the form that actually does the work, and it is also
-the form floating-point acceptance supplies. If every oracle value
+below is therefore the form that actually does the work. It is a
+conditional bound, not a quantification of any particular
+floating-point implementation. If every oracle value
 is within $\varepsilon\ge0$ of the exact Hastings acceptance, then every
 off-diagonal entry of the executable kernel is within $\varepsilon/2$ of
 \lean{kernelNatP} (\lean{execKernelQ\_approx\_offdiag}): only one branch
@@ -760,10 +800,12 @@ is the worst case, not $\varepsilon/2$: both branches feed the rejection
 mass, contributing $\varepsilon/2$ each
 (\lean{execAcceptedMassQ\_approx}), so the uniform entrywise bound is
 $\varepsilon$ (\lean{execKernelQ\_approx}). Either way there is no error
-amplification: acceptance errors of size $\varepsilon$---for
-floating-point $\exp$, $\varepsilon$ expected at rounding scale---perturb matrix
-entries by at most $\varepsilon$, and off-diagonal entries by at most
-$\varepsilon/2$.
+amplification \emph{under that hypothesis}: acceptance errors of size
+$\varepsilon$ perturb matrix entries by at most $\varepsilon$, and
+off-diagonal entries by at most $\varepsilon/2$. No bound on
+$\varepsilon$ for the production C floating-point $\exp$ is proved or
+measured here, so this conditional bound does not by itself quantify
+the C acceptance error (Section~\ref{sec:gaps}).
 
 For reference, the headline statement in Lean is:
 \begin{lstlisting}
@@ -772,7 +814,7 @@ theorem kernelP_detailed_balance (x y : PosetState α) :
       weight S β y * kernelP S β y x
 \end{lstlisting}
 with \lean{S} and $\beta$ universally quantified section variables and
-\lean{weight}/\lean{kernelP} as in Table~\ref{tab:defs}.
+\lean{weight}/\allowbreak\lean{kernelP} as in Table~\ref{tab:defs}.
 
 \section{Proof ideas}
 \label{sec:proofs}
@@ -818,9 +860,9 @@ both conventions.
 \paragraph{Executable refinement.}
 The refinement proof is componentwise identification, not a new
 probabilistic argument: computable tests are proved equivalent to
-\lean{Addable}/\lean{Cover} of the abstracted relation, so the enumerated
+\lean{Addable}/\allowbreak\lean{Cover} of the abstracted relation, so the enumerated
 finsets and their cardinalities are literally the abstract ones;
-\lean{insert}/\lean{erase} abstract to \lean{insertRel}/\lean{removeRel},
+\lean{insert}/\allowbreak\lean{erase} abstract to \lean{insertRel}/\allowbreak\lean{removeRel},
 and an executable state is determined by its abstraction, so landing-state
 indicators match; the diagonal matches because $f=e$ iff their
 abstractions agree. Coercing the rational sums to $\mathbb{R}$ and
@@ -838,7 +880,7 @@ because errors can live in the gap between the proved object and the executed
 one. We therefore keep four layers separate (Fig.~\ref{fig:kernel}b,
 Table~\ref{tab:layers}) and state what each can detect.
 
-\begin{table}[tb]
+\begin{table}[htbp]
 \centering\footnotesize
 \caption{Verification layers for poset MCMC and the error classes they
 detect. No layer substitutes for another; the withdrawn-kernel episode
@@ -862,6 +904,28 @@ Layer & Object checked & Detects & Cannot detect\\
 \end{tabularx}
 \end{table}
 
+Figure~\ref{fig:chain} summarises the chain from definition to executed
+code and where the guarantee changes character along it.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig-chain.pdf}
+\caption{Verification chain. The abstract naturally labelled kernel
+(\lean{kernelNatP}) is proved in Lean; the 122 theorems are the total
+for the whole file (both counting conventions, aperiodicity witnesses,
+and executable refinement), not for \lean{kernelNatP} alone. The
+executable rational kernel (\lean{execKernelQ}) is proved
+entry-by-entry equal given acceptance oracles, with a proved
+conditional approximate form. There is no formal bridge to the
+production C code---hence no derivation arrow from \lean{execKernelQ}
+to the C box: correspondence rests on the 11-row table and the
+entry-by-entry matrix comparison
+($\max|P_{\mathrm C}-P_{\mathrm{exact}}|\le2.3\times10^{-16}$,
+$N\in\{3,\dots,7\}$, $\beta\in\{0,0.3,0.8\}$). RNG, floating-point
+$\exp$ and mixing time lie outside the proved statement.}
+\label{fig:chain}
+\end{figure}
+
 \paragraph{Exact enumeration.}
 Independently, the corrected kernel's matrix was built by brute force over
 all naturally labelled posets at $N\in\{3,5,6,7\}$ (96\,428 states at $N=7$),
@@ -884,6 +948,7 @@ $\min(1,e^{\log a})$ in place of the RNG comparison. An independent
 enumeration builds the same matrix from the mathematical definition, and
 every entry is compared: identical state set, identical support in every
 row, and $\max|P_{\mathrm C}-P_{\mathrm{exact}}|\le2.3\times10^{-16}$
+(observed maximum $2.220\times10^{-16}$)
 over all entries at $\beta\in\{0,0.3,0.8\}$---at $N=7$, $96\,428$ states
 and up to $1\,348\,908$ nonzero entries ($1\,252\,482$ off-diagonal),
 row sums $1$ to $3.4\times10^{-16}$. There is no statistical
@@ -897,7 +962,7 @@ guard. What layer 3 still cannot see: the RNG and accept/reject draw
 appearing only at production $N$---the checked/run gap is narrowed to
 those, not closed.
 
-\begin{table}[tb]
+\begin{table}[htbp]
 \centering\footnotesize
 \caption{Reproducibility record for the numerical material quoted in this
 paper. Full grids, seeds, and command lines are in the public repository
@@ -925,7 +990,7 @@ agreement is proved, checked entry-by-entry, or still open. The point is
 not the number of theorems but that no component is silently substituted
 between the proved object and the code that produced the scan data.
 
-\begin{table}[tb]
+\begin{table}[htbp]
 \centering\footnotesize
 \caption{Correspondence between the mathematical kernel, the Lean
 formalisation, and the production C implementation. ``Checked'' means
@@ -944,7 +1009,7 @@ Addable set & Defined; add/remove reversibility proved & Proposal list from \lea
 Cover set & Defined; removal returns to predecessor, proved & Cover list from \lean{compute()}; checked (identical support, every row)\\
 Counts $n_a$, $L$ in proposal ratio & Bound to addable/cover cardinalities, proved & Counts from \lean{compute()}; checked via matrix entries\\
 Proposal probabilities & Full matrix \lean{kernelNatP}; row-stochasticity proved & Checked entry-by-entry, $\max|\Delta P|\le2.3\times10^{-16}$\\
-Acceptance probability & Oracle values; exact-oracle form vacuous when acceptance is irrational, approximate form proved with entrywise error $\le\varepsilon$ & Floating-point $\exp$ in Hastings log-acceptance; formula checked, rounding not proved\\
+Acceptance probability & Oracle values; exact-oracle form vacuous when acceptance is irrational, conditional approximate form: entrywise error $\le\varepsilon$ if oracle error $\le\varepsilon$ & Floating-point $\exp$ in Hastings log-acceptance; formula checked, rounding not proved and no $\varepsilon$ for it quantified\\
 Detailed balance / stationarity & Proved for $\pi\propto\exp(\beta S)$, arbitrary $S,\beta$ & Inherited only through matrix agreement at small $N$; not proved at production $N$\\
 Connectivity / aperiodicity & Proved; cover-free self-loop $\ge1/2$ witness & Not separately checked; follows from matrix support at small $N$\\
 State update & Executable kernel \lean{execKernelQ} refinement proved modulo oracles & Single-relation insert/delete in production path; checked via matrix support\\
@@ -985,7 +1050,7 @@ $\beta_c\approx0.166\pm0.004$ (smoothing/saddle spread, 3-bin,
 $\Delta S=96$; shoulder $\Delta F\approx0.6$--$1.1$; truncated $S<2176$; no
 seed repeat or finite-size scaling): at most a crossover-like shoulder.
 
-\begin{figure}[tb]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figC_beta_scan.png}
 \caption{Corrected-kernel scan, redrawn from the companion study's data
@@ -1025,11 +1090,12 @@ extraction/compiler argument connects either Lean kernel to running
 code, and the C implementation's floating-point $\exp$ (the oracle
 values), RNG and accept/reject draw, and incremental count updates
 remain outside the proof. The proved approximation bound
-(\lean{execKernelQ\_approx}) does quantify the first of these: oracle
-errors $\varepsilon$ move entries by at most $\varepsilon$
-(off-diagonal $\varepsilon/2$), so floating-point $\exp$ is a
-rounding-scale perturbation of the proved matrix, not an unquantified
-one; the RNG, the draw, and C correspondence remain unproved. Closing this needs a formal C model, or
+(\lean{execKernelQ\_approx}) is conditional: \emph{if} oracle errors
+are at most $\varepsilon$, entries move by at most $\varepsilon$
+(off-diagonal $\varepsilon/2$). It does not quantify the first of
+these, because no bound on $\varepsilon$ for the C floating-point
+$\exp$ is proved or measured here; that error, the RNG, the draw, and
+C correspondence remain unquantified/unproved. Closing this needs a formal C model, or
 trusted extraction of the executable kernel with verified
 acceptance-oracle and randomness components---larger projects than this
 formalisation. Meanwhile layers 2--3 (Section~\ref{sec:validation})
@@ -1102,7 +1168,8 @@ calibration, full corrected-kernel scan, and Wang--Landau analysis condensed
 in Section~\ref{sec:illustration} are reported in a companion manuscript
 \cite{companion} (companion manuscript, under review at
 \emph{The European Physical Journal Plus}, manuscript
-EPJP-D-26-09505, at the time of writing).
+EPJP-D-26-09505, at the time of writing; the present manuscript has
+not been submitted at the time of writing).
 Overlap is explicit: the kernel-error disclosure, enumeration numbers
 ($0.752$ versus $0.423$; residual $7\times10^{-18}$), corrected-kernel
 scan/Wang--Landau $\beta_c$, and the scan data in Fig.~\ref{fig:scan}
@@ -1115,10 +1182,17 @@ and layered-validation methodology.
 \textbf{Data availability.} The Lean formalisation, corrected-kernel code,
 exact-enumeration validation, corrected scan series, and Wang--Landau records
 accompanying this work are available in the public repository
-\url{https://github.com/cgrjfk/causal-set-continuum} (formalisation and
-figures as described here at commit
-\lean{9efa4affe31983ed400c722aa0b58f3c68233007}); the formalisation is in
-\lean{lean-kernel/} and this manuscript in \lean{paper-lean-kernel/}. Withdrawn closure-add-kernel
+\url{https://github.com/cgrjfk/causal-set-continuum}; the formalisation is in
+\lean{lean-kernel/\allowbreak} and this manuscript in \lean{paper-lean-kernel/\allowbreak}.
+Checked against the repository head at the time of writing (commit
+\lean{c1dcf4c3\allowbreak 9c41ac8a\allowbreak c709d23b\allowbreak f91123d0\allowbreak 9f8086b5}): the formalisation
+there is the 2496-line, 122-theorem file described here, but the
+verification-chain and bias figures (Figs.~\ref{fig:bias} and
+\ref{fig:chain}), their plotting script, and the present revision of
+this manuscript are not yet in the repository. The cited commit must
+therefore be updated, before submission, to a version containing them;
+until then the figure files accompanying this manuscript are the
+authoritative copies. Withdrawn closure-add-kernel
 results are explicitly marked as withdrawn in the repository and must not be
 used.
 
@@ -1144,14 +1218,15 @@ Section~\ref{sec:error}.
 \appendix
 \section{Complete theorem inventory}
 \label{app:inventory}
-The formalisation \lean{CausalSet/Kernel.lean} (2496 lines) contains 122
+The formalisation \lean{CausalSet/\allowbreak Kernel.\allowbreak lean} (2496 lines) contains 122
 theorems, no \lean{sorry}, no added axiom beyond Lean's standard
-\lean{propext}/\lean{Classical.choice}/\lean{Quot.sound} (definitions:
+\lean{propext}/\allowbreak\lean{Classical.\allowbreak choice}/\allowbreak\lean{Quot.\allowbreak sound} (definitions:
 Table~\ref{tab:defs}). The original ordered-pair development (50 theorems),
 the 45-theorem naturally labelled/aperiodicity extension, and the
 27-theorem executable-refinement extension are grouped below; every
 theorem is named.
 
+\begin{inventory}
 \paragraph{Structural reversibility (6).}
 \lean{insertRel\_poset}, \lean{removeRel\_poset}, \lean{remove\_insert},
 \lean{insert\_remove}, \lean{addable\_insert\_cover},
@@ -1251,8 +1326,10 @@ The extension tallies sum to $3+15+11+7+9=45$.
 \lean{execKernelQ\_approx\_offdiag}, \lean{execKernelQ\_approx}.
 
 Together $50+45+27$ gives all 122 \lean{theorem} declarations in
-\lean{CausalSet/Kernel.lean}, each named in this inventory and
+\lean{CausalSet/\allowbreak Kernel.\allowbreak lean}, each named in this inventory and
 verifiable by inspection and building (Appendix~\ref{app:repro}).
+
+\end{inventory}
 
 \section{Proofs of the main theorems (expanded)}
 \label{app:proofs}
@@ -1306,18 +1383,18 @@ acceptance ($\exp(\beta\Delta S)>0$). Mixing rates are not proved
 \emph{Tests and enumeration} (\lean{execAddableB\_iff},
 \lean{execCoverB\_iff}, \lean{execAddablePairs\_eq},
 \lean{execCoverPairs\_eq}, \lean{naExec\_eq}, \lean{coverExec\_eq}):
-the computable tests unfold to exactly \lean{Addable}/\lean{Cover} of the
+the computable tests unfold to exactly \lean{Addable}/\allowbreak\lean{Cover} of the
 abstracted relation, so filtered finsets and cardinalities coincide.
 \emph{Successors} (\lean{execRel\_insert}, \lean{execRel\_erase},
-\lean{execState\_ext\_of\_execRel\_eq}): \lean{insert}/\lean{erase}
-abstract pointwise to \lean{insertRel}/\lean{removeRel}, and abstraction
+\lean{execState\_ext\_of\_execRel\_eq}): \lean{insert}/\allowbreak\lean{erase}
+abstract pointwise to \lean{insertRel}/\allowbreak\lean{removeRel}, and abstraction
 is injective on executable states. \emph{Validity}
 (\lean{execValidB\_iff}, \lean{exec\_repr\_exists},
 \lean{execValidB\_insert\_of\_addable},
 \lean{execValidB\_erase\_of\_cover}): the decidable check is natural
 labelling plus irreflexivity/transitivity; representation uses the
 abstract related-pair finset; successor validity reuses
-\lean{insertRel\_nat}/\lean{removeRel\_nat}. \emph{Matrix equality}
+\lean{insertRel\_nat}/\allowbreak\lean{removeRel\_nat}. \emph{Matrix equality}
 (\lean{execAcceptedMassQ\_cast\_eq},
 \lean{execKernelQ\_cast\_eq\_kernelNatP},
 \lean{execKernelQ\_detailed\_balance}): coerce rational sums to
@@ -1330,9 +1407,9 @@ random inputs, extraction/compiler, and C correspondence are not proved
 
 \section{Reproducing the formalisation}
 \label{app:repro}
-The formalisation is in \lean{lean-kernel/} in the public repository
+The formalisation is in \lean{lean-kernel/\allowbreak} in the public repository
 \url{https://github.com/cgrjfk/causal-set-continuum}. Dependencies are locked
-by \lean{lake-manifest.json} in \lean{lean-kernel/} (Mathlib v4.15.0,
+by \lean{lake-manifest.json} in \lean{lean-kernel/\allowbreak} (Mathlib v4.15.0,
 revision \lean{9837ca9}), with \lean{lean-toolchain} pinning Lean~4.15.0.
 From the repository root:
 \begin{lstlisting}
@@ -1357,13 +1434,6 @@ records are in the same repository, withdrawn closure-add material marked
 withdrawn.
 
 \begin{thebibliography}{0}
-\bibitem{companion} G. Chen, ``Target-Blind Continuum Emergence in Causal Set
-Quantum Gravity: A Falsifiable Phase, Crossover, and Renormalization-Group
-Program,'' companion manuscript, under review at
-\emph{The European Physical Journal Plus}, manuscript EPJP-D-26-09505
-(2026). Companion manuscript;
-physics protocol, calibration, corrected-kernel scan, and Wang--Landau
-analysis condensed in Section~\ref{sec:illustration}.
 \bibitem{bombelli} L. Bombelli, J. Lee, D. Meyer and R. D. Sorkin,
 \emph{Phys. Rev. Lett.} \textbf{59} (1987) 521--524.
 \bibitem{surya} S. Surya, \emph{Living Rev. Relativ.} \textbf{22} (2019) 5,
@@ -1375,17 +1445,13 @@ arXiv:gr-qc/0309009.
 \emph{Phys. Rev. Lett.} \textbf{104} (2010) 181301, arXiv:1001.2725.
 \bibitem{glaser} F. Dowker and L. Glaser, \emph{Class. Quantum Grav.}
 \textbf{30} (2013) 195016, arXiv:1305.2588.
-\bibitem{glaseretal} L. Glaser, D. O'Connor and S. Surya,
-\emph{Class. Quantum Grav.} \textbf{35} (2018) 045006, arXiv:1706.06432.
-\bibitem{surya2d} S. Surya, \emph{Class. Quantum Grav.} \textbf{29} (2012)
-132001, arXiv:1110.6244.
-\bibitem{metropolis} N. Metropolis, A. W. Rosenbluth, M. N. Rosenbluth,
-A. H. Teller and E. Teller, \emph{J. Chem. Phys.} \textbf{21} (1953)
-1087--1092.
-\bibitem{hastings} W. K. Hastings, \emph{Biometrika} \textbf{57} (1970)
-97--109.
-\bibitem{wanglandau} F. Wang and D. P. Landau, \emph{Phys. Rev. Lett.}
-\textbf{86} (2001) 2050.
+\bibitem{companion} G. Chen, ``Target-Blind Continuum Emergence in Causal Set
+Quantum Gravity: A Falsifiable Phase, Crossover, and Renormalization-Group
+Program,'' companion manuscript, under review at
+\emph{The European Physical Journal Plus}, manuscript EPJP-D-26-09505
+(2026). Companion manuscript;
+physics protocol, calibration, corrected-kernel scan, and Wang--Landau
+analysis condensed in Section~\ref{sec:illustration}.
 \bibitem{lean4} L. de Moura and S. Ullrich, ``The Lean 4 Theorem Prover and
 Programming Language,'' in \emph{Automated Deduction -- CADE 28}, Lecture
 Notes in Computer Science \textbf{12699} (Springer, 2021), pp. 625--635.
@@ -1422,6 +1488,10 @@ Conditioning,'' \emph{Proc. ACM Program. Lang.} \textbf{7} (PLDI)
 \bibitem{bubleydyer1999} R. Bubley and M. Dyer, ``Faster Random
 Generation of Linear Extensions,'' \emph{Discrete Math.} \textbf{201}
 (1999) 81--88.
+\bibitem{surya2d} S. Surya, \emph{Class. Quantum Grav.} \textbf{29} (2012)
+132001, arXiv:1110.6244.
+\bibitem{glaseretal} L. Glaser, D. O'Connor and S. Surya,
+\emph{Class. Quantum Grav.} \textbf{35} (2018) 045006, arXiv:1706.06432.
 \bibitem{cunningham2020} W. J. Cunningham and S. Surya,
 ``Dimensionally Restricted Causal Set Quantum Gravity: Examples in Two
 and Three Dimensions,'' \emph{Class. Quantum Grav.} \textbf{37}
@@ -1429,6 +1499,13 @@ and Three Dimensions,'' \emph{Class. Quantum Grav.} \textbf{37}
 \bibitem{glaserreview2023} L. Glaser, ``Computer Simulations of Causal
 Sets,'' arXiv:2306.09904 (2023). Invited chapter for the Causal Sets
 section of the \emph{Handbook of Quantum Gravity} (Springer).
+\bibitem{metropolis} N. Metropolis, A. W. Rosenbluth, M. N. Rosenbluth,
+A. H. Teller and E. Teller, \emph{J. Chem. Phys.} \textbf{21} (1953)
+1087--1092.
+\bibitem{hastings} W. K. Hastings, \emph{Biometrika} \textbf{57} (1970)
+97--109.
+\bibitem{wanglandau} F. Wang and D. P. Landau, \emph{Phys. Rev. Lett.}
+\textbf{86} (2001) 2050.
 \bibitem{rideoutsorkin} D. P. Rideout and R. D. Sorkin, \emph{Phys. Rev. D}
 \textbf{61} (2000) 024002, arXiv:gr-qc/9904062.
 \bibitem{ferguson} S. Ferguson, A. Nasiri and P. Wallden, ``Dynamics of

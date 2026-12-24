@@ -7,11 +7,43 @@
 \usepackage{algpseudocode}
 \usepackage{microtype}
 \usepackage{hyperref}
-\setlength{\emergencystretch}{2.5em}
-\widowpenalty=300 \clubpenalty=300
+% --- Spacing consistency (2026-12-24) ---
+% Ragged bottom: uniform internal spacing instead of flush-bottom
+% stretching concentrated at headings/lists/floats.
+\raggedbottom
+\setlength{\emergencystretch}{2em}
+\widowpenalty=150 \clubpenalty=150 \displaywidowpenalty=150
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\textfraction}{0.1}
 \renewcommand{\floatpagefraction}{0.7}
+% Float and caption spacing (defaults: 20pt/12pt/10pt, loose and uneven)
+\setlength{\textfloatsep}{14pt plus 2pt minus 4pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{6pt}
+\setlength{\belowcaptionskip}{2pt}
+% Display-math spacing
+\setlength{\abovedisplayskip}{8pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{8pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{2pt plus 2pt}
+\setlength{\belowdisplayshortskip}{5pt plus 2pt minus 2pt}
+% Heading spacing: tighter and uniform (defaults stretch unevenly)
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-16pt plus -3pt minus -3pt}{8pt plus 2pt minus 2pt}{\normalfont\Large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-13pt plus -3pt minus -3pt}{6pt plus 2pt minus 2pt}{\normalfont\large\bfseries}}
+% List spacing (article defaults are much looser than body text)
+\renewcommand\@listI{\leftmargin\leftmargini
+  \topsep 5pt plus 2pt minus 2pt
+  \parsep 2.5pt plus 1pt minus 1pt
+  \itemsep \parsep}
+\renewcommand\@listii{\leftmargin\leftmarginii
+  \labelwidth\leftmarginii \advance\labelwidth-\labelsep
+  \topsep 4pt plus 1pt minus 1pt
+  \parsep 2pt plus 1pt minus 1pt
+  \itemsep \parsep}
+\makeatother
 
 \title{The Protocol as Code: Machine-Checked Target-Blind Inference\\
 for Causal Set Quantum Gravity\\[4pt]
@@ -50,10 +82,11 @@ undefined interval dimension forces rejection). The new formalizations
 reported here comprise 56 theorems (42 public, 14 private auxiliary;
 36 screener $+$ 20 protocol) in 1,298 lines of Lean core code with no
 \texttt{sorry}, verified by continuous integration from a clean checkout.
-Five concrete direct protocol violations---freezing a threshold from
+Six concrete direct protocol violations---freezing a threshold from
 held-out or discovery data, bypassing calibration with a bare panel,
-judging with an unfrozen panel, and reading held-out configurations out
-by projection for relabelling---were each compiled and each rejected by
+judging with an unfrozen panel, reading held-out configurations out
+by projection for relabelling, and extracting them through a named
+eliminator---were each compiled and each rejected by
 the type checker. An adversarial audit nevertheless found a residual
 extraction route: explicitly unfolding an alias with \texttt{delta} and
 then applying the \texttt{cases} tactic recovers the private fields and
@@ -129,7 +162,7 @@ a real definitional bug that testing had missed.
 Figure~\ref{fig:chain} summarizes the four links and the level of
 guarantee attached to each.
 
-\begin{figure}[htbp]
+\begin{figure}[tbp]
 \centering
 \includegraphics[width=\textwidth]{fig-chain.pdf}
 \caption{The four-link chain. Links~1 and~3 are formalized in this paper
@@ -165,7 +198,7 @@ make extraction impossible.
 \item \textbf{Trusted implementation boundary.} Lean's \texttt{private}
 is a module boundary. Code inside \texttt{Protocol.lean} can access the
 private implementation structures, and the initial labelling functions
-(\texttt{declareCalibration} and companions) must be trusted and audited:
+(\texttt{declare\allowbreak Calibration} and companions) must be trusted and audited:
 labelling held-out data as calibration data is not preventable by any type
 system. A researcher willing to edit the module itself can defeat the
 constraint---but then the edit is visible in version control, which is
@@ -214,7 +247,7 @@ a research protocol are formalized, (ii)~how the screener is formalized,
 documented case of formalization exposing a definitional error in the
 numerical implementation.
 
-\begin{table}[htbp]
+\begin{table}[tbp]
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llll@{}}
@@ -278,35 +311,41 @@ the Lean definition, with the corresponding definition names.
 \begin{algorithm}[htbp]
 \caption{Manifoldlikeness panel verdict (\texttt{panelPass})}
 \label{alg:panel}
-\begin{algorithmic}[1]
-\Require naturally labelled causal set $c$; panel thresholds $p$
+\begin{algorithmic}
+\Require naturally labelled causal set $c$ ($N$ elements);
+  panel qualification thresholds $p$
 \Ensure \textbf{accept} or \textbf{reject}
-\State Count qualifying big intervals and form $f_{\rm int}=
-  \texttt{fIntNum}/\texttt{fIntDen}$ \hfill \texttt{bigIntervals, fIntNum, fIntDen}
-\If{fewer than 5 qualifying intervals, or $\texttt{fIntDen}=0$, or
-  $\texttt{fIntNum}=0$}
-  \State \Return \textbf{reject} \Comment{undefined $d_{\rm int}$;
-    \texttt{dIntDefined}}
+\Statex \textbf{Stage A: finite $d_{\rm int}$ (mandatory)}
+\State $n_{\rm big}\gets$ number of intervals with interior
+  $\ge\max(4,N/16)$ \quad(\texttt{bigIntervals})
+\State $f_{\rm int}=a/b$ in exact integer counts
+  \quad($a$=\texttt{fIntNum}, $b$=\texttt{fIntDen})
+\If{$n_{\rm big}<5$, or $b=0$, or $a=0$}
+  \State \Return \textbf{reject}
+    \quad($d_{\rm int}$ undefined; \texttt{dIntDefined} fails)
 \EndIf
-\State Compute height $h$ by longest-chain rank DP
-  \hfill \texttt{heightDP = height}
+\Statex \textbf{Stage B: height window}
+\State $h\gets\texttt{height}\ c$
+  \quad(DP form \texttt{heightDP}, proved equal)
 \If{$h<\texttt{p.hLo}$ or $h>\texttt{p.hHi}$}
-  \State \Return \textbf{reject} \Comment{height window}
+  \State \Return \textbf{reject} \quad(height outside window)
 \EndIf
-\State Count relations $r$ and cover links $\ell$
-  \hfill \texttt{relCount, linkCount}
+\Statex \textbf{Stage C: link-fraction window (exact arithmetic)}
+\State $r\gets$ number of relations; $\ell\gets$ number of cover links
+  \quad(\texttt{relCount}, \texttt{linkCount})
 \If{$r=0$, or $\texttt{p.lfLoNum}\cdot r>\ell\cdot\texttt{p.lfLoDen}$,
   or $\ell\cdot\texttt{p.lfHiDen}>\texttt{p.lfHiNum}\cdot r$}
   \State \Return \textbf{reject}
-    \Comment{link-fraction window; \texttt{linkFracGe, linkFracLe}}
+    \quad(link fraction outside window;
+    \texttt{linkFracGe}, \texttt{linkFracLe})
 \EndIf
 \State \Return \textbf{accept}
-  \Comment{\texttt{panelPass}; DP form \texttt{panelPassDP}}
+  \quad(\texttt{panelPass}; DP form \texttt{panelPassDP})
 \end{algorithmic}
 \end{algorithm}
 
-The full variant \texttt{panel\-Pass\-DInt} additionally imposes the inner
-rational $d_{\rm int}$ window \texttt{dInt\-Window\-Inner} discussed below;
+The full variant \texttt{panel\allowbreak Pass\allowbreak DInt} additionally imposes the inner
+rational $d_{\rm int}$ window \texttt{dInt\allowbreak Window\allowbreak Inner} discussed below;
 mandatory finiteness above is part of the base panel itself.
 
 The one genuinely analytic ingredient, the Myrheim--Meyer inversion
@@ -317,14 +356,14 @@ $3.1\le d_{\rm int}\le4.9$ is handled by bracketing. Since
 $mm_f(d)=\Gamma(d+1)\Gamma(d/2)/(2\Gamma(3d/2))$ is strictly decreasing, the
 window is equivalent to $mm_f(4.9)\le f_{\rm int}\le mm_f(3.1)$; the
 abstract monotone equivalence is proved in Lean for any strictly antitone
-function on any ordered type (\texttt{window\_iff\_of\_strict\_antitone}, no
+function on any ordered type (\texttt{window\_\allowbreak iff\_\allowbreak of\_\allowbreak strict\_\allowbreak antitone}, no
 axioms beyond the standard ones). The threshold values
 $mm_f(4.9)=0.0464592963\ldots$ and $mm_f(3.1)=0.2107658457\ldots$ are
 external numerical certificates (mpmath at 80-digit working precision, cross-checked at 50 digits; the
 computation script and its JSON output are included with the code),
 bracketed by rationals with denominator $10^9$. The computable inner test
 (sufficient) and outer test (necessary) can disagree only when
-$f_{\rm int}$ lies within $<10^{-9}$ of a threshold; the direction and
+$f_{\rm int}$ lies within a distance $\le10^{-9}$ of a threshold; the direction and
 width of the uncertainty are stated in the definitions themselves. We do
 not claim exact equivalence with the floating-point computation, and Lean
 proves nothing about the external numbers themselves: it proves the
@@ -338,16 +377,16 @@ checked by the certificate script, not theorems.
 
 \texttt{Screener.lean} contains 36 theorems (29 public, 7 private
 auxiliary), no \texttt{sorry}. The load-bearing ones are:
-\texttt{panelPass\_false\_of\_dInt\_undefined} (undefined $d_{\rm int}$
+\texttt{panelPass\_\allowbreak false\_\allowbreak of\_\allowbreak dInt\_\allowbreak undefined} (undefined $d_{\rm int}$
 implies rejection---the mandatory-finiteness rule, in the definition, not
 skippable); its contrapositive companions (passing implies defined
 $d_{\rm int}$, height in window, at least one relation);
-\texttt{panelPass\_total} (the verdict is a total decidable function);
+\texttt{panelPass\_\allowbreak total} (the verdict is a total decidable function);
 dynamic-programming equivalence
-(\texttt{rankDP\_eq\_rank}, \texttt{heightDP\_eq\_height},
-\texttt{panelPassDP\_eq\_panelPass}), so the scalable computation is the
+(\texttt{rankDP\_\allowbreak eq\_\allowbreak rank}, \texttt{heightDP\_\allowbreak eq\_\allowbreak height},
+\texttt{panelPassDP\_\allowbreak eq\_\allowbreak panelPass}), so the scalable computation is the
 proved definition, not a reimplementation of it; the exact characterization
-\texttt{dIntDefined\_iff} of the three undefinedness conditions; inner/outer
+\texttt{dIntDefined\_\allowbreak iff} of the three undefinedness conditions; inner/outer
 window characterizations with \texttt{inner} $\Rightarrow$ \texttt{outer};
 and elementary bounds (rank, height, link count). Key theorems depend only
 on the standard axioms (\texttt{propext}, \texttt{Quot.sound}).
@@ -404,7 +443,7 @@ on every one: height, relation count, link count, $d_{\rm int}$-definedness,
 $f_{\rm int}$ numerator and denominator, and panel verdict. The Lean side
 was evaluated in batch via the dynamic-programming definitions, which are
 proved pointwise equal to the naive definitions
-(\texttt{heightDP\_eq\_height}, \texttt{panelPassDP\_eq\_panelPass}), so the
+(\texttt{heightDP\_\allowbreak eq\_\allowbreak height}, \texttt{panelPassDP\_\allowbreak eq\_\allowbreak panelPass}), so the
 batch computation evaluates the proved definitions, not a third
 implementation. All seven compared fields agree on all 101,659 configurations
 (0 mismatches; total runtime $\approx$49\,s), and the naive and
@@ -419,7 +458,7 @@ definedness mechanism, while the $d_{\rm int}$ window numerics rest on
 the certificate check of Section~\ref{sec:certificates} and the
 78-configuration suite at $N=32,64$. The enumeration and comparison are performed
 by a single reproducible script included with the code
-(\texttt{exhaustive\_check.py}), which is also run in continuous
+(\texttt{exhaustive\_\allowbreak check.py}), which is also run in continuous
 integration on every push, so the agreement claim is re-verified from a
 clean checkout rather than resting on a one-off local run. Exhaustive agreement at $N\le7$ does not prove (c)---the
 definitions could in principle diverge at larger $N$ in ways small cases
@@ -444,12 +483,12 @@ count. The module formalizes three things.
 (and \texttt{FrozenThreshold}) are public aliases, marked
 \texttt{irreducible}, for private implementation structures. This design
 replaced plain private structures after an adversarial audit showed that
-their generated eliminators (\texttt{HeldOutSet.casesOn} and companions)
+their generated eliminators (\texttt{HeldOutSet.\allowbreak casesOn} and companions)
 were public and could extract the held-out ensemble for relabelling.
 With private implementation types behind irreducible aliases, the
 eliminator names do not exist at the public interface. Raw
 data enter only through explicit labelling functions
-(\texttt{declareCalibration}, etc.)---the trusted boundary of layer~2,
+(\texttt{declare\allowbreak Calibration}, etc.)---the trusted boundary of layer~2,
 discussed in Section~\ref{sec:limits}. Outside the module the intended source of a \texttt{FrozenThreshold} is
 the smart constructor
 \[
@@ -471,16 +510,16 @@ data to calibration data, nor a direct constructor from a bare panel to
 a frozen threshold. Three semantic caveats belong here, not in a footnote.
 (i) Any panel can still be frozen through a trivial calibration (empty
 calibration set plus a constant procedure):
-\texttt{verdict\_freezeThreshold\_const} proves the resulting verdict is
+\texttt{verdict\_\allowbreak freeze\allowbreak Threshold\_\allowbreak const} proves the resulting verdict is
 exactly that panel's verdict, so threshold provenance and quality are not
-guaranteed. (ii) The screener's \texttt{Causet.panelPass} remains public,
+guaranteed. (ii) The screener's \texttt{Causet.\allowbreak panelPass} remains public,
 as it must for the screener's other uses; the bare-panel restriction
-applies to the \texttt{Protocol.verdict} entry point, not to judging
+applies to the \texttt{Protocol.\allowbreak verdict} entry point, not to judging
 outside the protocol interface. (iii) \texttt{evaluate}, \texttt{explore},
 and \texttt{verdict} are oracles: observing their outputs and then
 choosing a constant calibration procedure is a human information-flow
 channel that this type discipline does not close. A second theorem,
-\texttt{verdict\_false\_of\_dInt\_undefined}, ties the links together:
+\texttt{verdict\_\allowbreak false\_\allowbreak of\_\allowbreak dInt\_\allowbreak undefined}, ties the links together:
 the screener's mandatory finite-$d_{\rm int}$ rule survives freezing.
 
 
@@ -488,13 +527,16 @@ Figure~\ref{fig:dataflow} summarizes the typed data flow, the direct
 violations rejected at the public interface, and the residual extraction
 route disclosed below.
 
-\begin{figure}[htbp]
+\begin{figure}[tbp]
 \centering
 \includegraphics[width=\textwidth]{fig-dataflow.pdf}
 \caption{Typed data flow in \texttt{Protocol.lean}. Solid green arrows are
-the legal flow: only a \texttt{CalibrationSet} can be frozen into a
-\texttt{FrozenThreshold}; discovery data can only be explored and held-out
-data only evaluated under an already frozen threshold. Red dashed arrows
+the legal direct flow: only a \texttt{CalibrationSet} can be frozen
+directly into a \texttt{FrozenThreshold}; discovery data can only be
+explored directly and held-out data only evaluated directly under an
+already frozen threshold. Grey solid arrows are the trusted
+\texttt{declare*} labelling (left) and the frozen-threshold input to
+\texttt{explore}/\texttt{evaluate} (right). Red dashed arrows
 are direct violations rejected by the type checker. The amber dashed arrow
 is the residual audit finding: explicit \texttt{delta} unfolding followed
 by \texttt{cases} extracts private fields, so extraction is reviewable but
@@ -507,7 +549,7 @@ trusted boundary.}
 \label{sec:violations}
 
 The legal flow (declare calibration data, freeze, evaluate held-out data)
-is exhibited in the file and evaluates. Five violations were each written
+is exhibited in the file and evaluates. Six violations were each written
 in a separate file importing the module and each failed to compile:
 \begin{enumerate}
 \item freezing a threshold from held-out data: type mismatch,
@@ -520,7 +562,7 @@ in a separate file importing the module and each failed to compile:
 \item reading the configurations out of a held-out set for relabelling by
   projection: no public field exists;
 \item extracting them through a named eliminator
-  (\texttt{HeldOutSet.casesOn}, \texttt{.rec}, \texttt{.noConfusion}):
+  (\texttt{HeldOutSet.\allowbreak casesOn}, \texttt{.rec}, \texttt{.noConfusion}):
   those constants do not exist at the public interface. This sixth test
   is the regression test for the audit finding that forced the
   private-implementation-plus-irreducible-alias design.
@@ -529,7 +571,7 @@ Direct violations are thus rejected by the type checker. But the audit
 also found the residual route, and honesty requires stating it in the
 same section: downstream code that explicitly unfolds an alias
 (\texttt{delta HeldOutSet at h}, or transport along
-\texttt{HeldOutSet.eq\_def}) and then applies the \texttt{cases} tactic
+\texttt{HeldOutSet.\allowbreak eq\_\allowbreak def}) and then applies the \texttt{cases} tactic
 recovers the private ensemble, relabels it as calibration data, and
 freezes a threshold from it. We verified the full chain compiles,
 computes, and that the extraction function depends on no axioms; the same
@@ -553,7 +595,7 @@ profile; we report the boundary rather than claim it away.
 \subsection{\texorpdfstring{$f_{\rm cont}$}{f-cont} and the zero-event bound: theorem versus application}
 
 The surviving-ensemble fraction is formalized on finite weighted ensembles
-as $f_{\rm cont}=\texttt{passWeight}/\texttt{totalWeight}$ with natural-number
+as $f_{\rm cont}=$ \texttt{pass\allowbreak Weight}/\allowbreak\texttt{total\allowbreak Weight} with natural-number
 weights (counts, or integerized Monte Carlo weights), with theorems
 $0\le f_{\rm cont}\le1$, numerator zero when no configuration passes, and
 numerator equal to denominator when all pass; a worked example ($7/10$) is
@@ -567,7 +609,7 @@ theorem and an unformalized application, and the two must not be merged.
 
 \emph{The theorem.} If $B$ independent Bernoulli trials with success
 probability $p$ all fail with probability at least $1/20$, i.e.\
-$(1-p)^B\ge1/20$, then $p\le3/B$ (\texttt{zero\_event\_bound}, with
+$(1-p)^B\ge1/20$, then $p\le3/B$ (\texttt{zero\_\allowbreak event\_\allowbreak bound}, with
 contrapositive and rational forms). Independence enters as the hypothesis
 $(1-p)^B$ itself: the theorem is a statement about that inequality, and
 Lean proves nothing about whether any real data stream satisfies it. The
@@ -594,13 +636,13 @@ experimenter's burden, exactly as it was before formalization.
 
 The three formalizations share one toolchain (Lean 4.15.0) and one public
 repository. The sampler proof (122 theorems, 2,496 lines, with Mathlib;
-companion paper~2) lives in \texttt{lean-kernel/}; the screener and
+companion paper~2) lives in \texttt{lean-\allowbreak kernel/}; the screener and
 protocol (56 theorems, 1,298 lines, Lean core only; this paper) in
-\texttt{lean-protocol/}. Continuous integration builds both from a clean
+\texttt{lean-\allowbreak protocol/}. Continuous integration builds both from a clean
 checkout, greps for \texttt{sorry}/\texttt{admit}/custom axioms, checks
 axiom dependencies of the sampler's main theorems, and runs the exhaustive
 $N\le7$ Lean/Python agreement check; the run adding
-\texttt{lean-protocol/} completed both jobs successfully (sampler build
+\texttt{lean-\allowbreak protocol/} completed both jobs successfully (sampler build
 $\approx$63\,s, protocol build $\approx$18\,s). The 78-configuration
 agreement suite, the exhaustive small-$N$ check, and the threshold
 certificate script are included with the code and are deterministic
@@ -635,8 +677,8 @@ abstract strictly antitone function, not for $mm_f$ itself.
 (ii)~\emph{Threshold values} $mm_f(3.1)$ and $mm_f(4.9)$ are computed by
 mpmath at 80-digit working precision, cross-checked at 50 digits, and the rational brackets with denominator
 $10^9$ used in \texttt{Screener.lean} are checked against those values by
-the included certificate script (\texttt{certificates.py}, output
-\texttt{certificates.json}): the brackets in the code do contain the
+the included certificate script (\texttt{certificates.\allowbreak py}, output
+\texttt{certificates.\allowbreak json}): the brackets in the code do contain the
 80-digit values, with margins $3.1$--$6.9\times10^{-10}$ on the four
 sides, and the analytic logarithmic derivative of $mm_f$ is negative on
 the whole grid checked ($d\in[1,12]$, step $0.01$; maximum $-0.61$)---numerical
@@ -747,7 +789,7 @@ proved sampler to make the chain machine-checked at every interface except
 the physics, the honesty of the initial labelling, and the soundness of
 the calibration judgement. Formalization caught a bug that testing
 missed, agreement with the reference implementation is exhaustive at
-$N\le7$ and sampled at production sizes, and five canonical direct violations
+$N\le7$ and sampled at production sizes, and six canonical direct violations
 fail to compile, while a residual explicit-unfolding extraction route
 was found by adversarial audit and is disclosed rather than claimed away. The protocol's data-flow discipline is code; the code is
 public; the checks are green. The rest remains, as it should, the
@@ -773,8 +815,8 @@ reports only the formalization of the protocol rules and the screener and
 their integration; no text, figures, or results are duplicated.
 
 \textbf{Data and code availability.} All Lean code is public in the
-repository \texttt{cgrjfk/\allowbreak causal-set-continuum} (\texttt{lean-kernel/} and
-\texttt{lean-protocol/}), with continuous integration verifying compilation,
+repository \texttt{cgrjfk/\allowbreak causal-set-\allowbreak continuum} (\texttt{lean-\allowbreak kernel/} and
+\texttt{lean-\allowbreak protocol/}), with continuous integration verifying compilation,
 absence of \texttt{sorry}, axiom dependencies, and the exhaustive
 $N\le7$ agreement check from a clean checkout.
 The 78-configuration agreement suite, the exhaustive $N\le7$ check, and the
@@ -789,6 +831,7 @@ and is fully responsible for the content. The AI is not an author.
 ORCID: 0009-0009-8221-1963. Corresponding email: hjk256379@gmail.com.
 
 \begin{thebibliography}{9}
+\raggedright
 \bibitem{sorkin2005} R.~D. Sorkin, Causal sets: discrete gravity, in
 \emph{Lectures on Quantum Gravity}, Springer, 2005, pp.~305--327.
 arXiv:gr-qc/0309009.
