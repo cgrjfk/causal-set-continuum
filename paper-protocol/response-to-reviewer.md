@@ -16,7 +16,7 @@ and are reported with their limitations.
   the broader one (type system cannot verify honest labelling, calibration
   soundness, or physical conclusions).
 - Introduction §1.1 "What exactly is guaranteed" added; conclusion and
-  discussion rewritten to the same口径. Every occurrence of "enforced"
+  discussion rewritten to the same convention. Every occurrence of "enforced"
   now refers to layer 1 (public interface) only, and the text says so.
 - §3.1 now states plainly that a constant calibration procedure
   typechecks: the guarantee is that the procedure was applied to
@@ -56,7 +56,7 @@ bound; Lean neither detects nor corrects that).
 - The §4 sentence the reviewer flagged ("worth (N) one paragraph") was a
   rendering artifact of "is worth one paragraph here" in the source; the
   sentence has been rewritten regardless, and the full text re-checked.
-- Theorem-count口径 made explicit everywhere: 55 new theorems
+- Theorem-count wording made explicit everywhere: 55 new theorems
   (41 public + 14 private; 36 screener + 19 protocol) in this paper;
   sampler's 122 belong to companion paper 2 and are not counted here
   (abstract, §3 preamble, Table 1 caption, §4).
@@ -157,3 +157,38 @@ closing items, all done:
    36 theorems (29+7), Protocol 596 lines 19 (12+7), total 55 /
    1,216 lines, sorry 0; 78/78 sample agreement; 101,659 exhaustive;
    unlabelled figures 853 / ~21 / log(128!) = 496.4.
+
+## Round 3 (final verification before submission packaging)
+
+1. **Draft marking removed.** "Draft --- not for citation" and the
+   title-candidate header comments removed; Table 1 status updated.
+2. **External numerical certificates.** Re-ran certificates.py: output
+   JSON byte-identical to the archived one; rational brackets parsed
+   from Screener.lean match the JSON item by item; sandwich containment
+   holds; four margins 3.07--6.93e-10. Bandwidth wording corrected from
+   <1e-9 to <=1e-9 (the inner--outer gap is exactly 1e-9).
+3. **Innovation positioning.** Abstract and Discussion now state
+   explicitly: application of established formal-methods ideas to a
+   concrete protocol, not a new type system or information-flow theory.
+4. **Number consistency.** All locally checkable numbers re-verified
+   against code/data (36/19/55 theorems, 620/596/1,216 lines, 78/78,
+   101,659, 853/496, axiom dependencies); companion/CI-sourced numbers
+   remain attributed as such.
+5. **Submission package.** sn-jnl version prepared (15 pages; article
+   version 13 pages; abstract 232 words by whitespace tokenisation of
+   the rendered text, standalone symbols not counted), cover letter
+   with three-companion overlap disclosure, zip independently
+   compile-verified. Not submitted.
+
+## Round 4 (audit fixes, 2026-12-24)
+
+Violation count unified to six everywhere (Section 3.2 lists six;
+abstracts, conclusions, cover letter, and the Chinese outline now say
+six). Figure 2: red crosses placed on their own red dashed arrows,
+grey arrows explained in the legend and caption, and direct-routing
+qualifiers added in the figure and caption. Inner--outer gap wording
+unified to <=1e-9; Algorithm 1 now states the qualifying-interval
+threshold (interior >= max(4,N/16)) and aligns height/heightDP wording.
+Clean three-pass builds: article 13 pages, submission 15 pages,
+0 overfull, 0 undefined. Scientific claims unchanged; the residual
+delta+cases extraction disclosure stands.
