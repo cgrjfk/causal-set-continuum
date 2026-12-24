@@ -125,3 +125,35 @@ brackets; it proves nothing about the external numbers.
   approval for the workflow change).
 - mm_f antitonicity/brackets inside Lean (Mathlib) remains future work,
   as stated in the paper.
+
+---
+
+# Round 2 response (2026-12-24 evening)
+
+Reviewer judgement: Major Revision -> close to Minor Revision. Five
+closing items, all done:
+
+1. **Exhaustive count.** 101,659 was correct but the listing omitted
+   N=1. Section 2.4 now lists N=1,...,7: 1, 2, 7, 40, 357, 4,824,
+   96,428 = 101,659. Abstract already said N<=7; consistent.
+2. **Entropy-gap formula.** Source was 0.105*binom(N,2) ~ 853, correct
+   but easy to misread in rendering. Now written explicitly as
+   0.105*N(N-1)/2 (~853 at N=128; 0.105*128*127/2 = 853.44).
+3. **Typesetting residue.** Full PDF re-rendered and checked page by
+   page (pdftotext + page images); the Section 4 sentence renders
+   cleanly, no stray characters; sub/superscripts, fractions checked.
+   Clean rebuild (aux deleted, three pdflatex passes), 11 pages,
+   0 undefined references; logs saved (compile-pass*.log).
+4. **Exhaustive check in CI.** Script made self-contained for a clean
+   checkout: reference observables vendored verbatim into
+   reference_observables.py (identity-checked against the pilot
+   implementation on 300 random transitive configurations, 0
+   differences), Lean binary located via PATH/elan fallback, exit code
+   nonzero on any mismatch. Simulated clean-environment run (only
+   lean-protocol files copied): 101,659 configurations, 0 mismatches,
+   51.8 s wall, exit 0 (exhaustive_ci_sim.log). Workflow step to be
+   added by the author; paper text updated to state CI runs it.
+5. **Number consistency re-verified against code.** Screener 620 lines
+   36 theorems (29+7), Protocol 596 lines 19 (12+7), total 55 /
+   1,216 lines, sorry 0; 78/78 sample agreement; 101,659 exhaustive;
+   unlabelled figures 853 / ~21 / log(128!) = 496.4.

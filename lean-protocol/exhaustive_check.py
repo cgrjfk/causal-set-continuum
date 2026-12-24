@@ -55,8 +55,18 @@ import time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.expanduser("~/workspace/screening-data-repo/scripts"))
-from estimators import observables  # noqa: E402
+sys.path.insert(0, HERE)
+# Self-contained in a clean checkout: reference_observables.py is vendored
+# verbatim from the screening pilot (see its header).  SCREENING_SCRIPTS_DIR
+# can point at a live screening-data-repo scripts/ directory instead, in
+# which case estimators.observables (re-exporting pilot.observables) is
+# used; the two must agree, and CI uses the vendored copy.
+_ext = os.environ.get("SCREENING_SCRIPTS_DIR")
+if _ext:
+    sys.path.insert(0, _ext)
+    from estimators import observables  # noqa: E402
+else:
+    from reference_observables import observables  # noqa: E402
 
 EXPECTED = {1: 1, 2: 2, 3: 7, 4: 40, 5: 357, 6: 4824, 7: 96428}
 NS = list(range(1, 8))
@@ -151,10 +161,17 @@ def main : IO Unit := do
 
 def run_lean():
     """Compile Screener.lean + enumeration main natively; return rows+times."""
-    lean_dir = os.environ.get(
-        "LEAN_BIN_DIR", os.path.expanduser("~/.elan/bin"))
-    lean = os.path.join(lean_dir, "lean")
-    leanc = os.path.join(lean_dir, "leanc")
+    import shutil
+    lean_dir = os.environ.get("LEAN_BIN_DIR")
+    if lean_dir:
+        lean = os.path.join(lean_dir, "lean")
+        leanc = os.path.join(lean_dir, "leanc")
+    elif shutil.which("lean") and shutil.which("leanc"):
+        lean, leanc = shutil.which("lean"), shutil.which("leanc")
+    else:  # elan default install location (CI installs elan the same way)
+        lean_dir = os.path.expanduser("~/.elan/bin")
+        lean = os.path.join(lean_dir, "lean")
+        leanc = os.path.join(lean_dir, "leanc")
     src = open(os.path.join(HERE, "Screener.lean")).read() + LEAN_MAIN
     with tempfile.TemporaryDirectory(prefix="lean-exhaustive-") as td:
         lean_file = os.path.join(td, "Exhaustive.lean")

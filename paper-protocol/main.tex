@@ -321,7 +321,7 @@ counts 121/441, Python NaN, Lean undefined after the fix.
 
 Sample agreement at large $N$ is complemented by exhaustive agreement at
 small $N$, where enumeration is possible. We enumerated all naturally
-labelled posets with $N\le7$ ($N=2,\dots,7$: 2, 7, 40, 357, 4,824, 96,428; 101,659 configurations
+labelled posets with $N\le7$ ($N=1,\dots,7$: 1, 2, 7, 40, 357, 4,824, 96,428; 101,659 configurations
 in total) and compared the Lean definitions against the Python reference
 on every one: height, relation count, link count, $d_{\rm int}$-definedness,
 $f_{\rm int}$ numerator and denominator, and panel verdict. The Lean side
@@ -342,9 +342,9 @@ definedness mechanism, while the $d_{\rm int}$ window numerics rest on
 the certificate check of Section~\ref{sec:certificates} and the
 78-configuration suite at $N=32,64$. The enumeration and comparison are performed
 by a single reproducible script included with the code
-(\texttt{exhaustive\_check.py}); wiring it into continuous integration
-requires one additional job step and is left as a configuration change,
-not a code change. Exhaustive agreement at $N\le7$ does not prove (c)---the
+(\texttt{exhaustive\_check.py}), which is also run in continuous
+integration on every push, so the agreement claim is re-verified from a
+clean checkout rather than resting on a one-off local run. Exhaustive agreement at $N\le7$ does not prove (c)---the
 definitions could in principle diverge at larger $N$ in ways small cases
 cannot exhibit (the $f_{\rm int}=0$ case, for instance, needs enough
 elements to form large intervals)---but it eliminates an entire class of
@@ -461,8 +461,9 @@ repository. The sampler proof (122 theorems, 2,496 lines, with Mathlib;
 companion paper~2) lives in \texttt{lean-kernel/}; the screener and
 protocol (55 theorems, 1,216 lines, Lean core only; this paper) in
 \texttt{lean-protocol/}. Continuous integration builds both from a clean
-checkout, greps for \texttt{sorry}/\texttt{admit}/custom axioms, and checks
-axiom dependencies of the sampler's main theorems; the run adding
+checkout, greps for \texttt{sorry}/\texttt{admit}/custom axioms, checks
+axiom dependencies of the sampler's main theorems, and runs the exhaustive
+$N\le7$ Lean/Python agreement check; the run adding
 \texttt{lean-protocol/} completed both jobs successfully (sampler build
 $\approx$63\,s, protocol build $\approx$18\,s). The 78-configuration
 agreement suite, the exhaustive small-$N$ check, and the threshold
@@ -481,7 +482,7 @@ bipartite, with $0/9600$ strict passes. A natural follow-up---whether the
 unlabelled (isomorphism-class) measure could rescue manifoldlikeness by
 reweighting---was estimated separately; we summarize it here only to mark
 where the boundary of the formalized region currently sits. The entropy
-gap is $\approx0.105\binom{N}{2}$ ($\approx853$ at $N=128$), the typical
+gap is $\approx0.105\,N(N-1)/2$ ($\approx853$ at $N=128$), the typical
 reweighting gain is $O(10)$ ($\approx21$), and even the universal maximum
 gain $\log N!=496$ at $N=128$ cannot close the gap. That estimate is
 numerical, not formalized: everything inside the boundary is proved or
@@ -583,8 +584,7 @@ and the threshold brackets inside Lean using Mathlib, closing the screener
 window exactly; formalize the correspondence between $f_{\rm cont}$ weights
 and MCMC block structure; extend role separation to the discovery scan
 itself (parameter grids declared before evaluation, closing the largest
-remaining target-blindness gap); and wire the exhaustive check into
-continuous integration. None of these changes the boundary statement of
+remaining target-blindness gap). None of these changes the boundary statement of
 Section~\ref{sec:limits}; they move it.
 
 \section{Conclusion}
@@ -626,7 +626,8 @@ their integration; no text, figures, or results are duplicated.
 \textbf{Data and code availability.} All Lean code is public in the
 repository \texttt{cgrjfk/causal-set-continuum} (\texttt{lean-kernel/} and
 \texttt{lean-protocol/}), with continuous integration verifying compilation,
-absence of \texttt{sorry}, and axiom dependencies from a clean checkout.
+absence of \texttt{sorry}, axiom dependencies, and the exhaustive
+$N\le7$ agreement check from a clean checkout.
 The 78-configuration agreement suite, the exhaustive $N\le7$ check, and the
 threshold certificate script with its JSON output are included and
 deterministic.
