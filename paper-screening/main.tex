@@ -43,8 +43,9 @@ configurations do not even form a metastable branch. (3) In the conditional
 ensemble with $f$ pinned to the 4D sprinkling value $\approx0.09$, the typical
 configuration is still a height-$\approx2$ bipartite KR structure (at
 $N=128$: link fraction $1.000$ vs.\ calibration $0.651$, interval dimension
-undefined, strict pass $0/9600$ snapshots; effective sample size analysis gives a
-conservative 95\% upper bound $P_{\rm pass}\lesssim8\times10^{-4}$),
+undefined, strict pass $0/9600$ snapshots; a block-count analysis gives a
+conservative 95\% upper bound $P_{\rm pass}\lesssim6\times10^{-3}$, with an
+observable-ESS approximation of $\approx8\times10^{-4}$),
 drifting away from four-dimensionality between $N=64$ and $128$; even
 sprinkling initializations collapse back to KR within $\sim$60--140 sweeps.
 Fixing the four-dimensional ordering fraction does not imply
@@ -372,7 +373,11 @@ initializations does not by itself prove global equilibrium --- an
 undiscovered basin separated by a large barrier would be invisible to all
 three --- so we quantify what the stored chains do show. Each hard-window
 run used 4 replicas (identical target, swaps permute slots; we follow
-walker labels), 1000 discarded burn-in sweeps, then 5000 sweeps recorded
+walker labels). Because all four replicas share the same target distribution,
+the swaps are not parallel tempering in the usual sense and provide no
+thermodynamic sampling benefit --- they merely permute walker identities, so
+the four labels are effectively four parallel chains; all diagnostics below
+are label-following and claim no tempering gain, 1000 discarded burn-in sweeps, then 5000 sweeps recorded
 every 10 sweeps, snapshots every 25 sweeps (800 snapshots per run;
 $12$ runs $=9{,}600$). Integrated autocorrelation times (Geyer initial
 positive sequence, label-following series) for height and link fraction are
@@ -410,11 +415,59 @@ is weaker than (C).
 \paragraph{Statistical meaning of $0/9{,}600$.} Snapshots are correlated, so
 the naive bound $3/9600\approx3.1\times10^{-4}$ overstates the evidence.
 Scaling each run's minimum-observable ESS by the snapshot/record ratio
-($800/2000$) gives a conservative total ESS $\approx3{,}700$ across the 12
-runs, hence a 95\% one-sided upper bound
-$P_{\rm pass}\lesssim3/3700\approx8\times10^{-4}$ for claim (A)/(B) above.
-The within-basin ESS is large because mixing inside the KR basin is fast;
-it does not measure basin-hopping, which is exactly the unobserved process.
+($800/2000$) gives a total observable ESS $\approx3{,}700$ across the 12
+runs and a nominal bound $3/3700\approx8\times10^{-4}$. That number must be
+read as a conservative approximation based on continuous-observable ESS, not
+as a strict confidence bound: the ESS of height/link fraction/$f$ need not
+equal the ESS of the rare-event pass/fail indicator, which is identically
+zero here and whose autocorrelation therefore cannot be estimated from these
+chains. As a check that does not equate the two, we (i) block-bootstrap the
+continuous observables: implied total ESS is stable across block lengths
+$100$--$1000$ sweeps ($N=64$: $\approx4{,}800$--$7{,}100$; $N=128$:
+$\approx1{,}800$--$2{,}800$ on the recorded series, within a factor
+$\lesssim1.4$ of the Geyer values), and (ii) apply a block-count zero-event
+bound to the indicator itself: splitting each label chain's 5000-sweep
+production into blocks of length $L$ and assuming blocks are approximately
+independent ($L\gg\tau$) with pass events counted at block level, zero
+passing blocks out of $B$ bounds $P_{\rm pass}\le3/B$ at 95\% one-sided
+confidence under that assumption. This gives $3.1\times10^{-3}$ at
+$L=250$ sweeps ($B=960$), $6.3\times10^{-3}$ at $L=500$ ($B=480$;
+$L/\tau\approx7$--$13$ at $N=128$), and $1.3\times10^{-2}$ at $L=1000$
+($B=240$), pooling sizes and windows under a common-$P_{\rm pass}$
+assumption ($1.3\times10^{-2}$ per size at $L=500$). We therefore quote
+$P_{\rm pass}\lesssim6\times10^{-3}$ as the defensible bound for claims
+(A)/(B) above and $\approx8\times10^{-4}$ only as the observable-ESS
+approximation. The within-basin ESS is large because mixing inside the KR
+basin is fast; neither bound measures basin-hopping, which is exactly the
+unobserved process.
+
+\paragraph{Ergodicity of the hard-window sampler.} Detailed balance for the
+window-uniform target does not by itself imply the constrained state graph
+is connected, so we checked connectivity exactly at small $N$. Enumerating
+all naturally labelled posets ($N=5$: 357; $N=6$: 4{,}824; $N=7$: 96{,}428)
+and building the graph whose edges are addable-addition/cover-removal moves
+that stay inside a relation-count window $[k_{\rm lo},k_{\rm hi}]$, every
+window of width $\ge1$ relation that we tested --- centred near
+$k\approx0.09\binom{N}{2}$ and near the KR-typical $f\approx0.25$, widths
+$1$--$4$ relations --- is a single connected component (largest-component
+fraction $1.0$; e.g.\ $N=7$, $k\in[2,3]$: 980 states, one component;
+$k\in[5,6]$: 14{,}389 states, one component), as is the full unconstrained
+space. A single-$k$ window is trivially disconnected (every move changes
+$k$ by one), which is why window width matters: the production windows are
+wide in relation count ($f\in[0.08,0.10]$ spans 162 relations at $N=128$
+and 40 at $N=64$; the micro-window spans 40 and 10), whereas at $N\le7$
+the same $f$-width is below one relation, so no exact small-$N$ analogue of
+the production window exists and the tests above use the narrowest
+non-trivial widths instead. At production sizes we cannot enumerate, but
+no boundary freezing is seen: recorded $f$ concentrates near the upper
+window edge (as expected, since state counts grow with $k$) while height
+and link fraction continue to fluctuate with the autocorrelation times
+above, and sprinkling/random-DAG initializations traverse from
+manifoldlike/layered structure into the KR region inside the window. This
+is evidence against window-induced disconnection, not a proof of ergodicity
+at $N=64$--$128$: a component separated by a dynamical barrier (rather than
+by the window constraint itself) remains possible, as stated in claim (C)
+above.
 
 The obstruction is therefore not that the dynamics was chosen badly, but that
 natural-label counting itself does not favour the manifold: at fixed $f$,
@@ -542,7 +595,7 @@ $N=128$ primary (spectral calibration to $512$); calibration/test halves of
 24 samples put the lower confidence bound on AUC $=1.0$ around $0.9$; even
 with adversarial controls, unknown fake types may exist.
 
-\section{BDG phase diagram}
+\section{BDG metastable-branch atlas}
 \label{sec:phasediagram}
 
 We map the unrestricted ensemble along the BDG2 $(-2,4,-2,0)$ and BDG4
@@ -566,7 +619,7 @@ collapses past a spinodal-like point toward a near-total order
 ($f\to0.97$--$0.99$, height $\sim N/2$, $d_{\rm int}\approx1.04$) where it
 freezes (acceptance $\approx0$). \emph{Within the two sampled branches and their reachable region, no
 manifoldlike phase appears at any $\beta$, $N$, or initialization} (strict
-panel pass rate zero throughout). This is not a measurement of the full
+panel pass rate zero throughout). This atlas of metastable branches is not a measurement of the full
 equilibrium phase diagram: with dual initialization agreeing at only
 $1/90$ points, the equilibrium branch assignment is mostly undetermined
 (Sec.~\ref{sec:deltaf}), and a further basin entered by neither
@@ -686,7 +739,7 @@ crossing) as load-bearing checks.
 \paragraph{What is excluded} (naturally labelled measure, Euclideanized
 ensemble, $N\le128$): stable manifold phases in the all-negative family at
 constant $c$ and $c\propto1/N$; along BDG2 ($\beta\in[0.01,0.60]$ in round 3,
-extended to $1.5$ in the phase diagram) and BDG4 ($\beta\in[0.003,0.20]$,
+extended to $1.5$ in the metastable-branch atlas) and BDG4 ($\beta\in[0.003,0.20]$,
 extended to $1.5$); in $\pm30\%$ sign-preserving BDG perturbation
 neighbourhoods; in the alternating geometric family ($r\in[1,4]$); along
 LP-designed moment-cancelling directions ($\beta\in[0.01,0.15]$) and
@@ -760,8 +813,8 @@ four-dimensional manifold structure}, because configuration counting under
 the naturally labelled measure is against the manifold. The estimator
 benchmark shows which observables can certify manifoldlikeness (interval
 dimension, height, link fraction; midpoint dimension held out) and which
-cannot (Myrheim--Meyer alone; naive spectral dimension). The BDG phase
-diagram is a two-branch first-order competition with spinodal collapse at
+cannot (Myrheim--Meyer alone; naive spectral dimension). The BDG metastable-branch
+atlas shows a two-branch first-order-like competition with spinodal collapse at
 $\beta_{\rm sp}\approx0.045$ (BDG4) and $\approx0.16$ (BDG2), no manifoldlike
 phase in either sampled branch, and an equilibrium $\beta_c$ we honestly
 report as unmeasured
@@ -772,15 +825,16 @@ ingredient beyond tuning interval-abundance coefficients.
 \paragraph{Data and code availability.} The manuscript source is in the
 public repository \texttt{github.com/cgrjfk/\allowbreak causal-set-continuum}
 (\texttt{paper-screening/}), alongside the companion protocol and Lean
-formalization. Analysis scripts for the ESS/autocorrelation and adversarial
-controls reported in this revision, with their result files, accompany the
-draft. The full run data ($\approx$375\,MB of snapshots, time series, and
-logs across the screening, benchmark, and phase-diagram runs) are retained
-by the author; \todo{decide public release format for the full data
-(repository release asset vs.\ archive DOI) and add the link before
-submission --- no commitment to release all raw data is made in this draft}.
-Sampler and analysis code sufficient to reproduce the headline numbers from
-the stored snapshots will be included in any public release.
+formalization. Sampler and analysis scripts, per-run summary tables
+(CSV/JSON), and the internal round reports underlying this manuscript
+(883 files) are collected in the dedicated repository
+\texttt{github.com/cgrjfk/\allowbreak causal-set-screening-data} (MIT
+licence), which is private during drafting and will be made public at
+submission. The raw configuration snapshots and logs ($\approx$375\,MB
+across the screening, benchmark, and atlas runs) are not stored in git
+history; they are regenerable from the released scripts with the recorded
+parameters and seeds, and the summary tables suffice to reproduce every
+headline number quoted here.
 
 \begin{thebibliography}{9}
 \bibitem{cunningham-surya}

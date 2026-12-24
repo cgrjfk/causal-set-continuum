@@ -117,3 +117,39 @@ Methods and reflected in the claim downgrades above.
 Equilibrium β_c unmeasured (μ-umbrella ΔF falsified, Sec. 6); strong-coupling
 dense branch sampling-inaccessible; N≤128; references marked TODO-verify
 to be completed from primary sources before submission.
+
+---
+
+# Response to second-round review (2026-12-24)
+
+## 1. ESS bound for the pass rate — fixed as requested
+Agreed: continuous-observable ESS need not equal rare-event indicator ESS,
+and the indicator is identically zero so its autocorrelation cannot be
+estimated. The draft now (i) relabels 8×10⁻⁴ as an observable-ESS
+approximation, not a strict confidence bound; (ii) block-bootstraps the
+continuous observables (implied ESS stable within a factor ≲1.4 across
+block lengths 100–1000 sweeps); and (iii) derives a block-count zero-event
+bound for the indicator itself under an explicit block-independence
+assumption: P_pass ≲ 6×10⁻³ at block length 500 sweeps (480 blocks;
+3.1×10⁻³ at 250, 1.3×10⁻² at 1000; 1.3×10⁻² per size at 500). The abstract
+now quotes the block bound. Also clarified: the four same-target replicas
+are effectively parallel chains — swaps permute labels and give no
+parallel-tempering benefit.
+
+## 2. Hard-window ergodicity — exact small-N check added
+Enumerated all naturally labelled posets at N=5/6/7 (357 / 4,824 / 96,428)
+and built the window-constrained move graph: every tested window of width
+≥1 relation (near f≈0.09 and f≈0.25, widths 1–4) is a single connected
+component, as is the full space. Noted the granularity caveat (production
+window width is 162 relations at N=128 but <1 relation at N≤7, so no exact
+small-N analogue), production-size boundary behaviour (no freezing), and
+that this is evidence against window-induced disconnection, not a proof of
+ergodicity at N=64–128; claim (C) remains not established.
+
+## 3. Data release — repository created
+Dedicated repository github.com/cgrjfk/causal-set-screening-data now holds
+scripts, summary tables, and round reports (883 files, MIT), private during
+drafting and to be made public at submission; raw ~375 MB snapshots are
+regenerable from scripts/parameters and not in git history. The availability
+paragraph is updated and its TODO removed (reference TODO-verify items
+remain). The BDG section is retitled "metastable-branch atlas" throughout.
