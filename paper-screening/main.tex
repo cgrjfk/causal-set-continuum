@@ -758,13 +758,52 @@ arguably borderline rather than pure fakes. The mandatory rule's
 true-positive cost at $N=128$ is zero on the held-out $d=4$ test half:
 $d_{\rm int}$ is finite on all $24$ test sprinklings ($46/48$ over the
 full $d=4$ ensemble, $22/24$ in the calibration half), so the rule
-rejects none of them and the minimal panel's TPR stays $1.00$. At
-$N=64$ the cost was not measured; it need not be small there, since
-$d_{\rm int}$ is finite on only $56\%$ of $N=64$ $d=4$ sprinklings, so
-the mandatory rule at small $N$ trades an unmeasured TPR loss against
-the FPR hole above; the full old panel
+rejects none of them and the minimal panel's TPR stays $1.00$ on that
+small held-out half. Because a reviewer could reasonably ask whether
+non-detection at $N=64$ reflects dynamics or screener blindness, we
+measured detection power directly on fresh $d=4$ sprinklings (fixed
+seed; enlarged calibration/test sets of $200$/$400$ per size, same
+90th-percentile threshold rule; table below). At $N=64$,
+$d_{\rm int}$ is finite on $251/400$ sprinklings ($0.63$, Wilson 95\%
+CI $[0.58,0.67]$; the $56\%$ quoted from the earlier $48$-sample
+ensemble was a small-sample estimate), and the mandatory rule reduces
+minimal-panel TPR from $0.89$ (bare) to $0.57$ $[0.52,0.62]$, a
+false-negative rate of $0.43$. At $N=128$ the corresponding figures are
+$0.97$ finite and TPR $0.86$ $[0.82,0.89]$ (the $1.00$ above is the
+$24$-sample held-out half). The screening rounds' strict-pass
+criterion itself passes $0.48$ $[0.43,0.53]$ of $N=64$ and $0.90$
+$[0.87,0.93]$ of $N=128$ true $d=4$ sprinklings. Detection at $N=64$
+is therefore genuinely weaker --- roughly a factor-of-two sensitivity
+loss --- but not blind: a phase whose typical configurations resembled
+$d=4$ sprinklings would be expected to show strict-pass fractions of
+order $0.5$ at $N=64$, against the $\le0.03$ observed across the
+round-1 scan, $\approx0.01$ in the near-4D region, and $0$ in the BDG
+scan. Screener blindness alone thus cannot explain the $N=64$
+non-detection; it does mean $N=64$ pass fractions understate
+sprinkling-like typicality by about a factor of two, and the
+quantitative weight of the negative result rests on $N=128$, where
+detection power is high. This bounds sensitivity to
+\emph{sprinkling-like} typicality only: a hypothetical manifold phase
+whose typical configurations differ systematically from sprinklings
+could evade the panel in ways this test does not measure. The full old panel
 $+\ d_s^{\rm peak}$ has FPR $0$ on all adversarial ensembles except
-latent-$d4$ clustered ($0.06$ at $N=128$, $0.23$ at $N=64$). Second, height
+latent-$d4$ clustered ($0.06$ at $N=128$, $0.23$ at $N=64$).
+{\par\addvspace{8pt}\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$N$ & finite $d_{\rm int}$ & TPR (mandatory) & FNR & strict-pass TPR & adversarial FPR\\
+\midrule
+64  & $251/400=0.63$ & $229/400=0.57$ & $0.43$ & $193/400=0.48$ & $\le0.25$\\
+128 & $388/400=0.97$ & $344/400=0.86$ & $0.14$ & $360/400=0.90$ & $\le0.10$\\
+\bottomrule
+\end{tabular}
+\par\noindent\small Table: screener detection power on true $d=4$
+sprinklings (fresh samples, fixed seed; calibration $200$, test $400$ per
+size; minimal panel $d_{\rm int}$+height+link with mandatory finite
+$d_{\rm int}$; strict-pass criterion as in the screening rounds).
+Adversarial FPR from the controls above ($48$ samples per ensemble).
+\par\addvspace{8pt}}
+ Second, height
 and link fraction individually are indeed fooled by constructed layered
 orders, as suspected; only the combination with an interval-internal
 estimator is robust. The panel is a \emph{manifoldlikeness screen}, not
