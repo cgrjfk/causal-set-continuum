@@ -72,7 +72,7 @@
   \@listI}
 \makeatother
 
-\title{Screening Dynamics for a Manifold Phase in Causal Sets:\\ A Negative Result}
+\title{Screening Dynamics for a Manifold Phase in Causal Sets:\\ A Negative Result in the Naturally Labelled Ensemble}
 \author{Guorui Chen\\ \small Independent Researcher}
 \date{24 December 2026\\ \small Draft --- not for citation}
 
@@ -137,8 +137,12 @@ under this measure --- interval-abundance actions do not overcome the KR
 entropy advantage in the sampled basin --- as the obstruction. This is not a claim about
 causal set theory in general or about other measures. Not excluded are the
 strong-coupling equilibrium assignment, actions with $N_{5+}$ or non-interval
-terms, the unlabelled measure, layer-restricted ensembles, growth dynamics,
-and Lorentzian quantum summation.
+terms, layer-restricted ensembles, growth dynamics, and Lorentzian quantum
+summation. A counting bound limits the log-weight gain from passing to the
+unlabelled isomorphism-class measure to at most $\log N!=496$ at $N=128$,
+below the estimated $\approx850$ entropy cost of the four-dimensional
+ordering-fraction sector, so relabelling alone is unlikely to rescue
+typicality if that estimate is roughly correct.
 \end{abstract}
 
 \section{Introduction}
@@ -158,22 +162,23 @@ interval-abundance actions do not overcome the Kleitman--Rothschild entropy
 advantage enough to make manifoldlike configurations typical} at the sizes
 studied ($N\le128$). It is not the proposition that causal set theory
 cannot produce four-dimensional spacetime: the unlabelled
-(isomorphism-class) measure weights configurations differently (much of the
-KR advantage is label counting), and layer-restricted, growth, and
-Lorentzian-quantum dynamics are different theories of the ensemble, listed
-as not excluded in Sec.~\ref{sec:discussion}. $O(N^2)$ entropy-gap statements
-below refer to the naturally labelled measure only.
+(isomorphism-class) measure weights configurations differently, although
+Sec.~\ref{sec:discussion} bounds how much relabelling alone can help, and
+layer-restricted, growth, and Lorentzian-quantum dynamics are different
+theories of the ensemble. $O(N^2)$ entropy-gap statements below refer to
+the naturally labelled measure unless explicitly stated otherwise.
 
 This paper reports an attempt to attack the problem from the opposite
 direction. Instead of first proposing a dynamics and then asking what it
 produces, we \emph{screen dynamics}: we search a family of generalized
 actions
 \begin{equation}
-  S_c(C)=\sum_{k=1}^{4}c_kN_k(C),\qquad \text{weight}\propto e^{S_c(C)},
+  S_c(C)=\sum_{k=1}^{4}c_kN_k(C),\qquad \text{weight}\propto e^{S_c(C)}
   \label{eq:action}
 \end{equation}
 where $N_k$ counts relations whose open interval contains $k-1$ elements
-(interval abundances), and ask whether any parameter region makes
+(interval abundances). The sign convention is explicit: larger $S_c$ is
+favoured. We ask whether any parameter region makes
 manifoldlike configurations \emph{typical}, with the strict screening pass
 fraction
 \begin{equation}
@@ -422,7 +427,7 @@ Verdict: H2 rejected a third time; H0 extended to the cancelling family.
 Rounds 1--3 ask whether dynamics selects the manifold. Round 4 asks the more
 basic question: with $f$ pinned to the 4D sprinkling value $\approx0.09$ and
 everything else free (uniform measure), what is the conditional typical
-configuration of the sampled basin? Criteria were preregistered. Two implementations cross-check:
+configuration of the sampled basin? Criteria were pre-declared before the production runs (an internal pre-declaration; no public timestamp is claimed). Two implementations cross-check:
 $\mu$-umbrella PT with MBAR reweighting (effective sample size only 3--23,
 below the pre-declared threshold, used as a consistency check only) and
 hard-window constrained sampling (primary; target exactly the window-uniform
@@ -563,7 +568,13 @@ blocks), giving $P_{\rm pass}\lesssim2.5\times10^{-2}$ at $N=64$ and
 $P_{\rm pass}\lesssim2.5\times10^{-2}$ at $N=128$ separately; these are
 the defensible bounds for claims (A)/(B) above, since the two sizes (and
 the two windows) are different distributions and need not share a pass
-probability. Merging the micro-window runs as well ($B=240$ per size)
+probability. In particular, the defensible per-size bound does not exclude
+a pass probability near $1\%$. That is not in tension with the
+$\sim1\%$ strict-pass rate seen in round 1: that was a different,
+action-tuned ensemble at $N=64$, with $f\approx0.137$ rather than the
+pinned $f\approx0.09$, $d_{\rm MM}$ below the four-dimensional calibration,
+and a region tight against a hysteretic boundary; it was not evidence for a
+stable typical phase. Merging the micro-window runs as well ($B=240$ per size)
 would give $1.3\times10^{-2}$ per size, but only under the additional
 assumption of a common $P_{\rm pass}$ across windows, so we do not quote
 it as the per-size bound. Pooling
@@ -760,7 +771,10 @@ estimator is robust. The panel is a \emph{manifoldlikeness screen}, not
 three independent dimension measurements: height in particular is a
 screening feature, not a dimension estimator (Sec.~above).
 
-Caveats:
+The adversarial FPRs validate a pre-stated mandatory-$d_{\rm int}$ rule on
+fake types not used for panel design or threshold calibration; they are not
+an unbiased estimate over all future fake taxonomies, and a fresh adversarial
+family would be needed for that stronger claim. Caveats:
 $N=128$ primary (spectral calibration to $512$); calibration/test halves of
 24 samples put the lower confidence bound on AUC $=1.0$ around $0.9$; even
 with adversarial controls, unknown fake types may exist.
@@ -935,12 +949,27 @@ single-estimator ($d_{\rm MM}$) certification of four-dimensionality.
 \item \textbf{$N_{5+}$ or non-interval actions}: only $N_1$--$N_4$ linear
   combinations were explored. Explicit height/width penalties shade into
   ``adding structure'' and carry a different explanatory status.
-\item \textbf{Unlabelled measure}: all results use natural labels, and much
-  of the KR entropy advantage is label counting. The unlabelled
-  (isomorphism-class) measure directly changes configuration weights and is
-  the one lever that attacks the entropy phase's foundation; whether
-  automorphism reweighting can overcome the $\approx0.1$-per-pair entropy
-  gap is unmeasured.
+\item \textbf{Unlabelled measure}: all simulations use natural labels, but
+  relabelling alone can now be bounded. For isomorphism-invariant sets
+  $A,B$ and isomorphism-invariant weights, each isomorphism class has
+  between $1$ and $N!$ naturally labelled representatives, so the
+  class-measure odds of $A$ versus $B$ exceed the naturally labelled odds
+  by a factor of at most $N!$; equivalently, the log-weight gain is at most
+  $\log N!$. At $N=128$ this maximum is $496$, whereas the estimated entropy
+  cost of the $f\approx0.09$ sector under the naturally labelled uniform
+  measure is $\approx850\pm50$ (Sec.~\ref{sec:conditional}); even the lower
+  end leaves a gap of about $300$. The bound would cease to be decisive only
+  if the entropy-cost coefficient were below
+  $496/\binom{128}{2}\approx0.061$ per pair, roughly $40\%$ below the
+  estimate used here. Typical random-edge KR configurations also have
+  essentially no automorphism symmetry to exploit: at the conditional
+  density their expected numbers of isolated and twin elements are
+  exponentially small in $N$, unlike the non-typical complete bipartite
+  graph. This does not determine the conditional typical structure at fixed
+  $f$ under the class measure, nor exclude an unlabelled ensemble combined
+  with a sufficiently strong action; it does show that, conditional on the
+  entropy estimate, relabelling by itself is unlikely to make the
+  four-dimensional ordering-fraction sector typical.
 \item \textbf{Layer-restricted (CDT-style) ensembles}: imposing global
   layering is known in neighbouring approaches to grow four-dimensional
   spacetime; the conditional-ensemble result (free configuration space does
@@ -974,9 +1003,10 @@ correctness. Nothing here negates the causal-set programme itself: what is
 excluded is one concrete dynamical corner under one measure (naturally
 labelled, uniform base), and the not-excluded list is
 precisely where the programme's other realizations live. Subjective odds,
-recorded as estimates: layer restriction most promising, then unlabelled
-measure, then growth dynamics; further action screening in the naturally
-labelled equilibrium ensemble has low expected value.
+recorded as estimates: layer restriction most promising, then growth
+dynamics; the unlabelled measure is downgraded by the counting bound above,
+and further action screening in the naturally labelled equilibrium ensemble
+has low expected value.
 
 \section{Conclusion}
 
@@ -1002,8 +1032,11 @@ atlas shows a two-branch first-order-like competition with spinodal collapse at
 $\beta_{\rm sp}\approx0.045$ (BDG4) and $\approx0.16$ (BDG2), no manifoldlike
 phase in either sampled branch, and an equilibrium $\beta_c$ we honestly
 report as unmeasured
-after falsifying our own free-energy estimator. The exits that remain open
---- measure, structure, growth, Lorentzian summation --- each require a new
+after falsifying our own free-energy estimator. Relabelling to the
+unlabelled measure is bounded above by $\log N!$ in log weight and, on the
+entropy estimate used here, is unlikely by itself to close the gap. The
+exits that remain open --- added structure, growth, Lorentzian summation,
+or a measure change combined with a stronger action --- each require a new
 ingredient beyond tuning interval-abundance coefficients.
 
 \section*{Statements and Declarations}
