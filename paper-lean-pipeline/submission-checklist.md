@@ -1,6 +1,6 @@
 # Submission Checklist — Merged Lean Pipeline Manuscript (EPJ Plus)
 
-Prepared 2026-12-24. Nothing submitted, nothing pushed. The merged
+Prepared 2026-12-24. Nothing submitted. Merged package synced to GitHub paper-lean-pipeline/ (text commit e81f0b1, PDFs/figures commit 447b3f7). The merged
 manuscript replaces the separate sampler (paper 2) and protocol-as-code
 (paper 4) submission plans; neither predecessor was submitted.
 
@@ -18,13 +18,12 @@ whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
       EPJP-D-26-09505 (desk decision / reviews) or submit now? If the main
       manuscript's status changes, update the overlap disclosure and the
       `companion` reference wording. Verify its status on submission day.
-- [ ] **Data Availability commit**: the sampler predecessor cited commit
-      `c1dcf4c39c41ac8ac709d23bf91123d09f8086b5`, which does not contain
-      all figures/scripts/manuscript revisions. Sync this merged package to
-      github.com/cgrjfk/causal-set-continuum (see
-      `github-sync-manifest.md`), choose the new commit/tag, insert it in
-      the Declarations and cover letter, and verify by checkout that it
-      contains every listed file.
+- [x] **Data Availability commit**: merged package synced to
+      github.com/cgrjfk/causal-set-continuum `paper-lean-pipeline/`;
+      Declarations and cover letter cite commit `447b3f78954177487b560b9877ceebd89cf3442a`,
+      which contains the merged manuscript, article version, figures,
+      cover letter, checklist, and audit report. Re-verify on submission day
+      if Amani recheck leads to revisions.
 - [ ] **AI disclosure wording**: confirm the union wording (ChatGPT
       assisted companion-study drafting; Muse (Meta AI) assisted
       formalisation/code/numerics/figures/drafting/merging) matches actual
@@ -46,11 +45,11 @@ whitespace tokens. Article version: `main-article.tex` / `main-article.pdf`,
       confirmation appears, stop and re-check before continuing.
 - [ ] Funding: no funding. Competing interests: none.
 - [ ] Data availability and AI-use statements identical to the
-      manuscript Declarations (with the updated commit inserted).
+      manuscript Declarations (commit 447b3f7 inserted).
 - [ ] Related manuscripts: main manuscript EPJP-D-26-09505 under review;
       screening manuscript only as "submission package prepared, not
       confirmed submitted" — no manuscript number.
-- [ ] Cover letter: paste/upload `cover-letter.md` (insert commit first).
+- [ ] Cover letter: paste/upload `cover-letter.md` (commit inserted).
 
 ## C. Files
 

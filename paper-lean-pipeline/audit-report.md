@@ -4,7 +4,7 @@ Date: 2026-12-24. Scope: format and content detection of the merged
 manuscript in this directory. Sources (read-only, unmodified):
 paper 2 `lean-kernel-paper-2026-12-24/main-lean.tex` (27 pp) and
 paper 4 `preprint-protocol-2026-12-24/submission-epjp/main.tex` (15 pp).
-Nothing was pushed, submitted, or sent to anyone.
+Initially nothing was pushed or submitted; later on 2026-12-24 the package was synced to GitHub paper-lean-pipeline/ (e81f0b1 text, 447b3f7 PDFs/figures), the Data Availability commit was updated to 447b3f7, both PDFs recompiled clean at 32/26 pages, and Amani was asked to recheck from the repository.
 
 ## Verdict
 
@@ -12,8 +12,8 @@ Submission version is complete and internally consistent: 32 pages
 (target 28–32), abstract 223 whitespace tokens (limit 250), clean
 three-pass compile, independently recompiled from the submission zip.
 Remaining blockers are decisions, not defects: submission timing
-relative to main manuscript EPJP-D-26-09505, and updating the Data
-Availability commit after syncing this package to GitHub.
+relative to main manuscript EPJP-D-26-09505 and Amani recheck outcome.
+Data Availability commit updated to 447b3f7 after GitHub sync.
 
 ## Pages, abstract, compile log
 
@@ -141,7 +141,6 @@ load-bearing definitions/theorems, graded correspondence table
 ## Open items for aily
 
 1. Submission timing vs main manuscript news.
-2. Sync to GitHub and update Data Availability commit (see
-   `github-sync-manifest.md`); cover letter commit placeholder.
+2. GitHub sync done (e81f0b1 + 447b3f7); Data Availability and cover letter cite 447b3f7. If revisions follow Amani recheck, update again.
 3. Confirm AI disclosure union wording; suggested/opposed reviewers.
 4. Traditional subscription route, not OA (checklist reminder).

@@ -60,7 +60,7 @@ neither companion.
 
 **Data and code.** All Lean code, agreement suites, and check scripts are
 public in the repository github.com/cgrjfk/causal-set-continuum
-[commit/tag to be inserted and verified at submission], with continuous
+at commit 447b3f78954177487b560b9877ceebd89cf3442a (merged manuscript in paper-lean-pipeline/), with continuous
 integration verifying compilation, absence of `sorry`, axiom dependencies,
 and the exhaustive $N\le7$ agreement check from a clean checkout. Use of AI
 tools in preparing the work is disclosed in the manuscript's Statements and

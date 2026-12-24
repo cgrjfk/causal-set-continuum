@@ -1,7 +1,6 @@
 # GitHub Sync Manifest — Merged Lean Pipeline Manuscript
 
-Prepared 2026-12-24 for parent/aily to execute. **Nothing has been
-pushed.** Target repository: `cgrjfk/causal-set-continuum`.
+Prepared 2026-12-24. **Executed:** text files pushed at e81f0b1; PDFs/figures uploaded at 447b3f7; Data Availability updated to 447b3f7. Target repository: `cgrjfk/causal-set-continuum`.
 Suggested new directory: `paper-lean-pipeline/`.
 
 ## Files to sync (local → repository path)
