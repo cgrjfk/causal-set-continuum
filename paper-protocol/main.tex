@@ -1,0 +1,450 @@
+% Title candidates (aily to choose):
+%  A. The Protocol as Code: Machine-Checked Target-Blind Inference
+%     for Causal Set Quantum Gravity
+%  B. Violations That Do Not Compile: A Lean 4 Formalization of a
+%     Target-Blind Protocol for Causal Sets
+%  C. From Self-Discipline to Type Checking: Formalizing the Sampler,
+%     the Screener, and the Rules of a Causal-Set Research Protocol
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{The Protocol as Code: Machine-Checked Target-Blind Inference\\
+for Causal Set Quantum Gravity}
+\author{Guorui Chen\\ \small Independent Researcher}
+\date{24 December 2026\\ \small Draft --- not for citation}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Research protocols against self-deception---calibrate before discovering,
+freeze thresholds before validating, never tune on the held-out set---are
+usually enforced by discipline. We report what happens when such a protocol
+is instead enforced by a type checker. For a target-blind inference protocol
+for causal set quantum gravity, we formalize in Lean~4 all three links of
+the chain that can be formalized: (1)~the protocol rules themselves
+(calibration/discovery/held-out role separation as distinct types with
+private constructors, threshold freezing as a smart constructor whose only
+input type is a calibration set, the surviving-ensemble fraction
+$f_{\rm cont}$, and a zero-event bound $p\le 3/B$ proved without
+exponentials); (2)~the Monte Carlo sampler (122 theorems: detailed balance
+and stationarity of an addable/cover Metropolis--Hastings kernel, reported
+in a companion manuscript); and (3)~the manifoldlikeness screener
+(36 theorems: computable panel definitions in exact integer arithmetic,
+including the theorem that an undefined interval dimension forces
+rejection). The new formalizations comprise 55 theorems (41 public,
+14 private auxiliary) in 1,216 lines of Lean core code with no
+\texttt{sorry}, verified by continuous integration from a clean checkout.
+Five concrete protocol violations---freezing a threshold from held-out or
+discovery data, bypassing calibration with a bare panel, judging with an
+unfrozen panel, and reading held-out configurations out for relabelling---were
+each compiled and each rejected by the type checker. Formalization also
+paid for itself immediately: aligning the screener definition with the
+reference Python implementation exposed a definitional mismatch (the
+$f_{\rm int}=0$ undefinedness condition) that numerical testing had not
+caught, and after the fix the Lean and Python implementations agree on all
+78 test configurations, including $N=64$ sprinklings, Kleitman--Rothschild
+and layered orders, and random DAG closures. We state precisely what is
+not formalized: that the three data sets are genuinely disjoint, that
+blocks are independent, that data are honestly labelled, the numerical
+values of two Myrheim--Meyer thresholds (external certificates, bracketed
+to width $<10^{-9}$), and every physical conclusion. The claim is narrow
+and, we argue, useful: everything in the protocol except the physics and
+the honesty of the initial labelling is now machine-checked.
+\end{abstract}
+
+\section{Introduction}
+
+Causal set theory posits that spacetime is fundamentally a locally finite
+partial order, with geometry emerging from order plus number
+\cite{sorkin2005}. Whether any dynamics makes four-dimensional
+manifoldlike causal sets typical, rather than entropically negligible, is
+an open problem: in the unrestricted ensemble the counting is dominated by
+Kleitman--Rothschild (KR) bipartite orders \cite{kr1975}, and a companion
+study executing the protocol discussed here found no stable manifold phase
+in a broad family of interval-abundance actions, with the typical
+configuration at fixed four-dimensional ordering fraction remaining
+KR-type. In such a search the methodological risk is obvious: with enough
+observables, thresholds, and parameter directions, one can always find
+\emph{something} that looks four-dimensional. The defence is a protocol:
+calibrate observables and freeze thresholds on sprinklings and negative
+controls before discovery; scan without using four-dimensionality or the
+Einstein equations as targets (``target-blind''); validate on held-out
+observables never used for tuning; and measure branch weights
+$f_{\rm cont}(N)$, not conditional observables, as $N$ grows. This protocol
+is the subject of a companion manuscript currently under review
+(EPJP-D-26-09505).
+
+Protocols, however, are usually enforced by the researcher's own discipline,
+and discipline fails silently. Our own programme contains the cautionary
+example: an earlier sampler kernel violated detailed balance---adding a
+relation added its transitive closure while deletion removed a single cover
+relation---and self-consistency checks passed while every dynamical number
+it produced was wrong. The error was caught by exact enumeration at small
+$N$, the kernel was corrected, and the corrected kernel was then proved
+correct in Lean~4 \cite{lean4}: 122 theorems establishing detailed balance
+and stationarity, reported in a second companion manuscript. That
+experience suggested a general principle: \emph{every link of the chain
+that can be machine-checked, should be}.
+
+This paper applies the principle to the remaining two links. The chain has
+four links: (1)~the protocol rules, (2)~the sampler, (3)~the screener that
+judges manifoldlikeness, and (4)~the physical conclusion. Link~4 cannot be
+formalized---whether a manifold phase exists is numerical evidence, not a
+theorem---but links~1 and~3 are finite combinatorics, elementary statistics,
+and data-flow discipline, all of which a dependent type system expresses
+naturally. We formalize both, connect them to the existing sampler proof,
+and report three kinds of result: the formalization itself (definitions,
+theorems, and their exact boundaries), an empirical demonstration that
+protocol violations fail to compile, and a case where formalization caught
+a real definitional bug that testing had missed.
+
+Overlap disclosure. This manuscript is the fourth in an interlocking set.
+The protocol itself is defined in the companion manuscript under review as
+EPJP-D-26-09505; the sampler proof (link~2) is reported in a second
+companion manuscript, not yet submitted; the execution of the protocol and
+its negative result are reported in a third companion manuscript, prepared
+for submission. The present paper reports only the formalization of
+links~1 and~3 and their integration with link~2. No text, figures, or
+results are duplicated; where numbers from the companions are quoted
+(sampler theorem count, entropy-gap scale), they are cited as such.
+
+\section{The screener as code (link 3)}
+
+\subsection{Definitions}
+
+The screener is the minimal panel identified by an adversarial benchmark in
+the companion execution study: interval dimension $d_{\rm int}$, height, and
+link fraction, with finite $d_{\rm int}$ mandatory and the midpoint-scaling
+dimension held out for validation. The mandatory-finiteness rule is itself
+a product of that benchmark: a panel that \emph{skips} an undefined
+$d_{\rm int}$ in its score had a false-positive rate of $0.71$ on a sparse
+DAG-closure ensemble mimicking the height/link signature; requiring finite
+$d_{\rm int}$ reduced false positives to $\le0.10$ at $N=128$. A rule
+learned that way should not live only in a README; in Lean it is a theorem
+(Section~\ref{sec:screener-thms}).
+
+A naturally labelled causal set is represented by an adjacency function
+$\texttt{rel} : \mathbb{N}\to\mathbb{N}\to\mathrm{Bool}$, with
+$\texttt{rel}\ i\ j$ meaning $i\prec j$ and the convention $i<j$, matching
+the reference Python implementation. All observables are computable
+functions in exact integer arithmetic: relation count, link (cover) count,
+rank and height (a naive label recursion, plus an iterative dynamic-programming
+version proved pointwise equal), link fraction as an integer pair compared
+by cross-multiplication, and the interval aggregate
+$f_{\rm int}=\texttt{fIntNum}/\texttt{fIntDen}$ as exact integer counts.
+Definedness of $d_{\rm int}$ is a decidable predicate reproducing the three
+NaN conditions of the Python code: at least five intervals with interior
+$\ge\max(4,N/16)$, positive denominator, and---the condition whose omission
+caused the bug of Section~\ref{sec:bug}---positive numerator. The panel
+verdict \texttt{panelPass} combines mandatory finite $d_{\rm int}$ with
+height and link-fraction windows. The file \texttt{Screener.lean} is
+620 lines, uses only Lean core (no Mathlib), and compiles standalone under
+Lean 4.15.0, the same toolchain as the sampler proof.
+
+The one genuinely analytic ingredient, the Myrheim--Meyer inversion
+$d_{\rm int}=d_{\rm mm}(f_{\rm int})$ \cite{myrheim1978,meyer1993}, is
+\emph{not} formalized. Instead the numerical window $3.1\le d_{\rm int}\le4.9$
+is handled by bracketing. Since $mm_f(d)=\Gamma(d+1)\Gamma(d/2)/(2\Gamma(3d/2))$
+is strictly decreasing, the window is equivalent to
+$mm_f(4.9)\le f_{\rm int}\le mm_f(3.1)$; the abstract monotone equivalence is
+proved in Lean for any strictly antitone function on any ordered type
+(\texttt{window\_iff\_of\_strict\_antitone}, no axioms beyond the standard
+ones). The threshold values $mm_f(4.9)=0.0464592963\ldots$ and
+$mm_f(3.1)=0.2107658457\ldots$ are external numerical certificates
+(mpmath, 50 digits), bracketed by rationals with denominator $10^9$.
+The computable inner test (sufficient) and outer test (necessary) can
+disagree only when $f_{\rm int}$ lies within $<10^{-9}$ of a threshold; the
+direction and width of the uncertainty are stated in the definitions
+themselves. We do not claim exact equivalence with the floating-point
+computation.
+
+\subsection{Theorems}
+\label{sec:screener-thms}
+
+\texttt{Screener.lean} contains 36 theorems (29 public, 7 private
+auxiliary), no \texttt{sorry}. The load-bearing ones are:
+\texttt{panelPass\_false\_of\_dInt\_undefined} (undefined $d_{\rm int}$
+implies rejection---the mandatory-finiteness rule, in the definition, not
+skippable); its contrapositive companions (passing implies defined
+$d_{\rm int}$, height in window, at least one relation);
+\texttt{panelPass\_total} (the verdict is a total decidable function);
+dynamic-programming equivalence
+(\texttt{rankDP\_eq\_rank}, \texttt{heightDP\_eq\_height},
+\texttt{panelPassDP\_eq\_panelPass}), so the scalable computation is the
+proved definition, not a reimplementation of it; the exact characterization
+\texttt{dIntDefined\_iff} of the three undefinedness conditions; inner/outer
+window characterizations with \texttt{inner} $\Rightarrow$ \texttt{outer};
+and elementary bounds (rank, height, link count). Key theorems depend only
+on the standard axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\subsection{The bug formalization caught}
+\label{sec:bug}
+
+The pilot formalization defined $d_{\rm int}$-definedness by the interval
+count and denominator conditions only. Completing the alignment against the
+Python source exposed the third condition: the Python $d_{\rm mm}(f)$
+returns NaN for $f\le0$, so $f_{\rm int}=0$ also makes $d_{\rm int}$
+undefined. This case is not exotic: in a three-layer layered order the
+interior of a large interval is an antichain, the numerator vanishes, and
+$d_{\rm int}$ is NaN in Python while the pilot Lean definition judged it
+defined. The fix is one conjunct ($0<\texttt{fIntNum}$); the point is how
+it was found. Numerical testing had run these ensembles many times without
+noticing, because nothing in the pipeline compared the \emph{definition}
+against a second, independently written definition. Writing the definition
+in a language where every case must be decided forced the comparison.
+We regard this as the strongest practical argument in this paper:
+formalization is a second implementation with a proof obligation attached.
+
+\subsection{Cross-implementation agreement}
+
+Agreement between the Lean definitions and the Python reference was tested
+configuration by configuration on 78 causal sets: a 28-configuration
+regression set ($N=6$--$12$) plus 50 configurations at $N=32$ and $N=64$
+(chains, antichains, KR bipartite orders at two densities, layered orders
+with 2/3/4/8 layers, random DAG closures at three densities, and
+sprinklings in dimensions 2--5). Exact fields (height, relation count, link
+count, $d_{\rm int}$-definedness, panel verdict, $f_{\rm int}$ numerator and
+denominator) agree on 78/78 configurations; the inner/outer window tests
+also agree with the Python floating-point window on 78/78, no configuration
+falling in the $10^{-9}$ uncertainty band (the closest approach of
+$f_{\rm int}$ to a threshold in the sample is $\approx0.011$). The five
+configurations passing the full panel are all sprinklings; no KR, layered,
+or DAG configuration passes. The three-layer orders at $N=32,64$ are the
+bug of Section~\ref{sec:bug} in the data: numerator $0$, interval counts
+121/441, Python NaN, Lean undefined after the fix. This is sample agreement,
+not an equivalence theorem over all configurations; we state it as such.
+
+\section{The protocol as code (link 1)}
+
+\texttt{Protocol.lean} (596 lines, Lean core only, importing
+\texttt{Screener.lean}) contains 19 theorems (12 public, 7 private
+auxiliary), no \texttt{sorry}; the main theorem's axiom dependencies are
+the three standard ones. It formalizes three things.
+
+\subsection{Role separation and threshold freezing as types}
+
+\texttt{CalibrationSet}, \texttt{DiscoverySet}, and \texttt{HeldOutSet} are
+three distinct structures with private constructors and private fields. Raw
+data enter only through explicit labelling functions
+(\texttt{declareCalibration}, etc.)---the trusted boundary, discussed in
+Section~\ref{sec:limits}. \texttt{FrozenThreshold} has a private
+constructor; outside the module its only source is the smart constructor
+\[
+\texttt{freezeThreshold} : \texttt{CalibrationSet} \to
+(\texttt{List Causet} \to \texttt{Panel}) \to \texttt{FrozenThreshold}.
+\]
+The calibration procedure itself is arbitrary---a constant procedure
+typechecks---because what the protocol constrains is its \emph{input type}.
+The verdict function accepts only a \texttt{FrozenThreshold}, never a bare
+\texttt{Panel}; a \texttt{HeldOutSet} can only be evaluated, a
+\texttt{DiscoverySet} only explored, and the module contains no conversion
+from held-out or discovery data to calibration data, nor from a bare panel
+to a frozen threshold. Two theorems tie the links together:
+\texttt{freezeThreshold\_panel} (the frozen panel is exactly the calibration
+procedure applied to the calibration set) and
+\texttt{verdict\_false\_of\_dInt\_undefined} (the screener's mandatory
+finite-$d_{\rm int}$ rule survives freezing).
+
+\subsection{Violations that do not compile}
+
+The legal flow (declare calibration data, freeze, evaluate held-out data)
+is exhibited in the file and evaluates. Five violations were each written
+in a separate file importing the module and each failed to compile:
+\begin{enumerate}
+\item freezing a threshold from held-out data: type mismatch,
+  \texttt{HeldOutSet} where \texttt{CalibrationSet} is expected;
+\item freezing from discovery data: the analogous mismatch;
+\item constructing a \texttt{FrozenThreshold} from a bare panel, bypassing
+  calibration: the constructor is private;
+\item judging a configuration with a bare panel: \texttt{Panel} where
+  \texttt{FrozenThreshold} is expected;
+\item reading the configurations out of a held-out set for relabelling:
+  the field is private.
+\end{enumerate}
+The violations are not forbidden by convention; they are unwritable in the
+public interface. This is the precise sense in which the protocol moved
+from self-discipline to type checking.
+
+\subsection{$f_{\rm cont}$ and the zero-event bound}
+
+The surviving-ensemble fraction is formalized on finite weighted ensembles
+as $f_{\rm cont}=\texttt{passWeight}/\texttt{totalWeight}$ with natural-number
+weights (counts, or integerized Monte Carlo weights), with theorems
+$0\le f_{\rm cont}\le1$, numerator zero iff no configuration passes (in the
+proved direction: none pass implies numerator zero), and numerator equal to
+denominator when all pass; a worked example ($7/10$) is verified by
+\texttt{decide}.
+
+The statistical workhorse of the execution study---zero passes in $B$
+approximately independent blocks bounds the pass probability,
+$P_{\rm pass}\lesssim 3/B$ at the 5\% level---is proved in elementary form:
+if $(1-p)^B\ge1/20$ then $p\le3/B$
+(\texttt{zero\_event\_bound}, with contrapositive and rational forms). The
+proof avoids exponentials entirely. The key inequality
+$(1-p)^B(1+Bp/K)^K\le1$ for any $K$ is proved from Bernoulli's inequality by
+induction; taking $K=1100$, the finite integer inequality
+$20\cdot1100^{1100}\le1103^{1100}$---checked by \texttt{decide}---supplies
+$(1+3/K)^K\ge20$. The constant 3 still originates in $-\ln0.05\approx2.996<3$,
+but no logarithm, exponential, or analytic fact is assumed in the proof.
+
+\section{Integration and verification}
+
+The three formalizations share one toolchain (Lean 4.15.0) and one public
+repository. The sampler proof (122 theorems, 2,496 lines, with Mathlib)
+lives in \texttt{lean-kernel/}; the screener and protocol
+(55 theorems, 1,216 lines, Lean core only) in \texttt{lean-protocol/}.
+Continuous integration builds both from a clean checkout, greps for
+\texttt{sorry}/\texttt{admit}/custom axioms, and checks axiom dependencies
+of the sampler's main theorems; the run adding \texttt{lean-protocol/}
+completed both jobs successfully (sampler build $\approx$63\,s, protocol
+build $\approx$18\,s). Code commits and the CI configuration are public, so
+every claim in Sections~2--3 is checkable by cloning and compiling, which
+is the point of the exercise.
+
+For scale: the chain now machine-checked end to end except for physics is
+protocol rules (19 theorems) $\to$ sampler (122) $\to$ screener (36). The
+execution study that ran this chain reported, among other things, that
+fixing the four-dimensional ordering fraction does not make
+four-dimensional structure typical: at $f\approx0.09$ the conditional
+typical configuration is KR bipartite, with $0/9600$ strict passes. A
+natural follow-up---whether the unlabelled (isomorphism-class) measure
+could rescue manifoldlikeness by reweighting---was estimated separately and
+is worth one paragraph here because it illustrates the protocol's
+bookkeeping: the entropy gap is $\approx0.105\binom{N}{2}$ ($\approx853$
+at $N=128$), the typical reweighting gain is $O(10)$ ($\approx21$), and
+even the universal maximum gain $\log N!=496$ at $N=128$ cannot close the
+gap. That estimate is numerical, not formalized, and is quoted only to show
+where the boundary of the formalized region currently sits: everything
+inside it is proved, everything outside it is labelled.
+
+\section{What is not formalized}
+\label{sec:limits}
+
+Honesty about the boundary is part of the method, so we list it fully.
+\begin{itemize}
+\item \textbf{Disjointness and independence.} That the calibration,
+  discovery, and held-out sets are genuinely disjoint, and that blocks are
+  approximately independent, are experimental-design facts. The type system
+  enforces data flow after labelling; it cannot verify the world.
+\item \textbf{Labelling honesty.} The \texttt{declare*} functions are a
+  trusted boundary: labelling held-out data as calibration data is not
+  preventable by any type system. The guarantee is that \emph{after}
+  labelling, downstream code cannot route held-out or discovery data into
+  threshold construction.
+\item \textbf{Module-level privacy.} Lean's \texttt{private} is a module
+  boundary. Code inside \texttt{Protocol.lean} can access the private
+  constructors; the constraint governs the public interface, which is where
+  protocol violations would have to be written.
+\item \textbf{External numerical certificates.} The two Myrheim--Meyer
+  threshold values and the strict antitonicity of $mm_f$ are not proved in
+  Lean; the window test is an inner/outer bracket of width $<10^{-9}$, and
+  Python's bisection and floating-point Gamma errors are unformalized.
+  Closing this needs Mathlib's Gamma function and real analysis.
+\item \textbf{Statistical soundness of calibration.} That the frozen
+  thresholds are \emph{good} thresholds is a numerical question the
+  formalization deliberately does not touch; it constrains inputs, not
+  judgement.
+\item \textbf{Weights.} $f_{\rm cont}$ is defined on integer-weighted finite
+  ensembles; how weights are extracted from MCMC output is not formalized,
+  and no item-by-item agreement with the Python weighting is claimed.
+\item \textbf{Input well-formedness.} Transitivity and antisymmetry of
+  \texttt{rel} are not imposed as structure axioms; definitions are total
+  on arbitrary Boolean matrices, matching the Python behaviour.
+\item \textbf{Physics.} Mixing times, global ergodicity at production $N$,
+  and the existence or non-existence of a manifold phase are outside the
+  formalized region, as they were for the sampler proof.
+\end{itemize}
+
+\section{Discussion}
+
+Is this worth doing for a small field? The costs were modest: the screener
+and protocol formalizations are 1,216 lines of core Lean, written after the
+numerical work, and they immediately returned one real bug and a permanent
+regression test (the 78-configuration agreement suite) that runs against
+the definitions themselves. The benefit is not that the physics becomes
+more likely true---it does not---but that a whole class of methodological
+failure becomes impossible to commit quietly. In a search where the
+temptation is precisely to tune until four dimensions appear, ``the
+violation does not compile'' is a stronger guarantee than ``the author
+promises not to''. We are not aware of a comparable end-to-end formalization
+of a research protocol---rules, sampler, and screener---in quantum gravity;
+the components exist separately in formal-methods practice, and dependent
+types for data-flow discipline are standard in software verification
+% TODO-verify: add 1-2 verifiable references on type-level information-flow /
+% capability discipline before submission.
+but their combination around a physics protocol appears new. That claim is
+made cautiously and is not load-bearing: the artifact stands whether or not
+it is first.
+
+Natural extensions, in order of expected value: prove $mm_f$ antitonicity
+and the threshold brackets inside Lean using Mathlib, closing the screener
+window exactly; formalize the correspondence between $f_{\rm cont}$ weights
+and MCMC block structure; and extend role separation to the discovery scan
+itself (parameter grids declared before evaluation). None of these changes
+the boundary statement of Section~\ref{sec:limits}; they move it.
+
+\section{Conclusion}
+
+A target-blind protocol is a promise a researcher makes to themselves. We
+have shown that, for causal set quantum gravity, the promise can be kept by
+a compiler instead: role separation, threshold freezing, the screener's
+mandatory-finiteness rule, the surviving-fraction bookkeeping, and the
+zero-event bound are theorems and types, joining the previously proved
+sampler to make every link of the chain machine-checked except the physics
+and the honesty of the initial labelling. Formalization caught a bug that
+testing missed, and five canonical violations now fail to compile. The
+protocol is code; the code is public; the checks are green.
+
+\section*{Declarations}
+
+\textbf{Funding.} None.
+
+\textbf{Competing interests.} None.
+
+\textbf{Author contributions.} G.C. conceived the protocol and the
+formalization programme, directed the work, and is responsible for all
+claims.
+
+\textbf{Companion manuscripts and overlap.} The protocol is defined in a
+companion manuscript under review (EPJP-D-26-09505). The sampler proof is
+reported in a second companion manuscript, not yet submitted. The execution
+of the protocol is reported in a third companion manuscript, prepared for
+submission. This manuscript reports only the formalization of the protocol
+rules and the screener and their integration; no text, figures, or results
+are duplicated.
+
+\textbf{Data and code availability.} All Lean code is public in the
+repository \texttt{cgrjfk/causal-set-continuum} (\texttt{lean-kernel/} and
+\texttt{lean-protocol/}), with continuous integration verifying compilation,
+absence of \texttt{sorry}, and axiom dependencies from a clean checkout.
+The 78-configuration agreement data and checking script are included.
+
+\textbf{AI use.} An AI assistant (Muse) assisted with code, numerics,
+analysis, and drafting. The author directed the work, checked the outputs,
+and is fully responsible for the content. The AI is not an author.
+
+\textbf{Author identification.} Guorui Chen, Independent Researcher.
+ORCID: 0009-0009-8221-1963. Corresponding email: hjk256379@gmail.com.
+
+\begin{thebibliography}{9}
+\bibitem{sorkin2005} R.~D. Sorkin, Causal sets: discrete gravity, in
+\emph{Lectures on Quantum Gravity}, Springer, 2005, pp.~305--327.
+arXiv:gr-qc/0309009.
+\bibitem{kr1975} D.~J. Kleitman and B.~L. Rothschild, Asymptotic enumeration
+of partial orders on a finite set, \emph{Trans. Amer. Math. Soc.} \textbf{205},
+205--220 (1975).
+\bibitem{lean4} L.~de Moura and S.~Ullrich, The Lean 4 theorem prover and
+programming language, in \emph{Automated Deduction -- CADE 28}, LNCS 12699,
+Springer, 2021, pp.~625--635.
+% TODO-verify: CADE 28 proceedings details (pages/LNCS volume) before submission.
+\bibitem{myrheim1978} J.~Myrheim, Statistical geometry, CERN preprint
+TH-2538 (1978).
+\bibitem{meyer1993} D.~A. Meyer, The dimension of causal sets,
+\emph{Order} \textbf{10}, 227--237 (1993).
+\end{thebibliography}
+
+\end{document}
