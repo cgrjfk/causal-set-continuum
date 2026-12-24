@@ -1,0 +1,127 @@
+# Response to reviewer — The Protocol as Code (revision 2026-12-24)
+
+We thank the reviewer for the sharp central question — whether we proved
+the research protocol hard to violate or only a program interface hard to
+violate. The honest answer is the second, and the revision is organized
+around that distinction. All eight points are adopted; none is rebutted.
+Manuscript: 7 → 11 pages. No numbers were changed to look better; two
+new checks (exhaustive small-N agreement, threshold certificates) were run
+and are reported with their limitations.
+
+## 1. Core claim narrowed (highest priority)
+
+- Subtitle added: "Data-role separation and threshold freezing enforced at
+  the public module boundary."
+- Abstract first sentences now state the precise claim and explicitly deny
+  the broader one (type system cannot verify honest labelling, calibration
+  soundness, or physical conclusions).
+- Introduction §1.1 "What exactly is guaranteed" added; conclusion and
+  discussion rewritten to the same口径. Every occurrence of "enforced"
+  now refers to layer 1 (public interface) only, and the text says so.
+- §3.1 now states plainly that a constant calibration procedure
+  typechecks: the guarantee is that the procedure was applied to
+  calibration data only, not that it was a good procedure or chosen
+  without target knowledge.
+
+## 2. `private` guarantee split into three layers
+
+New §1.1 defines: (1) public-interface guarantee, (2) trusted
+implementation boundary (module-internal code, `declare*` labelling;
+editing the module is possible but visible in version control),
+(3) empirical integrity (disjointness, independence, calibration quality).
+Abstract, introduction, §3.2, §5 (limits, reorganized by layer), and
+conclusion all use this split. The reviewer's test question — what if the
+researcher modifies Protocol.lean or the labelling functions? — is
+answered explicitly: not prevented, but loud rather than silent.
+
+## 3. target-blind scope made strict
+
+§1.1 lists formalized (role isolation, freezing interface, screener
+rules) / not formalized (parameter-grid pre-registration, labelling
+honesty, calibration quality) / outside formalized conclusions (physical
+correctness). Discussion names grid pre-registration as the largest
+remaining target-blindness gap and the top extension.
+
+## 4. Zero-event theorem vs application separated
+
+§3.3 split into "The theorem" (independence enters as the hypothesis
+(1−p)^B itself; Lean proves nothing about real data streams) and "The
+application" (block independence is empirical: companion execution study
+τ ≈ 37–72 sweeps at N=128, block length L=500 ≫ τ, per-size bound
+1.3×10⁻²; residual correlation would shrink effective B and weaken the
+bound; Lean neither detects nor corrects that).
+
+## 5. Typesetting residue and consistency
+
+- The §4 sentence the reviewer flagged ("worth (N) one paragraph") was a
+  rendering artifact of "is worth one paragraph here" in the source; the
+  sentence has been rewritten regardless, and the full text re-checked.
+- Theorem-count口径 made explicit everywhere: 55 new theorems
+  (41 public + 14 private; 36 screener + 19 protocol) in this paper;
+  sampler's 122 belong to companion paper 2 and are not counted here
+  (abstract, §3 preamble, Table 1 caption, §4).
+- 36/19 counts verified against the repository files (grep: Screener.lean
+  36 theorems/620 lines, Protocol.lean 19/596, sorry = 0).
+- 78-configuration suite is fixed-seed and included with the code;
+  regenerability stated in §2.4/§4/Declarations.
+
+## 6. Companion-manuscript boundaries
+
+Table 1 added: each paper's contribution, status, and what is first
+reported there. Introduction and Declarations state this paper's
+independent contribution (role-constraint formalization, screener
+formalization, violation rejection, f_int=0 bug) and explicitly that it
+is not another report of KR dominance.
+
+## 7. Exhaustive small-N agreement (new work)
+
+New §2.4 second half. All naturally labelled posets N≤7 enumerated
+(N=2..7: 2, 7, 40, 357, 4,824, 96,428; total 101,659 including N=1) and
+Lean vs Python compared on every configuration: height, relation count,
+link count, dIntDefined, fIntNum, fIntDen, panel verdict.
+Result: 0 mismatches, 100% agreement, ≈49 s total. Lean side evaluated in
+batch via DP definitions (proved equal to naive ones; naive also output
+and agrees 101,659/101,659). Script `exhaustive_check.py` +
+`exhaustive_results.json` included with the code; CI wiring described as
+one additional job step (workflow change pending author approval, not
+yet enabled — stated as such).
+Honest caveat stated in the paper: at N≤7, d_int is undefined everywhere
+(no configuration has ≥5 intervals of interior ≥4), so the exhaustive
+check validates counting observables, f_int numerator/denominator
+(denominator >0 on 3,031 configurations), and the definedness mechanism;
+window numerics rest on certificates + the 78-configuration suite.
+Claims (a) internal properties proved / (b) tested agreement /
+(c) universal equivalence are explicitly distinguished; (c) is not claimed.
+
+## 8. External numerical certificates (new work)
+
+New §4.1. certificates.py + certificates.json included: mpmath 80-digit
+working precision (cross-checked at 50 digits), rational brackets parsed
+from Screener.lean itself (not hard-coded), containment verified with
+margins 3.1–6.9×10⁻¹⁰ on the four sides, uncertainty band 10⁻⁹ in f_int
+per side. Strict antitonicity of mm_f stated as external mathematical
+fact; grid check of analytic log-derivative (negative on [1,12], max
+−0.61) reported as numerical evidence, explicitly not a proof. Lean
+proves interval-decision logic given antitone mm_f and containing
+brackets; it proves nothing about the external numbers.
+
+## References (TODO-verify resolved)
+
+- Lean 4 CADE 28 entry verified against Springer/DBLP: LNCS 12699,
+  pp. 625–635, 2021; DOI added. Draft was correct.
+- Discussion sentence corrected per fit: "type systems for enforcing
+  data-flow discipline are standard in software verification" now cites
+  Volpano–Irvine–Smith 1996 (J. Comput. Secur. 4(2/3), 167–188) and
+  Sabelfeld–Myers 2003 (IEEE JSAC 21(1), 5–19), both verified; dependent
+  types positioned as playing that role here, not claimed as the standard
+  tool of that literature. (Author order follows DBLP; end page 188 per
+  DBLP, some secondary citations give 187 — DOI included for location.)
+
+## Remaining TODO
+
+- sn-jnl submission-format conversion not done; submission timing is the
+  author's decision.
+- Exhaustive check not yet wired into CI (one job step; awaiting author
+  approval for the workflow change).
+- mm_f antitonicity/brackets inside Lean (Mathlib) remains future work,
+  as stated in the paper.

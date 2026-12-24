@@ -1,0 +1,153 @@
+{
+ "ns": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "per_n": {
+  "1": {
+   "count": 1,
+   "expected": 1,
+   "count_match": true,
+   "dIntDefined_true": 0,
+   "panel_pass": 0,
+   "window_true": 0,
+   "fIntDen_positive": 0,
+   "max_nIntervals": 0,
+   "height_hist": {
+    "1": 1
+   }
+  },
+  "2": {
+   "count": 2,
+   "expected": 2,
+   "count_match": true,
+   "dIntDefined_true": 0,
+   "panel_pass": 0,
+   "window_true": 0,
+   "fIntDen_positive": 0,
+   "max_nIntervals": 0,
+   "height_hist": {
+    "1": 1,
+    "2": 1
+   }
+  },
+  "3": {
+   "count": 7,
+   "expected": 7,
+   "count_match": true,
+   "dIntDefined_true": 0,
+   "panel_pass": 0,
+   "window_true": 0,
+   "fIntDen_positive": 0,
+   "max_nIntervals": 0,
+   "height_hist": {
+    "1": 1,
+    "2": 5,
+    "3": 1
+   }
+  },
+  "4": {
+   "count": 40,
+   "expected": 40,
+   "count_match": true,
+   "dIntDefined_true": 0,
+   "panel_pass": 0,
+   "window_true": 0,
+   "fIntDen_positive": 0,
+   "max_nIntervals": 0,
+   "height_hist": {
+    "1": 1,
+    "2": 25,
+    "3": 13,
+    "4": 1
+   }
+  },
+  "5": {
+   "count": 357,
+   "expected": 357,
+   "count_match": true,
+   "dIntDefined_true": 0,
+   "panel_pass": 0,
+   "window_true": 0,
+   "fIntDen_positive": 0,
+   "max_nIntervals": 0,
+   "height_hist": {
+    "1": 1,
+    "2": 157,
+    "3": 172,
+    "4": 26,
+    "5": 1
+   }
+  },
+  "6": {
+   "count": 4824,
+   "expected": 4824,
+   "count_match": true,
+   "dIntDefined_true": 0,
+   "panel_pass": 0,
+   "window_true": 0,
+   "fIntDen_positive": 40,
+   "max_nIntervals": 1,
+   "height_hist": {
+    "1": 1,
+    "2": 1329,
+    "3": 2787,
+    "4": 661,
+    "5": 45,
+    "6": 1
+   }
+  },
+  "7": {
+   "count": 96428,
+   "expected": 96428,
+   "count_match": true,
+   "dIntDefined_true": 0,
+   "panel_pass": 0,
+   "window_true": 0,
+   "fIntDen_positive": 2991,
+   "max_nIntervals": 3,
+   "height_hist": {
+    "1": 1,
+    "2": 15413,
+    "3": 58791,
+    "4": 20251,
+    "5": 1900,
+    "6": 71,
+    "7": 1
+   }
+  }
+ },
+ "total_configurations": 101659,
+ "lean_rows": 101659,
+ "enumeration_sequence_match": true,
+ "exact_fields_compared": [
+  "height",
+  "rel",
+  "links",
+  "dIntDefined",
+  "panel",
+  "fIntNum",
+  "fIntDen"
+ ],
+ "mismatch_count": 0,
+ "mismatch_examples": [],
+ "naive_vs_dp_mismatches": 0,
+ "window_indeterminate_band_cases": 0,
+ "dIntDefined_true": 0,
+ "panel_pass": 0,
+ "window_true": 0,
+ "agreement_rate": 1.0,
+ "lean_version": "Lean (version 4.15.0, x86_64-unknown-linux-gnu, commit 11651562caae, Release)",
+ "timing_seconds": {
+  "python_enumeration_and_reference": 15.577403545379639,
+  "lean_compile": 8.557768821716309,
+  "lean_run": 24.490050077438354,
+  "total": 49.18080258369446
+ },
+ "method": "Independent mask enumeration both sides; Python fields from estimators.observables + agg_f-mirroring fInt recomputation; Lean native-compiled batch program using heightDP/panelPassDP (proved equal to naive height/panelPass: heightDP_eq_height, panelPassDP_eq_panelPass), naive values also emitted and compared."
+}
