@@ -1,0 +1,73 @@
+name: Manuscript TeX
+
+# Compile the EPJ Plus submission manuscript (paper-epjplus/) from a
+# clean checkout.  Path-triggered only, because installing TeX Live
+# via apt takes several minutes; use workflow_dispatch to run it
+# manually.  The other manuscripts (paper-screening/,
+# paper-lean-pipeline/) are not compiled here yet.
+#
+# The page-count assertion guards the submitted version (28 pages,
+# manuscript EPJP-D-26-09505): if a deliberate revision changes the
+# length, update the assertion in the same commit.  A duplicate-
+# destination warning also fails the job so it cannot slip in
+# unnoticed on a newer TeX Live.
+#
+# Actions are pinned to full commit SHAs (Node 24 majors, checked
+# 2026-12-24).
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "paper-epjplus/**"
+      - ".github/workflows/tex.yml"
+  pull_request:
+    paths:
+      - "paper-epjplus/**"
+      - ".github/workflows/tex.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tex-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  epjplus:
+    name: pdflatex (paper-epjplus)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install TeX Live (apt, minimal package set for sn-jnl)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-science \
+            lmodern
+
+      - name: Compile manuscript (3 passes, bibliography is embedded)
+        working-directory: paper-epjplus
+        run: |
+          for i in 1 2 3; do
+            pdflatex -interaction=nonstopmode -halt-on-error \
+              -no-shell-escape main-epjplus.tex
+          done
+
+      - name: Check page count and duplicate destinations
+        working-directory: paper-epjplus
+        run: |
+          grep -E 'Output written on main-epjplus\.pdf \(28 pages' main-epjplus.log
+          if grep -qi 'duplicate.*destination\|destination.*duplicate' main-epjplus.log; then
+            echo "::error::duplicate-destination warning in main-epjplus.log"
+            grep -i 'duplicate' main-epjplus.log
+            exit 1
+          fi
+          echo "28 pages, no duplicate-destination warning."

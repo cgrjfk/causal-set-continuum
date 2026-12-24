@@ -1,10 +1,23 @@
 name: Lean CI
 
-# Publicly verify that the Lean formalisation in lean-kernel/ compiles
-# from a clean checkout with the pinned toolchain (lean-toolchain:
-# leanprover/lean4:v4.15.0, Mathlib v4.15.0 via lake-manifest.json),
-# contains no sorry/admit, and that the main theorems depend only on
-# the standard axioms (propext, Classical.choice, Quot.sound).
+# Publicly verify that the Lean formalisations compile from a clean
+# checkout with the pinned toolchain (lean-toolchain:
+# leanprover/lean4:v4.15.0; Mathlib v4.15.0 via lake-manifest.json for
+# lean-kernel), contain no sorry/admit/custom axioms, and that the main
+# theorems depend only on the standard axioms (propext,
+# Classical.choice, Quot.sound) -- enforced by parsing the
+# `#print axioms` output against that whitelist, which is the primary
+# check.  The sorry/admit/axiom text screen is a coarse pre-filter with
+# comments stripped, so words inside comments do not false-positive.
+#
+# Supply-chain pins (checked 2026-12-24):
+#   elan v4.5.0 release archive, SHA-256 verified below (the old
+#     `curl .../master/elan-init.sh | sh` route ran whatever was on
+#     master and itself downloaded the latest elan unpinned);
+#   actions pinned to full commit SHAs (Node 24 majors; the v4/v5
+#     Node 20 majors were removed from GitHub-hosted runners in 2026).
+# To bump elan: change ELAN_VERSION and ELAN_SHA256 together, taking
+# the hash from the GitHub release asset digest.
 
 on:
   push:
@@ -27,39 +40,65 @@ concurrency:
   group: lean-ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  ELAN_VERSION: v4.5.0
+  ELAN_SHA256: 797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4
+
 jobs:
   build:
     name: lake build (lean-kernel)
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Check for sorry / admit / custom axioms
+      - name: Coarse screen for sorry / admit / custom axioms (comments stripped)
         run: |
-          if grep -rnE '\b(sorry|admit)\b' lean-kernel/CausalSet.lean lean-kernel/CausalSet/; then
-            echo "::error::sorry/admit found in Lean sources"
-            exit 1
-          fi
-          if grep -rnE '^axiom[[:space:]]' lean-kernel/CausalSet.lean lean-kernel/CausalSet/; then
-            echo "::error::custom axiom declaration found in Lean sources"
-            exit 1
-          fi
-          echo "No sorry/admit/custom axioms in Lean sources."
+          python3 - lean-kernel/CausalSet.lean lean-kernel/CausalSet/Kernel.lean <<'PY'
+          import re, sys
+          def strip_comments(src):
+              out, i, depth = [], 0, 0
+              while i < len(src):
+                  two = src[i:i+2]
+                  if depth == 0 and two == '--':
+                      j = src.find('\n', i)
+                      i = len(src) if j < 0 else j
+                  elif two == '/-':
+                      depth += 1; i += 2
+                  elif two == '-/' and depth:
+                      depth -= 1; i += 2
+                  elif depth:
+                      i += 1
+                  else:
+                      out.append(src[i]); i += 1
+              return ''.join(out)
+          bad = []
+          for path in sys.argv[1:]:
+              code = strip_comments(open(path).read())
+              code = re.sub(r'"(?:[^"\\]|\\.)*"', '""', code)
+              for m in re.finditer(r'\b(sorry|admit)\b', code):
+                  bad.append(f'{path}: {m.group(1)}')
+              for m in re.finditer(r'(?m)^\s*axiom\s', code):
+                  bad.append(f'{path}: axiom declaration')
+          if bad:
+              print('::error::' + '; '.join(bad)); sys.exit(1)
+          print('Coarse screen clean (primary check is the axiom whitelist).')
+          PY
 
-      - name: Install elan
+      - name: Install elan (pinned + checksum)
         run: |
-          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf \
-            | sh -s -- -y --default-toolchain none
+          curl -sSfL -o /tmp/elan.tar.gz \
+            "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ELAN_SHA256}  /tmp/elan.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/elan.tar.gz -C /tmp elan-init
+          /tmp/elan-init -y --default-toolchain none --no-modify-path
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      - name: Cache .lake (dependencies + Mathlib oleans)
-        uses: actions/cache@v4
+      - name: Cache .lake (dependencies + Mathlib oleans, exact key only)
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: lean-kernel/.lake
           key: ${{ runner.os }}-lean-${{ hashFiles('lean-kernel/lean-toolchain', 'lean-kernel/lake-manifest.json') }}
-          restore-keys: |
-            ${{ runner.os }}-lean-
 
       - name: Install pinned toolchain and fetch Mathlib cache
         working-directory: lean-kernel
@@ -73,47 +112,101 @@ jobs:
         working-directory: lean-kernel
         run: lake build
 
-      - name: Check axioms of main theorems
+      - name: Check axioms of main theorems (whitelist)
         working-directory: lean-kernel
         run: |
           cat > /tmp/AxiomCheck.lean <<'EOF'
           import CausalSet
-          #print axioms kernelP_detailed_balance
-          #print axioms kernelNatP_detailed_balance
-          #print axioms connected
-          #print axioms connected_nat
-          #print axioms execKernelQ_cast_eq_kernelNatP
-          #print axioms execKernelQ_approx_offdiag
-          #print axioms execKernelQ_approx
+          #print axioms CausalSet.kernelP_detailed_balance
+          #print axioms CausalSet.kernelNatP_detailed_balance
+          #print axioms CausalSet.connected
+          #print axioms CausalSet.connected_nat
+          #print axioms CausalSet.execKernelQ_cast_eq_kernelNatP
+          #print axioms CausalSet.execKernelQ_detailed_balance
+          #print axioms CausalSet.execKernelQ_approx_offdiag
+          #print axioms CausalSet.execKernelQ_approx
           EOF
           lake env lean /tmp/AxiomCheck.lean | tee /tmp/axioms.txt
-          if grep -qE 'sorryAx|Lean\.ofReduceBool' /tmp/axioms.txt; then
-            echo "::error::main theorems depend on sorryAx or native_decide axioms"
-            exit 1
-          fi
-          echo "Main theorems depend only on standard axioms."
-
+          python3 - /tmp/axioms.txt <<'PY'
+          import re, sys
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          expected = {
+              'CausalSet.kernelP_detailed_balance',
+              'CausalSet.kernelNatP_detailed_balance',
+              'CausalSet.connected',
+              'CausalSet.connected_nat',
+              'CausalSet.execKernelQ_cast_eq_kernelNatP',
+              'CausalSet.execKernelQ_detailed_balance',
+              'CausalSet.execKernelQ_approx_offdiag',
+              'CausalSet.execKernelQ_approx',
+          }
+          text = open(sys.argv[1]).read()
+          found = {}
+          for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text, re.S):
+              found[m.group(1)] = [a.strip() for a in m.group(2).split(',') if a.strip()]
+          for m in re.finditer(r"'([^']+)' does not depend on any axioms", text):
+              found[m.group(1)] = []
+          errors = []
+          if set(found) != expected:
+              errors.append(f'theorem set mismatch: missing={sorted(expected - set(found))} '
+                            f'extra={sorted(set(found) - expected)}')
+          for name, axioms in sorted(found.items()):
+              bad = [a for a in axioms if a not in allowed]
+              if bad:
+                  errors.append(f'{name} depends on non-whitelisted axioms: {bad}')
+          if errors:
+              print('::error::' + '; '.join(errors)); sys.exit(1)
+          print(f'Axiom whitelist OK for {len(found)} theorems '
+                f'(only propext/Classical.choice/Quot.sound).')
+          PY
 
   build-protocol:
     name: lean build (lean-protocol)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Check for sorry / admit / custom axioms (lean-protocol)
+      - name: Coarse screen for sorry / admit / custom axioms (comments stripped)
         run: |
-          if grep -rnE '\b(sorry|admit|axiom)\b' \
-              lean-protocol/Screener.lean lean-protocol/Protocol.lean; then
-            echo "::error::sorry/admit/custom axiom found in lean-protocol sources"
-            exit 1
-          fi
-          echo "No sorry/admit/custom axioms in lean-protocol sources."
+          python3 - lean-protocol/Screener.lean lean-protocol/Protocol.lean <<'PY'
+          import re, sys
+          def strip_comments(src):
+              out, i, depth = [], 0, 0
+              while i < len(src):
+                  two = src[i:i+2]
+                  if depth == 0 and two == '--':
+                      j = src.find('\n', i)
+                      i = len(src) if j < 0 else j
+                  elif two == '/-':
+                      depth += 1; i += 2
+                  elif two == '-/' and depth:
+                      depth -= 1; i += 2
+                  elif depth:
+                      i += 1
+                  else:
+                      out.append(src[i]); i += 1
+              return ''.join(out)
+          bad = []
+          for path in sys.argv[1:]:
+              code = strip_comments(open(path).read())
+              code = re.sub(r'"(?:[^"\\]|\\.)*"', '""', code)
+              for m in re.finditer(r'\b(sorry|admit)\b', code):
+                  bad.append(f'{path}: {m.group(1)}')
+              for m in re.finditer(r'(?m)^\s*axiom\s', code):
+                  bad.append(f'{path}: axiom declaration')
+          if bad:
+              print('::error::' + '; '.join(bad)); sys.exit(1)
+          print('Coarse screen clean (primary check is the axiom whitelist).')
+          PY
 
-      - name: Install elan
+      - name: Install elan (pinned + checksum)
         run: |
-          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf \
-            | sh -s -- -y --default-toolchain none
+          curl -sSfL -o /tmp/elan.tar.gz \
+            "https://github.com/leanprover/elan/releases/download/${ELAN_VERSION}/elan-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${ELAN_SHA256}  /tmp/elan.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/elan.tar.gz -C /tmp elan-init
+          /tmp/elan-init -y --default-toolchain none --no-modify-path
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       - name: Install pinned toolchain and compile lean-protocol
@@ -122,9 +215,70 @@ jobs:
           elan toolchain install "$(cat lean-toolchain)"
           lean --version
           lean -o Screener.olean Screener.lean
-          LEAN_PATH=. lean Protocol.lean
+          LEAN_PATH=. lean -o Protocol.olean Protocol.lean
+
+      - name: Check axioms of key protocol/screener theorems (whitelist)
+        working-directory: lean-protocol
+        run: |
+          cat > /tmp/AxiomCheckProtocol.lean <<'EOF'
+          import Protocol
+          #print axioms Protocol.zero_event_bound
+          #print axioms Protocol.zero_event_bound_frac
+          #print axioms Protocol.verdict_false_of_dInt_undefined
+          #print axioms Protocol.evaluate_mem
+          #print axioms Screener.Causet.panelPass_false_of_dInt_undefined
+          #print axioms Screener.Causet.dIntDefined_of_panelPass
+          #print axioms Screener.Causet.heightDP_eq_height
+          #print axioms Screener.Causet.panelPassDP_eq_panelPass
+          #print axioms Screener.Causet.dIntWindowOuter_of_inner
+          #print axioms Screener.window_iff_of_strict_antitone
+          EOF
+          LEAN_PATH=. lean /tmp/AxiomCheckProtocol.lean | tee /tmp/axioms-protocol.txt
+          python3 - /tmp/axioms-protocol.txt <<'PY'
+          import re, sys
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          expected = {
+              'Protocol.zero_event_bound',
+              'Protocol.zero_event_bound_frac',
+              'Protocol.verdict_false_of_dInt_undefined',
+              'Protocol.evaluate_mem',
+              'Screener.Causet.panelPass_false_of_dInt_undefined',
+              'Screener.Causet.dIntDefined_of_panelPass',
+              'Screener.Causet.heightDP_eq_height',
+              'Screener.Causet.panelPassDP_eq_panelPass',
+              'Screener.Causet.dIntWindowOuter_of_inner',
+              'Screener.window_iff_of_strict_antitone',
+          }
+          text = open(sys.argv[1]).read()
+          found = {}
+          for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text, re.S):
+              found[m.group(1)] = [a.strip() for a in m.group(2).split(',') if a.strip()]
+          for m in re.finditer(r"'([^']+)' does not depend on any axioms", text):
+              found[m.group(1)] = []
+          errors = []
+          if set(found) != expected:
+              errors.append(f'theorem set mismatch: missing={sorted(expected - set(found))} '
+                            f'extra={sorted(set(found) - expected)}')
+          for name, axioms in sorted(found.items()):
+              bad = [a for a in axioms if a not in allowed]
+              if bad:
+                  errors.append(f'{name} depends on non-whitelisted axioms: {bad}')
+          if errors:
+              print('::error::' + '; '.join(errors)); sys.exit(1)
+          print(f'Axiom whitelist OK for {len(found)} theorems '
+                f'(only propext/Classical.choice/Quot.sound).')
+          PY
+
+      - name: Protocol direct-violation regression tests (all six must fail to compile)
+        working-directory: lean-protocol
+        run: python3 violations/run_violations.py
+
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.11"
+
       - name: Exhaustive N<=7 Lean/Python agreement check
         working-directory: lean-protocol
         run: |
-          python3 -m pip install --quiet numpy
+          python3 -m pip install --quiet "numpy==1.26.4"
           python3 exhaustive_check.py

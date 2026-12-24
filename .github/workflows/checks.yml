@@ -1,0 +1,83 @@
+name: C and numeric checks
+
+# Compile the C samplers, run their --selftest modes, run the
+# transition-matrix-level C-vs-exact check (fix-run, corrected addable
+# kernel vs independent exact enumeration, N=3..7, BDG2 and BDG4), and
+# re-run the external mpmath numeric certificates for the screener
+# d_int window (lean-protocol/certificates.py).
+#
+# Python pins below must stay in sync with requirements.txt (the
+# locally verified versions recorded there).  Only the packages each
+# job actually needs are installed, to keep CI fast.  Actions are
+# pinned to full commit SHAs (Node 24 majors, checked 2026-12-24).
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "code/**"
+      - "fix-run/**"
+      - "revised-run/code/**"
+      - "lean-protocol/certificates.py"
+      - "lean-protocol/Screener.lean"
+      - "requirements.txt"
+      - ".github/workflows/checks.yml"
+  pull_request:
+    paths:
+      - "code/**"
+      - "fix-run/**"
+      - "revised-run/code/**"
+      - "lean-protocol/certificates.py"
+      - "lean-protocol/Screener.lean"
+      - "requirements.txt"
+      - ".github/workflows/checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  c-and-matrix:
+    name: C compile/selftest + C-vs-exact matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Compile C samplers and run --selftest
+        run: |
+          gcc -O2 -Wall -Wextra -o /tmp/mcmc code/mcmc.c -lm
+          gcc -O2 -Wall -Wextra -o /tmp/fix fix-run/code/fix.c -lm
+          gcc -O2 -Wall -Wextra -o /tmp/wl revised-run/code/wl.c -lm
+          /tmp/mcmc --selftest
+          /tmp/fix --selftest
+          /tmp/wl --selftest
+
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.11"
+
+      - name: C-vs-exact transition-matrix check
+        run: |
+          python3 -m pip install --quiet "numpy==1.26.4"
+          python3 fix-run/code/check_c_matrix_vs_exact.py
+
+  certificates:
+    name: mpmath d_int-window certificates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.11"
+
+      - name: Re-run numeric certificates (exit 0 iff all checks pass)
+        run: |
+          python3 -m pip install --quiet "mpmath==1.2.1"
+          python3 lean-protocol/certificates.py
